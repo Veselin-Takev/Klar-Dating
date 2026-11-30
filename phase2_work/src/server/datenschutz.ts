@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { getAuth } from 'firebase-admin/auth';
 import { getDb as getFirestore } from './db';
+import { logSafeFailure } from './safeErrorLog';
 import { persistConsentDecision } from './consentPersistence';
 import { processAgeVerification } from './platform/ageGateEngine';
 import { revokeExplicitConsent, type Art9Purpose } from './platform/consentEngine';
@@ -73,7 +74,7 @@ export async function handleAlter(req: Request, res: Response): Promise<void> {
 
     res.json({ ok: true, alter: outcome.age, isAdult: true, evidenceDigest: outcome.evidenceDigest });
   } catch (e) {
-    console.error('/api/account/alter', e);
+    logSafeFailure('account_age_update_failure');
     fehler(res, 500, 'Die Angabe konnte nicht gespeichert werden. Bitte erneut versuchen.');
   }
 }
@@ -109,7 +110,7 @@ export async function handleEinwilligung(req: Request, res: Response): Promise<v
     }));
     res.json({ ok: true, ...result });
   } catch (e) {
-    console.error('/api/einwilligung', e);
+    logSafeFailure('consent_update_failure');
     fehler(res, 503, 'Die Einwilligung konnte nicht gespeichert werden. Bitte erneut versuchen.');
   }
 }
@@ -152,13 +153,13 @@ export async function handleEinwilligungWiderruf(req: Request, res: Response): P
       getFirestore(),
       uid(req),
       (zweck === 'ki_auswertung' ? 'ai_personality_insights' : (zweck as Art9Purpose || 'all'))
-    ).catch((err) => {
-      console.warn('Cascade Art. 9 purge log:', err);
+    ).catch(() => {
+      logSafeFailure('art9_cascade_purge_log_failure');
     });
 
     res.json({ ok: true, ...result });
   } catch (e) {
-    console.error('/api/einwilligung/widerruf', e);
+    logSafeFailure('consent_revoke_failure');
     fehler(res, 503, 'Der Widerruf konnte nicht gespeichert werden. Bitte erneut versuchen.');
   }
 }
@@ -197,11 +198,13 @@ export async function handleEinwilligungZweck(req: Request, res: Response): Prom
       };
     });
     if (!erlaubt) {
-      await revokeExplicitConsent(getFirestore(), uid(req), zweck === 'ki_auswertung' ? 'ai_personality_insights' : (zweck as Art9Purpose || 'all')).catch(err => console.warn('Cascade Art. 9 purge log:', err));
+      await revokeExplicitConsent(getFirestore(), uid(req), zweck === 'ki_auswertung' ? 'ai_personality_insights' : (zweck as Art9Purpose || 'all')).catch(() => {
+        logSafeFailure('art9_cascade_purge_log_failure');
+      });
     }
     res.json({ ok: true, ...result });
   } catch (e) {
-    console.error('/api/einwilligung/zweck', e);
+    logSafeFailure('consent_purpose_update_failure');
     fehler(res, 503, 'Die Einwilligungsänderung konnte nicht gespeichert werden.');
   }
 }
@@ -216,7 +219,7 @@ export async function handleEinwilligungLesen(req: Request, res: Response): Prom
       zwecke: ZWECKE,
     });
   } catch (e) {
-    console.error('/api/einwilligung (lesen)', e);
+    logSafeFailure('consent_status_read_failure');
     fehler(res, 503, 'Der Stand konnte nicht geladen werden.');
   }
 }
@@ -263,7 +266,7 @@ export async function handleExport(req: Request, res: Response): Promise<void> {
         letzteAnmeldung: a.metadata.lastSignInTime,
       };
     } catch (e) {
-      console.error('Export: Auth-Daten nicht ladbar', e);
+      logSafeFailure('account_export_auth_read_failure');
       fehler(res, 503, 'Die Auskunft konnte wegen nicht verfügbarer Kontodaten nicht vollständig erstellt werden. Bitte erneut versuchen.');
       return;
     }
@@ -358,7 +361,7 @@ export async function handleExport(req: Request, res: Response): Promise<void> {
       ].filter(Boolean),
     });
   } catch (e) {
-    console.error('/api/account/export', e);
+    logSafeFailure('account_export_failure');
     fehler(res, 500, 'Die Auskunft konnte nicht vollständig erstellt werden. Bitte erneut versuchen.');
   }
 }

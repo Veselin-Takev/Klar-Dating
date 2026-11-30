@@ -13,6 +13,7 @@ import type { Request, Response } from 'express';
 import type { Query } from 'firebase-admin/firestore';
 import { FieldValue } from './db';
 import { getDb as getFirestore } from './db';
+import { logSafeFailure } from './safeErrorLog';
 import { evaluateAccountRisk } from './platform/riskEngine';
 import { consentAuditSecret } from './consentAudit';
 import { pseudonymousPartnerUid } from './partnerReferralCore';
@@ -141,7 +142,7 @@ export async function handleReport(req: Request, res: Response): Promise<void> {
           };
         }
       } catch (msgErr) {
-        console.warn('Failed to retrieve message for report snapshot:', msgErr);
+        logSafeFailure('report_message_snapshot_failure');
         if (messageText) {
           reportedMessageSnapshot = {
             messageId,
@@ -197,7 +198,7 @@ export async function handleReport(req: Request, res: Response): Promise<void> {
         }
       }
     } catch (riskErr) {
-      console.warn('Risk evaluation after report failed:', riskErr);
+      logSafeFailure('report_risk_evaluation_failure');
     }
 
     res.json({
@@ -208,7 +209,7 @@ export async function handleReport(req: Request, res: Response): Promise<void> {
     });
   } catch (e) {
     const nachricht = e instanceof Error ? e.message : 'Unbekannter Fehler';
-    console.error('/api/report', nachricht);
+    logSafeFailure('report_submission_failure');
     res.status(400).json({ error: nachricht });
   }
 }
@@ -352,13 +353,13 @@ export async function handleBlock(req: Request, res: Response): Promise<void> {
     try {
       await evaluateAccountRisk(db, zielUid);
     } catch (riskErr) {
-      console.warn('Risk evaluation after block failed:', riskErr);
+      logSafeFailure('block_risk_evaluation_failure');
     }
 
     res.json({ ok: true });
   } catch (e) {
     const nachricht = e instanceof Error ? e.message : 'Unbekannter Fehler';
-    console.error('/api/block', nachricht);
+    logSafeFailure('block_submission_failure');
     res.status(400).json({ error: nachricht });
   }
 }
