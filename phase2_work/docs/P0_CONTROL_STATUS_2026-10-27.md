@@ -51,3 +51,10 @@ Der ältere `check-retention-config.mjs` ist nicht Teil des aktuellen `check:ret
 2. Offene Retention-Policy-Abweichung und weitere protokoll-/routenspezifische Security-Nachweise bearbeiten; keine globale Entwarnung aus einzelnen grünen Tests.
 3. Nach Festlegung einer isolierten Staging-Umgebung reale Retention-, Lösch-, Last- und Rollback-Nachweise erheben.
 4. Unabhängige Security-/Datenschutz-/Finance-Abnahmen und geschützte Produktionsentscheidung zum exakten Release-Commit einholen. Bis dahin **NO-GO**.
+
+## Nachtrag: P0 #47 DatingGlossaryWidget Lokalisierung (DE/EN/ES/FR) — Branch `fix/p0-47-dating-glossary-i18n`
+
+- **Basis & Branch:** Branch `fix/p0-47-dating-glossary-i18n` auf Basis `b461fd8b7fe1c07e473f2b421dd613f4e992b747`.
+- **Umfang:** `src/components/DatingGlossaryWidget.tsx` auf `react-i18next` migriert; `src/i18n/locales/{de,en,es,fr}.json` um den `glossary`-Block (15 Begriffe + Such-/Leerzustand mit `{{searchTerm}}`) erweitert; Regressionstest `tests/datingGlossaryWidget.spec.tsx` ergänzt.
+- **Lokale Prüfnachweise:** `bun run check:i18n` (681 konsistente Keys über `de/en/es/fr`), `bun run typecheck`, `bun run test:pure` (83/83 bestanden) und `bun run vitest run tests/datingGlossaryWidget.spec.tsx` (2/2 bestanden).
+- **Status & Governance:** Code & Tests bereit im Branch/PR; **Issue `#47` bleibt `OPEN` bis Merge und grünem CI-Lauf**. `productionApproved=false` (**Production NO-GO**) bleibt unverändert; keine Live-Cloud-, Firestore-, Storage-, IAM-, Secret- oder Production-Deployment-Mutationen durchgeführt.
