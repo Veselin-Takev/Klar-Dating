@@ -54,6 +54,17 @@ const failureEvents = {
   report_submission_failure: 'error',
   block_risk_evaluation_failure: 'warn',
   block_submission_failure: 'error',
+  email_sendgrid_key_missing: 'warn',
+  auth_verification_email_failure: 'error',
+  mail_worker_permission_denied: 'warn',
+  mail_worker_consecutive_failures: 'warn',
+  mail_worker_failure: 'error',
+  push_notification_send_failure: 'error',
+  distributed_rate_limit_unavailable: 'error',
+  durable_store_write_failure: 'warn',
+  gate_request_failure: 'error',
+  klar_core_request_failure: 'error',
+  analytics_track_failure: 'error',
   unclassified_failure: 'error',
 } as const;
 export type SafeFailureEvent = keyof typeof failureEvents;

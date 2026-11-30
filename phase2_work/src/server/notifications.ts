@@ -1,5 +1,6 @@
 import { getMessaging } from 'firebase-admin/messaging';
 import { getDb } from './db';
+import { logSafeFailure } from './safeErrorLog';
 
 export async function sendPushNotification(userId: string, title: string, body: string) {
   try {
@@ -39,6 +40,6 @@ export async function sendPushNotification(userId: string, title: string, body: 
       await batch.commit();
     }
   } catch (error) {
-    console.error('Error sending push notification:', error);
+    logSafeFailure('push_notification_send_failure');
   }
 }

@@ -1,4 +1,5 @@
 import { observeFirestoreTransaction } from './observability';
+import { logSafeFailure } from './safeErrorLog';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -141,7 +142,7 @@ export class DurableFirestoreStore {
       fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
       fs.renameSync(tmpPath, this.filePath);
     } catch (error: unknown) {
-      console.warn('Durable store write failed:', error);
+      logSafeFailure('durable_store_write_failure');
     }
   }
 

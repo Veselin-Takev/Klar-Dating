@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { getDb } from './db';
+import { logSafeFailure } from './safeErrorLog';
 import type { Firestore } from 'firebase-admin/firestore';
 
 export type DistributedRateLimitOptions = {
@@ -52,7 +53,7 @@ export function distributedRateLimit(options: DistributedRateLimitOptions) {
       }
       return next();
     } catch (error) {
-      console.error('Distributed rate limit unavailable [' + options.collection + ']', error);
+      logSafeFailure('distributed_rate_limit_unavailable');
       return res.status(503).json({ error: 'Sicherheitslimit derzeit nicht verfügbar. Bitte später erneut versuchen.' });
     }
   };

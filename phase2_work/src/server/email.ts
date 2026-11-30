@@ -4,6 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { currentUserId } from './authorization';
+import { logSafeFailure } from './safeErrorLog';
 import {
   renderStatutoryConfirmation,
   generateDispatchDigest,
@@ -83,7 +84,7 @@ export async function verificationMailLimiter(req: Request, res: Response, next:
 if (apiKey) {
   sgMail.setApiKey(apiKey);
 } else {
-  console.warn('WARNUNG: SENDGRID_API_KEY nicht gesetzt. E-Mail-Versand ist deaktiviert.');
+  logSafeFailure('email_sendgrid_key_missing');
 }
 
 /**
@@ -119,7 +120,7 @@ export async function handleSendVerification(req: Request, res: Response) {
 
     res.json({ ok: true });
   } catch (e: unknown) {
-    console.error('/api/auth/send-verification', e instanceof Error ? e.message : e);
+    logSafeFailure('auth_verification_email_failure');
     res.status(500).json({ error: 'Konnte Verifizierungs-Mail nicht vorbereiten.' });
   }
 }
@@ -300,16 +301,16 @@ export function startEmailWorker() {
       consecutiveErrors++;
       const errMsg = err instanceof Error ? err.message : String(err);
       if (errMsg.includes('PERMISSION_DENIED') || errMsg.includes('insufficient permissions')) {
-        console.warn('Mail Worker: Server-Firestore Berechtigung fehlt (PERMISSION_DENIED). Worker pausiert.');
+        logSafeFailure('mail_worker_permission_denied');
         clearInterval(interval);
         return;
       }
       if (consecutiveErrors >= 3) {
-        console.warn('Mail Worker: Mehrere aufeinanderfolgende Fehler, Worker pausiert.', errMsg);
+        logSafeFailure('mail_worker_consecutive_failures');
         clearInterval(interval);
         return;
       }
-      console.error('Mail Worker Error:', err);
+      logSafeFailure('mail_worker_failure');
     }
   };
   let active: Promise<void> | undefined;
