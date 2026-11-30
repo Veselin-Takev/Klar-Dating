@@ -4,6 +4,7 @@ import { currentUserId } from './authorization';
 import { ChatAccessError, readChatAccess } from './chatAccess';
 import { FieldValue, getDb } from './db';
 import { GATE_FRAGEN, InputError, gateZustand, requireString } from './pure';
+import { logSafeFailure } from './safeErrorLog';
 
 import type { JsonObject } from '../types/strict';
 type GateData = JsonObject & { participants: string[] };
@@ -20,7 +21,7 @@ function gateResponse(data: GateData, actor: string) {
   };
 }
 
-function gateError(res: Response, error: unknown, path: string) {
+function gateError(res: Response, error: unknown, _path: string) {
   if (error instanceof ChatAccessError) {
     res.status(error.status).json({ error: error.message, code: error.code });
     return;
@@ -29,7 +30,7 @@ function gateError(res: Response, error: unknown, path: string) {
     res.status(400).json({ error: error.message });
     return;
   }
-  console.error(path, error);
+  logSafeFailure('gate_request_failure');
   res.status(500).json({ error: 'Das hat gerade nicht geklappt. Bitte erneut versuchen.' });
 }
 

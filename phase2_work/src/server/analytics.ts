@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { getDb } from './db';
+import { logSafeFailure } from './safeErrorLog';
 
 import type { JsonObject } from '../types/strict';
 export type AnalyticsEvent = 'user_verified' | 'ad_watched' | 'subscription_started' | 'subscription_cancelled' | 'account_deleted' | (string & {});
@@ -18,6 +19,6 @@ export async function trackEvent(userId: string, eventName: AnalyticsEvent, meta
     console.log(`[Analytics] Tracked event: ${eventName} for user ${userId}`);
   } catch (error) {
     // Fehler beim Tracking duerfen den Hauptfluss (z.B. Zahlung) nicht unterbrechen
-    console.error(`[Analytics Error] Failed to track ${eventName}:`, error);
+    logSafeFailure('analytics_track_failure');
   }
 }

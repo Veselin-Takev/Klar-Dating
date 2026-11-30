@@ -15,6 +15,7 @@ import type { Request, Response } from 'express';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue } from './db';
 import { getDb as getFirestore } from './db';
+import { logSafeFailure } from './safeErrorLog';
 import {
   beginVerificationDeletionWriterIntent,
   completeVerificationDeletionWriterIntent,
@@ -57,12 +58,12 @@ const uid = (req: Request): string => {
   return value;
 };
 
-function fehler(res: Response, e: unknown, wo: string) {
+function fehler(res: Response, e: unknown, _wo: string) {
   if (e instanceof InputError) {
     res.status(400).json({ error: e.message });
     return;
   }
-  console.error(wo, e);
+  logSafeFailure('klar_core_request_failure');
   res.status(500).json({ error: 'Das hat gerade nicht geklappt. Bitte erneut versuchen.' });
 }
 
