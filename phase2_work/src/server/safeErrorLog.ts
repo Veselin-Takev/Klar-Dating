@@ -32,6 +32,15 @@ const failureEvents = {
   verification_purge_item_delete_failed: 'warn',
   verification_purge_item_receipt_failed: 'error',
   verification_deletion_hold_failure: 'error',
+  launch_summary_failure: 'error',
+  launch_referral_generate_failure: 'error',
+  launch_referral_claim_failure: 'error',
+  launch_founding_claim_failure: 'error',
+  launch_activation_summary_failure: 'error',
+  legal_updates_read_failure: 'error',
+  legal_update_ack_failure: 'error',
+  public_profile_publish_failure: 'error',
+  recommendations_read_failure: 'error',
   unclassified_failure: 'error',
 } as const;
 export type SafeFailureEvent = keyof typeof failureEvents;

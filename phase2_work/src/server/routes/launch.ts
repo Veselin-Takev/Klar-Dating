@@ -1,6 +1,7 @@
 import express, { Router, type Request } from 'express';
 import { distributedRateLimit } from '../distributedRateLimiter';
 import { resolveActivationEventId } from './activationEventId';
+import { logSafeFailure } from '../safeErrorLog';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import type { LaunchCity } from '../platform/launchPlatform';
 
@@ -111,8 +112,8 @@ export function createLaunchRouter(deps: LaunchRouterDeps): Router {
             ? 'Die lokale Community wächst – gute Zeit, dabei zu sein.'
             : 'In deiner Stadt ist bereits eine aktive Klar-Community.',
       });
-    } catch (error) {
-      console.error('Launch summary failed', error);
+    } catch {
+      logSafeFailure('launch_summary_failure');
       return res.status(503).json({ error: 'Launch-Information derzeit nicht verfügbar.' });
     }
   });
@@ -138,8 +139,8 @@ export function createLaunchRouter(deps: LaunchRouterDeps): Router {
       if (!available) return res.status(409).json({ error: 'Einladung für dieses Konto derzeit nicht verfügbar.' });
 
       return res.json({ code, shareUrl: `${publicUrl.replace(/\/$/, '')}/?ref=${encodeURIComponent(code)}` });
-    } catch (error) {
-      console.error('Referral generation failed', error);
+    } catch {
+      logSafeFailure('launch_referral_generate_failure');
       return res.status(503).json({ error: 'Einladungslink derzeit nicht verfügbar.' });
     }
   });
@@ -175,8 +176,8 @@ export function createLaunchRouter(deps: LaunchRouterDeps): Router {
       if (!available) return res.status(409).json({ error: 'Einladung für dieses Konto derzeit nicht verfügbar.' });
 
       return res.json({ ok: true });
-    } catch (error) {
-      console.error('Referral claim failed', error);
+    } catch {
+      logSafeFailure('launch_referral_claim_failure');
       return res.status(500).json({ error: 'Einladung konnte nicht übernommen werden.' });
     }
   });
@@ -227,8 +228,8 @@ export function createLaunchRouter(deps: LaunchRouterDeps): Router {
         await deps.recordActivation(db, uid, 'founding_500_claimed', `founding_500_claimed_${uid}`, { step: 'launch' });
       }
       return res.json(result);
-    } catch (error) {
-      console.error('Founding 500 claim failed', error);
+    } catch {
+      logSafeFailure('launch_founding_claim_failure');
       return res.status(503).json({ error: 'Founding-500-Status derzeit nicht verfügbar.' });
     }
   });
@@ -241,8 +242,8 @@ export function createLaunchRouter(deps: LaunchRouterDeps): Router {
       const events: string[] = snap.docs.map((doc) => String(doc.data()?.eventName ?? ''));
       const unique = Array.from(new Set(events));
       return res.json({ ...deps.activationScore(unique), events: unique });
-    } catch (error) {
-      console.error('Activation summary failed', error);
+    } catch {
+      logSafeFailure('launch_activation_summary_failure');
       return res.status(503).json({ error: 'Aktivierungsstatus derzeit nicht verfügbar.' });
     }
   });

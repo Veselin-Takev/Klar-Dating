@@ -2,6 +2,7 @@ import { Router, type Request } from 'express';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CompatibilityProfile } from '../platform/compatibility';
 import type { LaunchCity, PublicProfile, PublicProfileLifecycleGate } from '../platform/launchPlatform';
+import { logSafeFailure } from '../safeErrorLog';
 
 export type ProfileRecommendationsRouterDeps = {
   currentUserId: (req: Request) => string | null;
@@ -81,8 +82,8 @@ export function createProfileRecommendationsRouter(deps: ProfileRecommendationsR
 
       if (!publication.ok) return res.status(200).json(publication);
       return res.json(publication);
-    } catch (error) {
-      console.error('Public profile publish failed', error);
+    } catch {
+      logSafeFailure('public_profile_publish_failure');
       return res.status(500).json({ error: 'Profil konnte nicht veröffentlicht werden.' });
     }
   });
@@ -135,8 +136,8 @@ export function createProfileRecommendationsRouter(deps: ProfileRecommendationsR
       });
 
       return res.json({ recommendations: result });
-    } catch (error) {
-      console.error('Recommendations failed', error);
+    } catch {
+      logSafeFailure('recommendations_read_failure');
       return res.status(503).json({ error: 'Vorschläge derzeit nicht verfügbar.', recommendations: [] });
     }
   });
