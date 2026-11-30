@@ -1,6 +1,7 @@
 import { Router, type Request } from 'express';
 import type { Firestore, DocumentData } from 'firebase-admin/firestore';
 import { FieldValue } from '../db';
+import { logSafeFailure } from '../safeErrorLog';
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,8 +58,8 @@ export function createLegalUpdatesRouter(deps: { currentUserId: (req: Request) =
         .map(doc => doc.id)
         .filter(id => ID.test(id));
       return res.json({ updates, acknowledgedIds });
-    } catch (error) {
-      console.error('Legal updates read failed', error);
+    } catch {
+      logSafeFailure('legal_updates_read_failure');
       return res.status(503).json({ error: 'Rechtliche Updates derzeit nicht verfügbar.' });
     }
   });
@@ -97,7 +98,7 @@ export function createLegalUpdatesRouter(deps: { currentUserId: (req: Request) =
     } catch (error) {
       if (error instanceof Error && error.message === 'LEGAL_UPDATE_NOT_FOUND') return res.status(404).json({ error: 'Rechtliches Update nicht gefunden.' });
       if (error instanceof Error && error.message === 'LEGAL_UPDATE_INVALID') return res.status(409).json({ error: 'Rechtliches Update ist ungültig konfiguriert.' });
-      console.error('Legal update acknowledgement failed', error);
+      logSafeFailure('legal_update_ack_failure');
       return res.status(503).json({ error: 'Rechtliches Update konnte nicht bestätigt werden.' });
     }
   });
