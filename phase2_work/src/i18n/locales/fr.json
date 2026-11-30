@@ -790,5 +790,102 @@
       "pdfPreview": "Aperçu PDF",
       "download": "Télécharger maintenant"
     }
+  },
+  "glossary": {
+    "searchLabel": "Rechercher dans le glossaire",
+    "searchPlaceholder": "Rechercher dans le glossaire (ex. : Ghosting)...",
+    "noResults": "Aucun terme trouvé pour \"{{searchTerm}}\"",
+    "terms": {
+      "ghosting": {
+        "term": "Ghosting",
+        "definition": "Rompre tout contact brusquement et sans explication. Chez Klar, nous misons sur la transparence : un court message comme \"Je n'ai pas ressenti l'élan, je te souhaite le meilleur\" vaut toujours mieux que le silence et montre du respect.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "loveBombing": {
+        "term": "Love Bombing",
+        "definition": "Submerger quelqu'un très tôt dans la rencontre d'affection, de compliments et de promesses. Sert souvent de manipulation pour créer rapidement une dépendance.",
+        "category": "Signaux d'alerte",
+        "isRedFlag": "true"
+      },
+      "benching": {
+        "term": "Benching",
+        "definition": "Garder quelqu'un sur le banc comme option de secours tout en évaluant d'autres pistes. L'honnêteté consiste à exprimer clairement ses intentions dès le début plutôt que d'entretenir de faux espoirs.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "breadcrumbing": {
+        "term": "Breadcrumbing",
+        "definition": "Semer de minuscules \"miettes\" d'attention (comme des messages sporadiques ou très brefs) pour garder l'autre sous le coude. Un intérêt authentique se voit dans une interaction régulière et sincère.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "situationship": {
+        "term": "Situationship",
+        "definition": "Plus que de l'amitié, mais moins qu'une relation définie. Une zone grise qui crée souvent de l'incertitude lorsque les attentes ne sont pas exprimées ouvertement.",
+        "category": "Statut relationnel",
+        "isRedFlag": "false"
+      },
+      "orbiting": {
+        "term": "Orbiting",
+        "definition": "Continuer à regarder les stories ou suivre les publications sur les réseaux sociaux après avoir coupé le contact direct (par exemple après un ghosting), sans engager d'échange direct.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "gaslighting": {
+        "term": "Gaslighting",
+        "definition": "Une forme de manipulation psychologique qui amène systématiquement une personne à douter de sa propre perception de la réalité (\"Tu te fais des idées\").",
+        "category": "Signaux d'alerte",
+        "isRedFlag": "true"
+      },
+      "klartext": {
+        "term": "Klartext",
+        "definition": "Exprimer ses propres émotions et besoins de manière directe mais toujours respectueuse. Parler franchement évite les malentendus et fonde des liens authentiques sans faux-semblants.",
+        "category": "Rencontres saines",
+        "isRedFlag": "false"
+      },
+      "redVsPinkFlags": {
+        "term": "Red Flags vs. Pink Flags",
+        "definition": "Alors que les 'Red Flags' signalent des critères éliminatoires (comme des comportements toxiques), les 'Pink Flags' sont de petits signaux d'alerte ou incompatibilités. Mieux vaut en parler ouvertement.",
+        "category": "Concept",
+        "isRedFlag": "false"
+      },
+      "cuffingSeason": {
+        "term": "Cuffing Season",
+        "definition": "Période d'automne et d'hiver où de nombreux célibataires recherchent une relation de courte durée pour ne pas passer les mois froids seuls.",
+        "category": "Phénomène",
+        "isRedFlag": "false"
+      },
+      "softLaunching": {
+        "term": "Soft Launching",
+        "definition": "Dévoiler progressivement et subtilement un nouveau partenaire sur les réseaux sociaux sans afficher d'emblée son visage ou son nom (par exemple deux tasses de café).",
+        "category": "Comportement",
+        "isRedFlag": "false"
+      },
+      "dryTexting": {
+        "term": "Dry Texting",
+        "definition": "Réponses très courtes ou monosyllabiques par message (comme \"Ok\", \"Haha\", \"Oui\") qui traduisent souvent un manque d'intérêt et coupent la discussion.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "haunting": {
+        "term": "Haunting",
+        "definition": "Lorsqu'un \"ghost\" réapparaît soudainement et cherche un contact discret sans jamais expliquer sa disparition initiale.",
+        "category": "Comportement",
+        "isRedFlag": "true"
+      },
+      "catfishing": {
+        "term": "Catfishing",
+        "definition": "Se faire passer pour quelqu'un d'autre en ligne avec de fausses photos et une fausse identité. En cas de doute, vérifiez toujours l'authenticité (par exemple par appel vidéo).",
+        "category": "Sécurité",
+        "isRedFlag": "true"
+      },
+      "greenFlags": {
+        "term": "Green Flags",
+        "definition": "Comportements et qualités positifs qui témoignent d'une maturité émotionnelle et d'une bonne compatibilité relationnelle (comme l'écoute active et le respect des limites).",
+        "category": "Rencontres saines",
+        "isRedFlag": "false"
+      }
+    }
   }
 }
