@@ -65,6 +65,14 @@ const failureEvents = {
   gate_request_failure: 'error',
   klar_core_request_failure: 'error',
   analytics_track_failure: 'error',
+  admob_verifier_keys_fetch_failure: 'warn',
+  admob_signature_verification_failure: 'error',
+  admob_callback_handler_failure: 'error',
+  risk_evaluation_failure: 'error',
+  translation_primary_service_failure: 'warn',
+  translation_request_failure: 'error',
+  verification_primary_provider_failure: 'warn',
+  verification_secondary_provider_failure: 'error',
   unclassified_failure: 'error',
 } as const;
 export type SafeFailureEvent = keyof typeof failureEvents;

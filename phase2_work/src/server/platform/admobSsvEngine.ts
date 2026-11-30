@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 import { getDb } from '../db';
 import { contactDay } from '../pure';
+import { logSafeFailure } from '../safeErrorLog';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 
 export const GOOGLE_ADMOB_KEYS_URL = 'https://gstatic.com/admob/reward/verifier-keys.json';
@@ -118,7 +119,7 @@ export async function getGoogleAdMobPublicKeys(): Promise<Map<string, string>> {
     cacheExpiresAt = now + 24 * 60 * 60 * 1000;
     return cachedKeys;
   } catch (err) {
-    console.warn('Could not fetch AdMob verifier keys from Google:', err);
+    logSafeFailure('admob_verifier_keys_fetch_failure');
     return cachedKeys; // Return stale cache if available
   }
 }
@@ -201,7 +202,7 @@ export function verifyAdMobSignature(
 
     return false;
   } catch (err) {
-    console.error('Signature verification error:', err);
+    logSafeFailure('admob_signature_verification_failure');
     return false;
   }
 }
@@ -342,7 +343,7 @@ export async function handleAdMobCallback(req: Request, res: Response): Promise<
       rewardAmount: result.rewardAmount,
     });
   } catch (err: unknown) {
-    console.error('AdMob callback handler error:', err);
+    logSafeFailure('admob_callback_handler_failure');
     res.status(500).json({ error: 'Internal server error processing AdMob reward.' });
   }
 }

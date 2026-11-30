@@ -1,4 +1,5 @@
 import type { IVerificationProvider, VerificationRequest, VerificationResult } from './types.js';
+import { logSafeFailure } from '../safeErrorLog';
 
 export class VerificationManager {
   constructor(
@@ -12,7 +13,7 @@ export class VerificationManager {
         return await this.primary.verifyIdentity(request);
       }
     } catch (error) {
-      console.warn(`[Verification] Primary provider (${this.primary.name}) failed.`, error);
+      logSafeFailure('verification_primary_provider_failure');
     }
 
     try {
@@ -21,7 +22,7 @@ export class VerificationManager {
         return await this.secondary.verifyIdentity(request);
       }
     } catch (error) {
-      console.error(`[Verification] Secondary provider (${this.secondary.name}) failed.`, error);
+      logSafeFailure('verification_secondary_provider_failure');
     }
 
     return {

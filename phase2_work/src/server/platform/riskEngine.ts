@@ -1,4 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
+import { logSafeFailure } from '../safeErrorLog';
 export type RiskSignals = {
   accountAgeDays?: number;
   reportCount?: number;
@@ -67,7 +68,7 @@ export async function evaluateAccountRisk(
 
     return decision;
   } catch (err) {
-    console.error(`[riskEngine] Error evaluating risk for user ${uid}:`, err);
+    logSafeFailure('risk_evaluation_failure');
     // Safety decisions must never degrade to a low-risk result when the
     // evidence store is unavailable. Callers must handle the outage explicitly.
     throw new Error('Risk evaluation unavailable; safety evidence could not be loaded.', { cause: err });
