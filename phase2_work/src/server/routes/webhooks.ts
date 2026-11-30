@@ -10,6 +10,7 @@
  */
 import express, { Router, type Express, type Request, type Response } from 'express';
 import { handleStripeWebhook } from '../stripeService';
+import { logSafeFailure } from '../safeErrorLog';
 
 /**
  * Path-scoped raw body parser. Must run before the global JSON parser.
@@ -29,7 +30,7 @@ export function createWebhooksRouter(): Router {
       const result = await handleStripeWebhook(req.body as Buffer, signature);
       res.json(result);
     } catch {
-      console.warn('stripe_webhook_rejected');
+      logSafeFailure('stripe_webhook_rejected');
       res.status(400).json({ error: 'Invalid webhook' });
     }
   });

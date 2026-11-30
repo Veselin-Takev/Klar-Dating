@@ -5,6 +5,7 @@ import path from 'node:path';
 import { resolveFirebaseRuntime } from './firebaseRuntime';
 import { createDurableDbProxy } from './durableStore';
 import { observeFirestoreTransaction } from './observability';
+import { logSafeFailure } from './safeErrorLog';
 
 export { FieldValue };
 
@@ -47,7 +48,7 @@ export function getDb(): Firestore {
       realDbInstance = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
     } catch (err) {
       if (!durableFallbackAllowed()) throw new Error('Firestore initialization failed; durable fallback is disabled outside explicitly enabled non-production environments.', { cause: err });
-      console.warn('Direct Firestore initialization failed; explicitly enabled non-production durable fallback is active:', err);
+      logSafeFailure('firestore_durable_fallback_active');
     }
     if (!realDbInstance && !durableFallbackAllowed()) throw new Error('Firestore is unavailable; durable fallback is disabled.');
     // Production and normal emulator operation must retain native Firestore

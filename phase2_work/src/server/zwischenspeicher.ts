@@ -1,5 +1,6 @@
 import { getDb as getFirestore } from './db.ts';
 import { ZWISCHENSPEICHER_HOECHSTALTER_STUNDEN } from './kiPolitik.ts';
+import { logSafeFailure } from './safeErrorLog';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Klar — der Zwischenspeicher für KI-Auswertungen
@@ -122,7 +123,7 @@ export async function lies(uid: string, endpunkt: string): Promise<Eintrag | nul
 
     return { daten: d.daten as Record<string, unknown>, zeit: d.zeit };
   } catch (e) {
-    console.warn('Zwischenspeicher nicht lesbar:', e instanceof Error ? e.message : String(e));
+    logSafeFailure('cache_read_failed');
     return null;
   }
 }
@@ -149,6 +150,6 @@ export async function schreibe(
       .doc(schluessel(endpunkt))
       .set({ daten: rein, zeit: new Date().toISOString() });
   } catch (e) {
-    console.warn('Zwischenspeicher nicht schreibbar:', e instanceof Error ? e.message : String(e));
+    logSafeFailure('cache_write_failed');
   }
 }

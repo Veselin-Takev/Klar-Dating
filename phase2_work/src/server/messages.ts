@@ -7,6 +7,7 @@ import { getDb, FieldValue } from './db';
 import { recordActivation } from './platform/launchPlatform';
 import { assessSafetyMessage } from './safetyService';
 import { appendAuditLog } from './platform/auditLog';
+import { logSafeFailure } from './safeErrorLog';
 
 /**
  * Computes an immutable SHA-256 integrity hash for a chat message (DSA Art. 16 compliance).
@@ -102,7 +103,7 @@ export async function handleSendMessage(req: Request, res: Response): Promise<vo
     if (error instanceof ChatAccessError) {
       res.status(error.status).json({ error: error.message, code: error.code }); return;
     }
-    console.error('Message persistence failed');
+    logSafeFailure('message_persistence_failed');
     res.status(503).json({ error: 'Die Nachricht konnte nicht gespeichert werden. Bitte erneut versuchen.' });
   }
 }

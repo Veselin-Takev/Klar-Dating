@@ -73,6 +73,14 @@ const failureEvents = {
   translation_request_failure: 'error',
   verification_primary_provider_failure: 'warn',
   verification_secondary_provider_failure: 'error',
+  firestore_durable_fallback_active: 'warn',
+  env_validation_warning: 'warn',
+  env_validation_failed: 'error',
+  ai_endpoint_strategy_missing: 'warn',
+  message_persistence_failed: 'error',
+  cache_read_failed: 'warn',
+  cache_write_failed: 'warn',
+  stripe_webhook_rejected: 'warn',
   unclassified_failure: 'error',
 } as const;
 export type SafeFailureEvent = keyof typeof failureEvents;

@@ -10,6 +10,7 @@ import {
 } from './kiPolitik';
 import type { Antwort, Ersatzstrategie, KiFehlerCode } from './kiPolitik';
 import { aiRequest, AiBudgetError } from './aiBudget';
+import { logSafeFailure } from './safeErrorLog';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Klar — der eine Weg, auf dem ein KI-Aufruf stattfindet
@@ -204,10 +205,7 @@ export async function beantworte(
 ): Promise<Antwort> {
   const strategie: Ersatzstrategie = STRATEGIE[endpunkt] ?? 'kein_ersatz';
   if (!STRATEGIE[endpunkt]) {
-    console.warn(
-      `[kiAufruf] Endpunkt "${endpunkt}" steht nicht in kiPolitik.STRATEGIE. ` +
-        'Es gilt kein_ersatz. Eintrag ergaenzen.',
-    );
+    logSafeFailure('ai_endpoint_strategy_missing');
   }
 
   const ergebnis = await rufeKi(aufruf, beiwerk.zeitgrenzeMs);
