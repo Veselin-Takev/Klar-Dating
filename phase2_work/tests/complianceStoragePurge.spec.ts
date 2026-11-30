@@ -479,15 +479,15 @@ describe('decision-based verification object deletion safety', () => {
     }, '77', async () => {
       expect(decision).toBe('approved');
       authorizeChecked();
+    }, undefined, async () => {
+      if (decision !== 'approved') throw new Error('decision_revoked');
     });
     await checked;
     decision = 'pending'; // concurrent Firestore state update; GCS generation unchanged
     releaseDelete();
-    await operation;
-    // Existing implementation deletes despite a revoked decision. This test
-    // documents the gap; a future fenced implementation must invert this assertion.
+    await expect(operation).rejects.toThrow('decision_revoked');
     expect(decision).toBe('pending');
-    expect(deleted).toBe(true);
+    expect(deleted).toBe(false);
   });
 
   it('prevents deletion when authorization is revoked before the delete call', async () => {

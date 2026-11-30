@@ -92,11 +92,14 @@ export async function deleteVerificationStorageFile(
   expectedGeneration: string | number | undefined,
   beforeDelete: () => Promise<void>,
   expectedMetageneration?: string | number,
+  confirmBeforeDelete?: () => Promise<void>,
 ): Promise<void> {
   // Destructive helper is exported: deny accidental direct callers bypassing
   // the final authorization hook, even from untyped JavaScript consumers.
-  // This does NOT close the cross-service hold race after authorization.
   if (typeof beforeDelete !== 'function') {
+    throw new Error('verification_photo_final_authorization_missing');
+  }
+  if (confirmBeforeDelete !== undefined && typeof confirmBeforeDelete !== 'function') {
     throw new Error('verification_photo_final_authorization_missing');
   }
   const metadata = await inspectVerificationStorageMetadata(file);
@@ -107,9 +110,10 @@ export async function deleteVerificationStorageFile(
     && String(metadata.metageneration) !== String(expectedMetageneration)) {
     throw new Error('verification_photo_metageneration_changed');
   }
-  // Revalidate Firestore authorization after the last Storage metadata read.
-  // A cross-service update after this callback still needs operational fencing.
   await beforeDelete();
+  if (confirmBeforeDelete) {
+    await confirmBeforeDelete();
+  }
   await file.delete({
     ifGenerationMatch: metadata.generation,
     ifMetagenerationMatch: metadata.metageneration,
