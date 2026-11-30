@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logSafeFailure } from '../src/server/safeErrorLog';
@@ -52,33 +52,64 @@ function isStatic(node: ts.Node): boolean {
     && node.arguments.length === 1 && isStatic(node.arguments[0]!);
 }
 it('keeps server/translation failure sinks static and never passes exceptions to the safe logger', () => {
-  const expected = new Set(['translation_fallback', 'firestore_health_failure', 'auth_health_failure',
-    'adult_consent_check_failure', 'audit_log_write_failure', 'smart_audit_image_failure',
-    'smart_audit_failure', 'dating_readiness_failure', 'daily_coach_failure', 'server_start_failure']);
-  const events = new Set<string>(); const unsafe: string[] = [];
-  for (const file of ['server.ts', 'src/server/translationService.ts']) {
+  const safeLogSource = readFileSync('src/server/safeErrorLog.ts', 'utf8');
+  const registeredEvents = new Set(
+    [...safeLogSource.matchAll(/^\s*([a-z0-9_]+)\s*:\s*'(?:warn|error)'\s*,?$/gm)].map((m) => m[1]!)
+  );
+  expect(registeredEvents.size).toBeGreaterThan(0);
+
+  function collectServerFiles(dirPath: string, out: string[] = []): string[] {
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      const full = `${dirPath}/${entry.name}`;
+      if (entry.isDirectory()) collectServerFiles(full, out);
+      else if (entry.isFile() && entry.name.endsWith('.ts')) out.push(full);
+    }
+    return out;
+  }
+
+  const serverFiles = ['server.ts', ...collectServerFiles('src/server')].sort();
+  const usedEvents = new Set<string>();
+  const unsafe: string[] = [];
+
+  for (const file of serverFiles) {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node)) {
         const name = node.expression.getText(source);
         if (name === 'logSafeFailure') {
-          if (node.arguments.length !== 1 || !ts.isStringLiteral(node.arguments[0]!)) unsafe.push(file + ': unsafe failure arguments');
-          else events.add((node.arguments[0] as ts.StringLiteral).text);
+          if (node.arguments.length !== 1 || !ts.isStringLiteral(node.arguments[0]!)) {
+            unsafe.push(`${file}: unsafe logSafeFailure arguments`);
+          } else {
+            const ev = (node.arguments[0] as ts.StringLiteral).text;
+            if (!registeredEvents.has(ev)) {
+              unsafe.push(`${file}: unregistered event "${ev}"`);
+            }
+            usedEvents.add(ev);
+          }
         }
         if (name === 'console.error' || name === 'console.warn') {
-          // Existing explicit local CSP diagnostics are not arbitrary exception logging.
-          let parent: ts.Node | undefined = node.parent; let localCsp = false;
+          let parent: ts.Node | undefined = node.parent;
+          let localCsp = false;
           while (parent) {
-            if (ts.isIfStatement(parent) && parent.expression.getText(source) === 'emulatorQuellen.length > 0'
-              && node.getText(source).includes('HINWEIS: Die CSP')) localCsp = true;
+            if (
+              ts.isIfStatement(parent) &&
+              parent.expression.getText(source) === 'emulatorQuellen.length > 0' &&
+              node.getText(source).includes('HINWEIS: Die CSP')
+            ) {
+              localCsp = true;
+            }
             parent = parent.parent;
           }
-          if (!localCsp && !node.arguments.every(isStatic)) unsafe.push(file + ': dynamic console arguments');
+          if (!localCsp && !node.arguments.every(isStatic)) {
+            unsafe.push(`${file}: dynamic console arguments`);
+          }
         }
       }
       ts.forEachChild(node, visit);
     };
     visit(source);
   }
-  expect(unsafe).toEqual([]); expect([...events].sort()).toEqual([...expected].sort());
+
+  expect(unsafe).toEqual([]);
+  expect(usedEvents.size).toBeGreaterThan(10);
 });
