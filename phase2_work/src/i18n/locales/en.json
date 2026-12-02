@@ -21,7 +21,11 @@
     "delete": "Delete",
     "edit": "Edit",
     "confirm": "Confirm",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "discard": "Discard",
+    "stay": "Stay",
+    "unsavedChanges": "Discard unsaved changes?"
   },
   "status": {
     "loading": "Loading...",
@@ -35,7 +39,11 @@
   },
   "header": {
     "klarPlus": "Klar Plus — unlimited contacts",
-    "klarFree": "Klar (free)"
+    "klarFree": "Klar (free)",
+    "quotaUnavailable": "Quota currently unavailable",
+    "quotaExhausted": "No contacts left today",
+    "quotaResetHint": "resets at 4 AM",
+    "quotaRemaining": "{{remaining}} of {{total}} contacts left"
   },
   "dashboard": {
     "coachImpulseTitle": "DAILY COACH-IMPULSE",
@@ -287,7 +295,13 @@
     "serverResponse": "Server response {{status}}",
     "exportFailed": "Export failed: {{error}}",
     "signOutConfirmTitle": "Sign out?",
-    "signOutConfirmDescription": "Your local session and user-scoped app data will be cleared. Existing server-side session refresh tokens will also be invalidated."
+    "signOutConfirmDescription": "Your local session and user-scoped app data will be cleared. Existing server-side session refresh tokens will also be invalidated.",
+    "guestMode": "Guest mode",
+    "profileDetails": "Profile details",
+    "nameLabel": "Name",
+    "cityLabel": "City",
+    "cityPlaceholder": "e.g. Munich",
+    "safetyCenter": "Safety Center"
   },
   "ageGate": {
     "title": "How old are you?",
@@ -887,5 +901,37 @@
         "isRedFlag": "false"
       }
     }
+  },
+  "tipsScreen": {
+    "subtitle": "Practical prompts for authentic conversations and relaxed first dates.",
+    "coachPrompt": "Want to craft your next conversation starter together with the coach?",
+    "toCoach": "Open Coach",
+    "guides": {
+      "honestProfilesTitle": "Honest profiles over clichés",
+      "honestProfilesBody": "Share two specific moments from your everyday life that make it easy to start a real conversation.",
+      "firstMessageTitle": "The opening line",
+      "firstMessageBody": "Connect directly to a shared interest or question from their profile — brief, warm, and without pressure.",
+      "mindfulPaceTitle": "Mindful pacing",
+      "mindfulPaceBody": "After a great chat, take a brief, intentional pause before planning your next meeting."
+    }
+  },
+  "safetyCenter": {
+    "identityCta": "Verify your identity to build trust in conversations.",
+    "verificationLink": "Verification",
+    "tips": {
+      "publicPlacesTitle": "Meet in public places",
+      "publicPlacesBody": "Choose a lively public spot for early dates and let a trusted person know when and where you are meeting.",
+      "protectDataTitle": "Protect personal information",
+      "protectDataBody": "Only share private contact details, your address, or financial information once genuine trust has been built.",
+      "respectBoundariesTitle": "Respect boundaries & report",
+      "respectBoundariesBody": "You can report inappropriate behavior directly in any chat or profile. All reports are reviewed confidentially."
+    }
+  },
+  "milestonesScreen": {
+    "allTitle": "All Milestones"
+  },
+  "legalFooter": {
+    "imprint": "Imprint",
+    "emailPlaceholder": "name@example.com"
   }
 }

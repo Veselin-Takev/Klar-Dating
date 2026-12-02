@@ -32,3 +32,5 @@ google-cloud-sdk-linux-x86_64.tar.gz
 
 functions/lib/
 docs/api/
+
+.aistudio/

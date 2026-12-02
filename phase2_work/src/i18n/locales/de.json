@@ -21,7 +21,11 @@
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "confirm": "Bestätigen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "back": "Zurück",
+    "discard": "Verwerfen",
+    "stay": "Bleiben",
+    "unsavedChanges": "Ungespeicherte Änderungen verwerfen?"
   },
   "status": {
     "loading": "Wird geladen...",
@@ -35,7 +39,11 @@
   },
   "header": {
     "klarPlus": "Klar Plus — unbegrenzt Kontakte",
-    "klarFree": "Klar (kostenfrei)"
+    "klarFree": "Klar (kostenfrei)",
+    "quotaUnavailable": "Kontingent gerade nicht abrufbar",
+    "quotaExhausted": "Heute keine Kontakte mehr",
+    "quotaResetHint": "neue ab 4 Uhr",
+    "quotaRemaining": "{{remaining}} von {{total}} Kontakten übrig"
   },
   "dashboard": {
     "coachImpulseTitle": "TÄGLICHER COACH-IMPULS",
@@ -287,7 +295,13 @@
     "serverResponse": "Server-Antwort {{status}}",
     "exportFailed": "Export fehlgeschlagen: {{error}}",
     "signOutConfirmTitle": "Abmelden?",
-    "signOutConfirmDescription": "Deine lokale Sitzung und nutzerbezogenen App-Daten werden bereinigt. Serverseitig werden bestehende Sitzungserneuerungen ebenfalls ungültig."
+    "signOutConfirmDescription": "Deine lokale Sitzung und nutzerbezogenen App-Daten werden bereinigt. Serverseitig werden bestehende Sitzungserneuerungen ebenfalls ungültig.",
+    "guestMode": "Gastmodus",
+    "profileDetails": "Profilangaben",
+    "nameLabel": "Name",
+    "cityLabel": "Stadt",
+    "cityPlaceholder": "z.B. München",
+    "safetyCenter": "Sicherheitszentrum"
   },
   "ageGate": {
     "title": "Wie alt bist du?",
@@ -887,5 +901,37 @@
         "isRedFlag": "false"
       }
     }
+  },
+  "tipsScreen": {
+    "subtitle": "Praktische Impulse für authentische Gespräche und entspannte erste Treffen.",
+    "coachPrompt": "Möchtest du deinen nächsten Gesprächseinstieg gemeinsam mit dem Coach formulieren?",
+    "toCoach": "Zum Coach",
+    "guides": {
+      "honestProfilesTitle": "Ehrliche Profile statt Floskeln",
+      "honestProfilesBody": "Nenne zwei konkrete Momente aus deinem Alltag, über die man sofort ins Gespräch kommen kann.",
+      "firstMessageTitle": "Der erste Satz",
+      "firstMessageBody": "Knüpfe direkt an ein geteiltes Interesse oder eine Frage aus dem Profil an – kurz, warm und ohne Druck.",
+      "mindfulPaceTitle": "Bewusstes Tempo",
+      "mindfulPaceBody": "Nimm dir nach einem guten Gespräch bewusst Zeit für eine kurze Pause, bevor du das nächste Treffen planst."
+    }
+  },
+  "safetyCenter": {
+    "identityCta": "Bestätige deine Identität, um Vertrauen in Gesprächen zu stärken.",
+    "verificationLink": "Verifizierung",
+    "tips": {
+      "publicPlacesTitle": "Treffen an öffentlichen Orten",
+      "publicPlacesBody": "Wähle für die ersten Treffen einen belebten öffentlichen Ort und informiere eine vertraute Person über Zeit und Treffpunkt.",
+      "protectDataTitle": "Persönliche Daten schützen",
+      "protectDataBody": "Teile private Kontaktdaten, Adresse oder Finanzinformationen erst, wenn nachhaltiges Vertrauen aufgebaut wurde.",
+      "respectBoundariesTitle": "Grenzen respektieren & melden",
+      "respectBoundariesBody": "Unangemessenes Verhalten kannst du direkt im Chat oder Profil melden. Meldungen werden vertraulich geprüft."
+    }
+  },
+  "milestonesScreen": {
+    "allTitle": "Alle Meilensteine"
+  },
+  "legalFooter": {
+    "imprint": "Impressum",
+    "emailPlaceholder": "name@beispiel.de"
   }
 }
