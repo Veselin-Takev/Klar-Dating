@@ -246,10 +246,11 @@ export default function ChatView() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [profileData, setProfileData] = useState<ChatProfile | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const profile = profileData ?? { id: id ?? '', name: 'Verbindung', age: 0, location: '', bio: '', photoUrl: '', interests: [] as string[] };
   const istBeispielGespraech = false;
 
-  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- API/auth subscription is an external source synchronized into view state. */
+  /* eslint-disable react-hooks/set-state-in-effect -- API/auth subscription is an external source synchronized into view state. */
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -279,8 +280,7 @@ export default function ChatView() {
     }
     return () => { active = false; controller.abort(); };
   }, [id]);
-  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Offline replay is centralized in SyncBanner + IndexedDB. ChatView only enqueues.
 
@@ -359,7 +359,7 @@ export default function ChatView() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
-      let chunks: BlobPart[] = [];
+      const chunks: BlobPart[] = [];
 
       recorder.ondataavailable = e => chunks.push(e.data);
       recorder.onstop = async () => {
@@ -526,11 +526,6 @@ export default function ChatView() {
   const [tuningSuggestions, setTuningSuggestions] = useState<{style: string, text: string, explanation: string}[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [timerEnabled, setTimerEnabled] = useState(false);
-  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setIsAnalyzingHealth(false), 3000);
-    return () => clearTimeout(t);
-  }, []);
   const [isFocusMode, setIsFocusMode] = useState(false);
   const [empathyAnalysis, setEmpathyAnalysis] = useState<{status: 'checking' | 'pass' | 'warning', message?: string, suggestion?: string} | null>(null);
   const [showSmartPauseSuggestion, setShowSmartPauseSuggestion] = useState(false);
@@ -672,9 +667,10 @@ export default function ChatView() {
       }
     };
 
+    let cancelled = false;
     let cursor = 0;
     const workers = Array.from({ length: Math.min(3, candidates.length) }, async () => {
-      while (cursor < candidates.length) {
+      while (!cancelled && cursor < candidates.length) {
         const candidate = candidates[cursor++];
         if (!candidate) continue;
         await translateOne(candidate);
@@ -682,7 +678,7 @@ export default function ChatView() {
     });
     void Promise.all(workers);
     return () => {
-      translationRunRef.current++;
+      cancelled = true;
     };
   }, [gateZustand, id, isLiveTranslationEnabled, messages, sprachCode]);
 
@@ -917,7 +913,18 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
       if (activeChat.current !== id || auth.currentUser?.uid !== sender) return;
       pendingMessage.current = null;
       setInput(previous => previous === msgText ? '' : previous);
-      // The Firestore subscription renders only persisted messages.
+      if (auth.currentUser?.isAnonymous) {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: typeof result.id === 'string' ? result.id : crypto.randomUUID(),
+            role: 'user',
+            text: typeof result.text === 'string' && result.text ? result.text : msgText,
+            createdAt: typeof result.createdAt === 'string' ? new Date(result.createdAt) : new Date(),
+          },
+        ]);
+      }
+      // For permanent accounts, the Firestore subscription renders persisted messages.
     } catch (error) {
       if (activeChat.current === id && auth.currentUser?.uid === sender) {
         // Unknown network outcomes are safe to retry because clientMessageId is stable and
@@ -981,7 +988,6 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
 
   const [showDatePlan, setShowDatePlan] = useState(false);
 
-  /* eslint-disable react-hooks/set-state-in-effect -- Firestore is an external subscription; incoming snapshots must update local view state. */
   useEffect(() => {
     if (!id || gateZustand !== 'offen') return;
     let active = true;
@@ -996,8 +1002,8 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
       unsubscribeMessages?.();
       unsubscribeMessages = null;
       if (!active) return;
-      if (!user) {
-        setMessages([]);
+      if (!user || user.isAnonymous) {
+        if (!user) setMessages([]);
         return;
       }
 
@@ -1034,6 +1040,8 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
           }).catch(() => { /* Read receipts never acknowledge unsaved messages. */ });
         }
       }, error => {
+        const code = (error as { code?: string })?.code;
+        if (code === 'permission-denied') return;
         if (active) setSendError('Nachrichten konnten nicht geladen werden. Bitte lade das Gespräch erneut.');
         melde('ChatView.tsx', error);
       });
@@ -1045,7 +1053,6 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
       unsubscribeMessages?.();
     };
   }, [id, gateZustand]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const [showQualityChart, setShowQualityChart] = useState(false);
   const [datePlan, setDatePlan] = useState<Dateplan | null>(null);
@@ -1142,7 +1149,6 @@ Der Einstieg sollte kreativ, freundlich und auf eine Gemeinsamkeit oder etwas au
         { title: "Spaziergang im Park", description: "Perfekt, um ungezwungen ins Gespräch zu kommen." },
         { title: "Museumsbesuch", description: "Es gibt immer etwas zu sehen und Gesprächsstoff geht nicht aus." }
       ]);
-    } finally {
     }
   };
 
@@ -1295,175 +1301,196 @@ Verbindung nicht gefunden</div>);
   return (
     <div className="klar-page flex flex-col h-full relative">
       {/* Header */}
-      <header className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4 sm:py-3.5 border-b border-stone-200 dark:border-stone-700 bg-white/95 dark:bg-stone-900/95 backdrop-blur sticky top-0 z-20">
-        <div className="flex items-center">
-          <button onClick={() => {
-            if (messages.length >= 2 && !klarStorage.getItem(`klar_chat_sentiment_${id}`)) {
-              setShowSentimentCheck(true);
-            } else {
-              navigate("/chats");
-            }
-          }} className="klar-icon-button -ml-1 sm:-ml-2" aria-label="Zurück zu den Chats">
-            <ArrowLeft size={24} className="text-stone-700 dark:text-stone-300" />
-          </button>
-          <AuthenticatedProfileImage src={profile.photoUrl} alt={profile.name} className="w-10 h-10 rounded-full object-cover mx-3 border border-stone-200 dark:border-stone-700" />
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <h2 className="font-serif font-medium text-lg text-stone-900 dark:text-stone-100 leading-tight">{profile.name}</h2>
-              {isAnalyzingHealth && (
-                <div className="flex items-center gap-1.5 bg-brand/10 dark:bg-brand/20 text-brand dark:text-brand-light px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider  shadow-sm">
-                  <Brain size={12} /> Konversations-Gesundheit wird geprüft...
-                </div>
-              )}
+      <header className="flex flex-col border-b border-stone-200 dark:border-stone-700 bg-white/95 dark:bg-stone-900/95 backdrop-blur sticky top-0 z-20">
+        <div className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4 sm:py-3.5 min-w-0">
+          <div className="flex items-center shrink-0 min-w-0">
+            <button onClick={() => {
+              if (messages.length >= 2 && !klarStorage.getItem(`klar_chat_sentiment_${id}`)) {
+                setShowSentimentCheck(true);
+              } else {
+                navigate("/chats");
+              }
+            }} className="klar-icon-button -ml-1 sm:-ml-2 shrink-0" aria-label="Zurück zu den Chats">
+              <ArrowLeft size={24} className="text-stone-700 dark:text-stone-300" />
+            </button>
+            <AuthenticatedProfileImage src={profile.photoUrl} alt={profile.name} className="w-10 h-10 rounded-full object-cover mx-2.5 sm:mx-3 shrink-0 border border-stone-200 dark:border-stone-700" />
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="font-serif font-medium text-lg text-stone-900 dark:text-stone-100 leading-tight truncate max-w-[110px] sm:max-w-[180px]">{profile.name}</h1>
+              </div>
+              {/* ── ENTFERNT 14.08.2026: die „Gespraechs-Intensitaet" ──────────
+                  Fuenf Punkte und ein Wort — „On Fire" / „Warm" / „Kuehl" —
+                  gespeist aus `intensity`. Der Wert startete bei 50 und wurde
+                  an GENAU EINER Stelle veraendert:
+
+                      setIntensity(prev => Math.min(100, prev + 10));
+
+                  naemlich in der erfundenen Antwort, die mit diesem Commit
+                  entfaellt. Die Anzeige hat also nie ein Gespraech gemessen.
+                  Sie hat gemessen, wie oft die App sich selbst geantwortet hat.
+
+                  Mit der Erfindung faellt auch die Anzeige. Sie wieder
+                  aufzubauen — aus Nachrichtenzahl, Antwortzeiten, Laenge —
+                  waere moeglich, aber `src/screens/Chats.tsx:77` haelt fuer
+                  genau diesen Fall schon fest:
+
+                    „Sobald es echte Gespraeche gibt, muessen diese Angaben aus
+                     den Daten kommen oder verschwinden. Nicht vorher umbauen —
+                     ohne echte Gespraeche gaebe es nichts anzuzeigen, und eine
+                     leere Liste waere der ehrlichere, aber noch nicht baubare
+                     Zustand."
+
+                  Also: verschwinden. */}
             </div>
-            {/* ── ENTFERNT 14.08.2026: die „Gespraechs-Intensitaet" ──────────
-                Fuenf Punkte und ein Wort — „On Fire" / „Warm" / „Kuehl" —
-                gespeist aus `intensity`. Der Wert startete bei 50 und wurde
-                an GENAU EINER Stelle veraendert:
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar min-w-0 py-0.5 pl-1" role="toolbar" aria-label="Chat-Aktionen">
+            <button
+              type="button"
+              onClick={() => setIsFocusMode(!isFocusMode)}
+              className={`shrink-0 p-2 rounded-full transition-colors ${isFocusMode ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
+              title={isFocusMode ? "Fokus-Modus beenden" : "Fokus-Modus aktivieren"}
+              aria-label={isFocusMode ? "Fokus-Modus beenden" : "Fokus-Modus aktivieren"}
+            >
+              {/* BEFUND 11.08.2026: Hier standen `EyeOff`/`Eye` — dasselbe
+                  Symbol, das der Sichtschutz in der Systemleiste benutzt.
+                  Zwei verschiedene Funktionen mit demselben Bild, beide
+                  „etwas ausblenden“: Der Fokus-Modus blendet Widgets in
+                  diesem Gespräch aus, der Sichtschutz verdeckt den ganzen
+                  Bildschirm. Das musste verwechselt werden — und wurde es.
+                  `Minimize2` — vier Pfeile nach innen — benennt, was dieser
+                  Knopf tut: zusammenklappen, weniger anzeigen. `Focus`
+                  (Kreis mit Eckwinkeln) war zuerst gewaehlt und wurde am
+                  11.08.2026 nach dem Blick in den Browser verworfen: bei
+                  20 px neben sechs weiteren Symbolen nicht lesbar. */}
+              <Minimize2 size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowQualityChart(!showQualityChart)}
+              className={`shrink-0 p-2 rounded-full transition-colors ${showQualityChart ? 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
+              title="Gesprächsqualität"
+              aria-label="Gesprächsqualität"
+            >
+              <HeartPulse size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleTimer}
+              className={`shrink-0 p-2 rounded-full transition-colors ${timerEnabled ? 'bg-brand/10 text-brand dark:bg-brand-light/10 dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
+              title={timerEnabled ? "Conversation Timer aktiv" : "Conversation Timer aktivieren"}
+              aria-label={timerEnabled ? "Conversation Timer aktiv" : "Conversation Timer aktivieren"}
+            >
+              {timerEnabled ? <Bell size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowChecklist(true)}
+              className="shrink-0 p-2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+              title="Date-Prep Checkliste"
+              aria-label="Date-Prep Checkliste"
+            >
+              <ListChecks size={18} aria-hidden="true" />
+            </button>
+            {/* ENTFERNT 12.08.2026 auf Ihre Entscheidung: der „Context-Aware
+                Coach". Der Knopf loeste bei JEDER neuen Nachricht einen
+                KI-Aufruf aus; das Ergebnis landete in einem Zustand, den
+                niemand las. Das Symbol pulsierte, der Aufruf kostete,
+                angezeigt wurde nichts. `analyzeContext` steht weiter unten
+                vollstaendig im Code — wer die Anzeige bauen will, findet
+                alles vor. */}
+            <button
+              type="button"
+              onClick={() => setShowProgressWidget(!showProgressWidget)}
+              disabled={messages.length < 2}
+              className={`shrink-0 p-2 rounded-full transition-colors ${showProgressWidget ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'} disabled:opacity-50`}
+              title="Chat analysieren (mind. 2 Nachrichten benötigt)"
+              aria-label="Chat analysieren"
+            >
+              <Activity size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={exportPDF}
+              disabled={isExporting}
+              className="shrink-0 p-2 bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-brand dark:hover:text-brand-light rounded-full transition-colors disabled:opacity-50"
+              title="Chat als PDF sichern"
+              aria-label="Chat als PDF sichern"
+            >
+              <Download size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReportModal(true)}
+              className="shrink-0 p-2 bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-red-500 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+              title="Nutzer melden"
+              aria-label="Nutzer melden"
+            >
+              <Flag size={18} aria-hidden="true" />
+            </button>
+            {/* ENTFERNT 12.08.2026 auf Ihre Entscheidung: „Englische Nachricht
+                empfangen" und „Red Flag Message simulieren". Beide haengten eine
+                ERFUNDENE Nachricht der anderen Person dauerhaft in den
+                Gespraechsverlauf — in einer App, deren Versprechen „Echtes
+                Dating ohne Spielchen" lautet. Dieselbe Kategorie wie der
+                Sentry-Testknopf vom 11.08. Die Red-Flag-Variante startete
+                ausserdem einen KI-Aufruf, dessen Ergebnis nirgends erschien. */}
 
-                    setIntensity(prev => Math.min(100, prev + 10));
+            <button
+              type="button"
+              onClick={() => {
+                setShowLocationSuggestions(!showLocationSuggestions);
+                if (!showLocationSuggestions && locationSuggestions.length === 0) {
+                  getDateLocations();
+                }
+              }}
+              className={`shrink-0 p-2 rounded-full transition-colors ${showLocationSuggestions ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
+              title="Date-Orte finden"
+              aria-label="Date-Orte finden"
+            >
+              <MapPin size={18} aria-hidden="true" />
+            </button>
 
-                naemlich in der erfundenen Antwort, die mit diesem Commit
-                entfaellt. Die Anzeige hat also nie ein Gespraech gemessen.
-                Sie hat gemessen, wie oft die App sich selbst geantwortet hat.
-
-                Mit der Erfindung faellt auch die Anzeige. Sie wieder
-                aufzubauen — aus Nachrichtenzahl, Antwortzeiten, Laenge —
-                waere moeglich, aber `src/screens/Chats.tsx:77` haelt fuer
-                genau diesen Fall schon fest:
-
-                  „Sobald es echte Gespraeche gibt, muessen diese Angaben aus
-                   den Daten kommen oder verschwinden. Nicht vorher umbauen —
-                   ohne echte Gespraeche gaebe es nichts anzuzeigen, und eine
-                   leere Liste waere der ehrlichere, aber noch nicht baubare
-                   Zustand."
-
-                Also: verschwinden. */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowDatePlan(!showDatePlan);
+                if (!showDatePlan && !datePlan) {
+                  generateDatePlan();
+                }
+              }}
+              className={`shrink-0 p-2 rounded-full transition-colors ${showDatePlan ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
+              title="Konkreten Date-Plan generieren"
+              aria-label="Konkreten Date-Plan generieren"
+            >
+              <Sparkles size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDatePicker(!showDatePicker)}
+              className="shrink-0 p-2 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+              title="Date vorschlagen"
+              aria-label="Date vorschlagen"
+            >
+              <CalendarDays size={18} aria-hidden="true" />
+            </button>
           </div>
         </div>
         {replySuggestions.length > 0 && (
-        <div className="px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {replySuggestions.map((suggestion, idx) => (
-            <button
-              key={idx}
-              onClick={() => { setInput(suggestion); setReplySuggestions([]); }}
-              className="whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light text-xs rounded-full border border-brand/20 dark:border-brand-light/20 hover:bg-brand/20 transition-colors"
-            >
-              {suggestion}
+          <div className="px-4 pb-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {replySuggestions.map((suggestion, idx) => (
+              <button
+                key={idx}
+                onClick={() => { setInput(suggestion); setReplySuggestions([]); }}
+                className="whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light text-xs rounded-full border border-brand/20 dark:border-brand-light/20 hover:bg-brand/20 transition-colors"
+              >
+                {suggestion}
+              </button>
+            ))}
+            <button aria-label="Antwortvorschläge ausblenden" onClick={() => setReplySuggestions([])} className="p-1.5 text-stone-400 hover:text-stone-600 bg-stone-100 dark:bg-stone-800 rounded-full shrink-0">
+              <X size={14} />
             </button>
-          ))}
-          <button aria-label="Antwortvorschläge ausblenden" onClick={() => setReplySuggestions([])} className="p-1.5 text-stone-400 hover:text-stone-600 bg-stone-100 dark:bg-stone-800 rounded-full shrink-0">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-      <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsFocusMode(!isFocusMode)}
-            className={`p-2 rounded-full transition-colors ${isFocusMode ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
-            title={isFocusMode ? "Fokus-Modus beenden" : "Fokus-Modus aktivieren"}
-          >
-            {/* BEFUND 11.08.2026: Hier standen `EyeOff`/`Eye` — dasselbe
-                Symbol, das der Sichtschutz in der Systemleiste benutzt.
-                Zwei verschiedene Funktionen mit demselben Bild, beide
-                „etwas ausblenden“: Der Fokus-Modus blendet Widgets in
-                diesem Gespräch aus, der Sichtschutz verdeckt den ganzen
-                Bildschirm. Das musste verwechselt werden — und wurde es.
-                `Minimize2` — vier Pfeile nach innen — benennt, was dieser
-                Knopf tut: zusammenklappen, weniger anzeigen. `Focus`
-                (Kreis mit Eckwinkeln) war zuerst gewaehlt und wurde am
-                11.08.2026 nach dem Blick in den Browser verworfen: bei
-                20 px neben sechs weiteren Symbolen nicht lesbar. */}
-            <Minimize2 size={20} />
-          </button>
-          <button
-            onClick={() => setShowQualityChart(!showQualityChart)}
-            className={`p-2 rounded-full transition-colors ${showQualityChart ? 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
-            title="Gesprächsqualität">
-            <HeartPulse size={20} />
-          </button>
-          <button
-            onClick={toggleTimer}
-            className={`p-2 rounded-full transition-colors ${timerEnabled ? 'bg-brand/10 text-brand dark:bg-brand-light/10 dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
-            title={timerEnabled ? "Conversation Timer aktiv" : "Conversation Timer aktivieren"}
-          >
-            {timerEnabled ? <Bell size={20} /> : <BellOff size={20} />}
-          </button>
-          <button onClick={() => setShowChecklist(true)} className="p-2 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors" title="Date-Prep Checkliste"><ListChecks size={20} /></button>
-          {/* ENTFERNT 12.08.2026 auf Ihre Entscheidung: der „Context-Aware
-              Coach". Der Knopf loeste bei JEDER neuen Nachricht einen
-              KI-Aufruf aus; das Ergebnis landete in einem Zustand, den
-              niemand las. Das Symbol pulsierte, der Aufruf kostete,
-              angezeigt wurde nichts. `analyzeContext` steht weiter unten
-              vollstaendig im Code — wer die Anzeige bauen will, findet
-              alles vor. */}
-          <button
-            onClick={() => setShowProgressWidget(!showProgressWidget)}
-            disabled={messages.length < 2}
-            className={`p-2 rounded-full transition-colors ${showProgressWidget ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'} disabled:opacity-50`}
-            title="Chat analysieren (mind. 2 Nachrichten benötigt)"
-          >
-            <Activity size={20} />
-          </button>
-          <button
-            onClick={exportPDF}
-            disabled={isExporting}
-            className="p-2 bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-brand dark:hover:text-brand-light rounded-full transition-colors disabled:opacity-50"
-            title="Chat als PDF sichern"
-          >
-            <Download size={20} />
-          </button>
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="p-2 bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-red-500 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-            title="Nutzer melden"
-          >
-            <Flag size={20} />
-          </button>
-          {/* ENTFERNT 12.08.2026 auf Ihre Entscheidung: „Englische Nachricht
-              empfangen" und „Red Flag Message simulieren". Beide haengten eine
-              ERFUNDENE Nachricht der anderen Person dauerhaft in den
-              Gespraechsverlauf — in einer App, deren Versprechen „Echtes
-              Dating ohne Spielchen" lautet. Dieselbe Kategorie wie der
-              Sentry-Testknopf vom 11.08. Die Red-Flag-Variante startete
-              ausserdem einen KI-Aufruf, dessen Ergebnis nirgends erschien. */}
-
-          <button
-            onClick={() => {
-              setShowLocationSuggestions(!showLocationSuggestions);
-              if (!showLocationSuggestions && locationSuggestions.length === 0) {
-                getDateLocations();
-              }
-            }}
-            className={`p-2 rounded-full transition-colors ${showLocationSuggestions ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
-            title="Date-Orte finden"
-          >
-            <MapPin size={20} />
-          </button>
-
-
-          <button
-            onClick={() => {
-              setShowDatePlan(!showDatePlan);
-              if (!showDatePlan && !datePlan) {
-                generateDatePlan();
-              }
-            }}
-            className={`p-2 rounded-full transition-colors ${showDatePlan ? 'bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light' : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
-            title="Konkreten Date-Plan generieren"
-          >
-            <Sparkles size={20} />
-          </button>
-          <button
-            onClick={() => setShowDatePicker(!showDatePicker)}
-            className="p-2 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-            title="Date vorschlagen"
-          >
-            <CalendarDays size={20} />
-          </button>
-
-
-        </div>
+          </div>
+        )}
       </header>
 
 
@@ -1671,7 +1698,9 @@ Verbindung nicht gefunden</div>);
         )}
         <div className="flex flex-col items-center justify-center p-8 text-center text-stone-500 mb-8">
           <AuthenticatedProfileImage src={profile.photoUrl} alt="" className="w-24 h-24 rounded-full object-cover mb-4 shadow-sm border-2 border-white dark:border-stone-700" />
-          <h3 className="font-serif text-xl text-stone-900 dark:text-stone-100 mb-2">Du hast eine Verbindung mit {profile.name}!</h3>
+          <h3 className="font-serif text-xl text-stone-900 dark:text-stone-100 mb-2">
+            {profile.name === 'Verbindung' ? 'Du hast eine neue Verbindung!' : `Du hast eine Verbindung mit ${profile.name}!`}
+          </h3>
           <p className="text-sm mb-4">Schreib die erste Nachricht.</p>
 
           {messages.length === 0 && (
@@ -1735,7 +1764,7 @@ Verbindung nicht gefunden</div>);
               <span className="text-[10px] font-semibold uppercase tracking-wider">Live-Übersetzung aktiv</span>
             </div>
             <p className="text-[11px] text-stone-500 leading-tight">
-              Eingehende Nachrichten können zur maschinellen Übersetzung über europäische Server von Google (Gemini) verarbeitet werden. Es erfolgt kein Modell-Training. Mehr dazu in der <a href="#" className="underline hover:text-stone-700 dark:hover:text-stone-300">Datenschutzerklärung</a>.
+              Eingehende Nachrichten können zur maschinellen Übersetzung über europäische Server von Google (Gemini) verarbeitet werden. Es erfolgt kein Modell-Training. Mehr dazu in der <button type="button" onClick={() => navigate('/rechtstexte/datenschutz')} className="underline hover:text-stone-700 dark:hover:text-stone-300">Datenschutzerklärung</button>.
             </p>
           </div>
         </div>
@@ -1921,10 +1950,10 @@ Verbindung nicht gefunden</div>);
                     <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-1">
                       Perfekter Einstieg gesucht?
                     </h4>
-                    <p className="text-xs text-stone-500 max-w-[250px] mb-4">
+                    <p className="text-xs text-stone-500 dark:text-stone-400 max-w-[250px] mb-4">
                       {profile.interests.filter((i: string) => userInterests.includes(i)).length > 0
                         ? `Lass dir basierend auf euren gemeinsamen Interessen (${profile.interests.filter((i: string) => userInterests.includes(i)).join(', ')}) einen Icebreaker generieren.`
-                        : "Lass dir basierend auf den Interessen deines Verbindungen einen personalisierten Icebreaker generieren."}
+                        : "Lass dir basierend auf den Interessen deiner Verbindung einen personalisierten Icebreaker generieren."}
                     </p>
                     <button
                       onClick={getIcebreakers}
@@ -1942,7 +1971,7 @@ Verbindung nicht gefunden</div>);
           {activeTab === 'savedIntros' && (
             <div className="flex flex-col gap-2 max-h-48 overflow-y-auto pr-1">
               {savedSmartIntros.length === 0 ? (
-                <p className="text-sm text-center text-stone-500 py-4">Keine gespeicherten Intros. Nutze den "Smart Intro" Button oben!</p>
+                <p className="text-sm text-center text-stone-500 dark:text-stone-400 py-4">Keine gespeicherten Intros. Nutze den &ldquo;Smart Intro&rdquo; Button oben!</p>
               ) : (
                 savedSmartIntros.map((intro, idx) => (
                   <button
@@ -2083,6 +2112,12 @@ Verbindung nicht gefunden</div>);
           </div>
         )}
 
+        {sendError && (
+          <p id="chat-send-error" role="alert" className="text-warn text-xs sm:text-sm mb-2">
+            {sendError}
+          </p>
+        )}
+
         {/* Primary chat input bar: flex-row, items-center, gap-2 */}
         <div className="flex flex-row items-center gap-1.5 sm:gap-2 w-full min-w-0">
           {/* Action icon buttons */}
@@ -2123,7 +2158,7 @@ Verbindung nicht gefunden</div>);
               onClick={isRecording ? stopRecording : startRecording}
               aria-label="Sprachnachrichten derzeit nicht verfügbar"
               title="Sprachnachrichten sind noch nicht verfügbar. Bitte eine Textnachricht senden."
-              className={`p-2 sm:p-2.5 rounded-full transition-colors min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center ${
+              className={`p-2 sm:p-2.5 rounded-full transition-colors min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed ${
                 isRecording
                   ? "bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400 animate-pulse"
                   : "bg-stone-100 dark:bg-stone-700/60 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700"
@@ -2133,8 +2168,7 @@ Verbindung nicht gefunden</div>);
             </button>
           </div>
 
-          {sendError && <p id="chat-send-error" role="alert" className="text-warn text-sm">{sendError}</p>}
-          {/* Dynamic textarea: flex-1, min-w-0, auto-wrapping, resize-none, max-h-32 */}
+          {/* Dynamic textarea: flex-1, min-w-0, auto-wrapping, resize-none, max-h-36 */}
           <div className="flex-1 min-w-0 relative">
             <textarea
               id="chat-input"
@@ -2152,9 +2186,9 @@ Verbindung nicht gefunden</div>);
                   handleSend();
                 }
               }}
-              placeholder="Schreibe eine Nachricht..."
+              placeholder="Nachricht schreiben..."
               aria-label="Nachricht eingeben"
-              className="klar-input w-full px-4 py-3 text-base resize-none break-words max-h-36 overflow-y-auto leading-[1.55] focus:outline-none transition-all"
+              className="klar-input w-full px-3.5 py-2.5 text-sm sm:text-base resize-none break-words max-h-36 overflow-y-auto leading-[1.45] focus:outline-none transition-all"
             />
           </div>
 

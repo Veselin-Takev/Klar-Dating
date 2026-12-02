@@ -21,7 +21,11 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "confirm": "Confirmar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "back": "Volver",
+    "discard": "Descartar",
+    "stay": "Quedarse",
+    "unsavedChanges": "¿Descartar los cambios no guardados?"
   },
   "status": {
     "loading": "Cargando...",
@@ -35,7 +39,11 @@
   },
   "header": {
     "klarPlus": "Klar Plus — contactos ilimitados",
-    "klarFree": "Klar (gratis)"
+    "klarFree": "Klar (gratis)",
+    "quotaUnavailable": "Cuota no disponible por ahora",
+    "quotaExhausted": "Sin contactos disponibles hoy",
+    "quotaResetHint": "nuevos a las 4:00",
+    "quotaRemaining": "Quedan {{remaining}} de {{total}} contactos"
   },
   "dashboard": {
     "coachImpulseTitle": "IMPULSO DIARIO DEL COACH",
@@ -287,7 +295,13 @@
     "serverResponse": "Respuesta del servidor {{status}}",
     "exportFailed": "Error al exportar: {{error}}",
     "signOutConfirmTitle": "¿Cerrar sesión?",
-    "signOutConfirmDescription": "Se borrarán la sesión local y los datos de la aplicación asociados a tu usuario. También se invalidarán los tokens de renovación de sesión existentes en el servidor."
+    "signOutConfirmDescription": "Se borrarán la sesión local y los datos de la aplicación asociados a tu usuario. También se invalidarán los tokens de renovación de sesión existentes en el servidor.",
+    "guestMode": "Modo invitado",
+    "profileDetails": "Datos del perfil",
+    "nameLabel": "Nombre",
+    "cityLabel": "Ciudad",
+    "cityPlaceholder": "p. ej., Múnich",
+    "safetyCenter": "Centro de seguridad"
   },
   "ageGate": {
     "title": "¿Cuántos años tienes?",
@@ -887,5 +901,37 @@
         "isRedFlag": "false"
       }
     }
+  },
+  "tipsScreen": {
+    "subtitle": "Ideas prácticas para conversaciones auténticas y primeras citas tranquilas.",
+    "coachPrompt": "¿Quieres redactar tu próximo inicio de conversación junto con el Coach?",
+    "toCoach": "Ir al Coach",
+    "guides": {
+      "honestProfilesTitle": "Perfiles honestos en lugar de clichés",
+      "honestProfilesBody": "Menciona dos momentos concretos de tu día a día que faciliten iniciar una conversación real.",
+      "firstMessageTitle": "La primera frase",
+      "firstMessageBody": "Enlaza directamente con un interés compartido o una pregunta del perfil: breve, cercano y sin presión.",
+      "mindfulPaceTitle": "Ritmo consciente",
+      "mindfulPaceBody": "Tras una buena conversación, tómate una pausa breve y consciente antes de planificar el próximo encuentro."
+    }
+  },
+  "safetyCenter": {
+    "identityCta": "Verifica tu identidad para generar confianza en tus conversaciones.",
+    "verificationLink": "Verificación",
+    "tips": {
+      "publicPlacesTitle": "Encuentros en lugares públicos",
+      "publicPlacesBody": "Elige un lugar público concurrido para las primeras citas e informa a una persona de confianza sobre la hora y el sitio.",
+      "protectDataTitle": "Protege tus datos personales",
+      "protectDataBody": "Comparte datos privados de contacto, dirección o información financiera solo cuando exista confianza sólida.",
+      "respectBoundariesTitle": "Respeta límites y reporta",
+      "respectBoundariesBody": "Puedes reportar comportamientos inadecuados directamente en el chat o perfil. Los reportes se revisan con confidencialidad."
+    }
+  },
+  "milestonesScreen": {
+    "allTitle": "Todos los hitos"
+  },
+  "legalFooter": {
+    "imprint": "Aviso legal",
+    "emailPlaceholder": "nombre@ejemplo.com"
   }
 }

@@ -86,6 +86,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [claims, setClaims] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const profileRequest = useRef(0);
+  const serverStatusRef = useRef<{
+    uid: string;
+    isAdult?: boolean;
+    geburtsdatum?: string;
+    einwilligung?: unknown;
+  } | null>(null);
 
   const session = useMemo(() => {
     return loadAuthSession(user, profileData, claims, loading);
@@ -162,7 +168,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         throw new Error('Das gespeicherte Profil konnte nicht bestätigt werden.');
       }
       let data = snapshot.data();
-      if (!(process.env.NODE_ENV === 'test' || process.env.VITEST) && typeof window !== 'undefined' && typeof fetch === 'function') {
+      const isTestEnv =
+        import.meta.env?.MODE === 'test' ||
+        (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || Boolean(process.env?.VITEST)));
+      if (!isTestEnv && typeof window !== 'undefined' && typeof fetch === 'function') {
         try {
           const token = await currentUser.getIdToken().catch(() => null);
           const statusRes = await fetch('/api/account/status', {
@@ -171,10 +180,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           if (statusRes.ok) {
             const statusData = await statusRes.json().catch(() => null);
             if (statusData?.ok && auth.currentUser?.uid === currentUser.uid) {
+              const serverPatch: {
+                uid: string;
+                isAdult?: boolean;
+                geburtsdatum?: string;
+                einwilligung?: unknown;
+              } = { uid: currentUser.uid };
+              if (statusData.isAdult === true) serverPatch.isAdult = true;
+              if (typeof statusData.geburtsdatum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(statusData.geburtsdatum)) {
+                serverPatch.geburtsdatum = statusData.geburtsdatum;
+              }
+              if (statusData.einwilligung && typeof statusData.einwilligung === 'object') {
+                serverPatch.einwilligung = statusData.einwilligung;
+              }
+              serverStatusRef.current = serverPatch;
               data = {
                 ...data,
-                ...(statusData.isAdult === true ? { isAdult: true } : {}),
-                ...(statusData.einwilligung ? { einwilligung: statusData.einwilligung } : {}),
+                ...(serverPatch.isAdult === true ? { isAdult: true } : {}),
+                ...(serverPatch.geburtsdatum ? { geburtsdatum: serverPatch.geburtsdatum } : {}),
+                ...(serverPatch.einwilligung ? { einwilligung: serverPatch.einwilligung } : {}),
               };
             }
           }
@@ -247,6 +271,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           meldeKontoErforderlich({
             herkunft: 'firestore',
             vorgang: 'Profil speichern',
+            grund: 'Erstelle in wenigen Sekunden ein kostenloses Konto, um dein Profil dauerhaft zu speichern.',
           });
         } else {
           console.error("Profil konnte nicht gespeichert werden", error);
@@ -256,7 +281,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- Firebase auth is an external subscription; state updates mirror its authoritative lifecycle. */
+  /* eslint-disable react-hooks/exhaustive-deps -- Firebase auth is an external subscription; state updates mirror its authoritative lifecycle. */
   useEffect(() => {
     const handleRedirect = async () => {
       try {
@@ -283,8 +308,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(!!currentUser);
       const isCurrent = () => !stopped && version === authVersion && auth.currentUser?.uid === currentUser?.uid;
       if (!currentUser) {
+        serverStatusRef.current = null;
         setClaims(null);
         return;
+      }
+      if (serverStatusRef.current?.uid !== currentUser.uid) {
+        serverStatusRef.current = null;
       }
       try {
         if (!isCurrent()) return;
@@ -308,7 +337,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setDiagnosticsConsent(false);
             return;
           }
-          applyServerProfile(snapshot.exists() ? snapshot.data() : null);
+          if (!snapshot.exists()) {
+            applyServerProfile(null);
+            return;
+          }
+          const baseData = snapshot.data();
+          const cached = serverStatusRef.current?.uid === currentUser.uid ? serverStatusRef.current : null;
+          const merged = cached
+            ? {
+                ...baseData,
+                ...(cached.isAdult === true && baseData.isAdult !== true ? { isAdult: true } : {}),
+                ...(cached.geburtsdatum && !baseData.geburtsdatum ? { geburtsdatum: cached.geburtsdatum } : {}),
+                ...(cached.einwilligung && !baseData.einwilligung ? { einwilligung: cached.einwilligung } : {}),
+              }
+            : baseData;
+          applyServerProfile(merged);
         }, () => {
           if (isCurrent()) applyServerProfile(null);
         });
@@ -327,7 +370,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       unsubscribe();
     };
   }, []);
-  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   const withAuthRetry = async <T,>(fn: () => Promise<T>, retries = 1): Promise<T> => {
     try {
@@ -395,6 +438,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logOut = async () => {
     setDiagnosticsConsent(false);
+    serverStatusRef.current = null;
     const uid = auth.currentUser?.uid;
     if (!uid) return;
     // Cancel in-flight offline replay before awaiting the revocation endpoint:

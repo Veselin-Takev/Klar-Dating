@@ -21,7 +21,11 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "confirm": "Confirmer",
-    "close": "Fermer"
+    "close": "Fermer",
+    "back": "Retour",
+    "discard": "Ignorer",
+    "stay": "Rester",
+    "unsavedChanges": "Ignorer les modifications non enregistrées ?"
   },
   "status": {
     "loading": "Chargement...",
@@ -35,7 +39,11 @@
   },
   "header": {
     "klarPlus": "Klar Plus — contacts illimités",
-    "klarFree": "Klar (gratuit)"
+    "klarFree": "Klar (gratuit)",
+    "quotaUnavailable": "Quota momentanément indisponible",
+    "quotaExhausted": "Plus de contacts aujourd’hui",
+    "quotaResetHint": "nouveaux à 4 h",
+    "quotaRemaining": "{{remaining}} sur {{total}} contacts restants"
   },
   "dashboard": {
     "coachImpulseTitle": "IMPULSION QUOTIDIENNE DU COACH",
@@ -287,7 +295,13 @@
     "serverResponse": "Réponse du serveur {{status}}",
     "exportFailed": "Échec de l’export : {{error}}",
     "signOutConfirmTitle": "Se déconnecter ?",
-    "signOutConfirmDescription": "Votre session locale et les données de l’application liées à votre compte seront effacées. Les jetons de renouvellement de session existants côté serveur seront également invalidés."
+    "signOutConfirmDescription": "Votre session locale et les données de l’application liées à votre compte seront effacées. Les jetons de renouvellement de session existants côté serveur seront également invalidés.",
+    "guestMode": "Mode invité",
+    "profileDetails": "Informations du profil",
+    "nameLabel": "Nom",
+    "cityLabel": "Ville",
+    "cityPlaceholder": "ex. Munich",
+    "safetyCenter": "Centre de sécurité"
   },
   "ageGate": {
     "title": "Quel âge as-tu ?",
@@ -887,5 +901,37 @@
         "isRedFlag": "false"
       }
     }
+  },
+  "tipsScreen": {
+    "subtitle": "Des repères concrets pour des échanges authentiques et des premiers rendez-vous sereins.",
+    "coachPrompt": "Tu souhaites formuler ta prochaine entrée en matière avec le Coach ?",
+    "toCoach": "Ouvrir le Coach",
+    "guides": {
+      "honestProfilesTitle": "Des profils sincères plutôt que des clichés",
+      "honestProfilesBody": "Cite deux moments précis de ton quotidien qui donnent envie d'engager la conversation.",
+      "firstMessageTitle": "La première phrase",
+      "firstMessageBody": "Rebondis directement sur un intérêt commun ou une question du profil — court, chaleureux et sans pression.",
+      "mindfulPaceTitle": "Un rythme réfléchi",
+      "mindfulPaceBody": "Après un bel échange, accorde-toi une courte pause avant d'organiser la rencontre suivante."
+    }
+  },
+  "safetyCenter": {
+    "identityCta": "Confirme ton identité pour renforcer la confiance dans tes échanges.",
+    "verificationLink": "Vérification",
+    "tips": {
+      "publicPlacesTitle": "Rendez-vous dans des lieux publics",
+      "publicPlacesBody": "Choisis un lieu public animé pour les premières rencontres et préviens un proche de l'heure et du lieu.",
+      "protectDataTitle": "Protège tes données personnelles",
+      "protectDataBody": "Ne partage tes coordonnées privées, ton adresse ou tes informations financières qu'une fois la confiance établie.",
+      "respectBoundariesTitle": "Respecte les limites et signale",
+      "respectBoundariesBody": "Tu peux signaler tout comportement inapproprié directement dans le chat ou le profil. Chaque signalement est examiné en toute confidentialité."
+    }
+  },
+  "milestonesScreen": {
+    "allTitle": "Tous les jalons"
+  },
+  "legalFooter": {
+    "imprint": "Mentions légales",
+    "emailPlaceholder": "nom@exemple.fr"
   }
 }

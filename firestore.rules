@@ -2,6 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     function isAuthenticated() {
       return request.auth != null
         && !exists(/databases/$(database)/documents/account_deletions/$(request.auth.uid));
@@ -39,7 +43,7 @@ service cloud.firestore {
         || hasRole('finance');
     }
 
-    function validUserMutableUpdate() {
+    function validUserMutableUpdate(userId) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'uid', 'name', 'bio', 'interests', 'goal', 'location', 'age', 'birthdate',
         'gender', 'photoURL', 'photoUrl', 'photos', 'language', 'preferredLanguage',
@@ -114,7 +118,7 @@ service cloud.firestore {
         && validMusicPreferences(request.resource.data);
       
       allow update: if isOwner(userId) && !istGast()
-        && validUserMutableUpdate()
+        && validUserMutableUpdate(userId)
         && (resource != null ? (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verificationProvider', 'identityVerificationStatus'])
           && (!('isVerified' in request.resource.data) || (resource.data != null && 'isVerified' in resource.data && request.resource.data.isVerified == resource.data.isVerified))
@@ -303,6 +307,16 @@ service cloud.firestore {
         (resource.data.keys().hasAny(['fromUid']) && resource.data.fromUid == request.auth.uid) ||
         (resource.data.keys().hasAny(['toUid']) && resource.data.toUid == request.auth.uid)
       );
+      allow write: if false;
+    }
+
+    match /config/maintenance {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /test/connection {
+      allow read: if isAuthenticated();
       allow write: if false;
     }
 
