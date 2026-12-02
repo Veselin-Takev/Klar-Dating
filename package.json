@@ -135,7 +135,7 @@
     "react-easy-crop": "^6.2.3",
     "react-i18next": "^17.0.15",
     "react-is": "^19.3.0",
-    "react-router": "^8.4.0",
+    "react-router": "^8.5.3",
     "recharts": "^3.10.1",
     "stripe": "^22.6.1",
     "zod": "4.6.6",
