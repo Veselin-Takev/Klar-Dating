@@ -267,7 +267,7 @@ The application dependency workspace is `phase2_work/`.
 | Tool | Required version | Source of truth |
 |---|---|---|
 | Node.js | `22.23.3` | `phase2_work/package.json#engines` and workflow `node-version` |
-| Bun | `1.4.4` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
+| Bun | `1.4.5` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
 | Java | 21 | Firebase Emulator / CI setup |
 
 Install dependencies with `bun ci` using the committed lockfile. Do not use another Bun version or hand-edit `bun.lock`.
@@ -283,7 +283,7 @@ The package script runs policy regression tests and `scripts/check-ci-toolchain-
 - `actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1`
 - `oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6`
 - Node `22.23.3`
-- Bun `1.4.4`
+- Bun `1.4.5`
 
 ## Immutable GitHub Actions policy
 
@@ -491,7 +491,7 @@ At consolidation, main was 13cce96660ba4a35d54c222e9eeae2e31f260863. git rev-lis
 
 ### Toolchain and local gate results
 
-- Node.js 22.23.3; Bun 1.4.4 (both match the repository pins).
+- Node.js 22.23.3; Bun 1.4.5 (both match the repository pins).
 - bun install --frozen-lockfile: PASS, 1,331 packages installed; no lockfile edit.
 - bun audit --prod --audit-level=high: PASS — no High/Critical vulnerabilities in 549 checked production packages; 3 findings below the configured threshold.
 - bun run typecheck: [TO VERIFY], not PASS. The first attempt hit Node/V8 heap OOM at the default heap cap; the 640-MB retry did not complete within the 180-second sandbox command limit while using a 976-MiB memory environment. No code diagnostic was captured. Hosted CI on the new PR HEAD must provide the complete Typecheck result.

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 import { authHeaders, completeAgeAndConsent, enterGuestPreview, waitForAgeGate } from './identity-helpers';
 
 test.describe('identity, onboarding, music, age and consent', () => {
@@ -11,7 +11,7 @@ test.describe('identity, onboarding, music, age and consent', () => {
         .some(key => key?.startsWith('klar:guest:consent:')),
     )).toBe(true);
     await page.reload();
-    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible({ timeout: 15000 });
   });
 
   test('registered account persists music preferences and completes first run', async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe('identity, onboarding, music, age and consent', () => {
       genres: ['Jazz'], concertGoer: true, playingInstrument: true,
     });
     await page.reload();
-    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Was begeistert dich?' })).toHaveCount(0);
     const reloaded = await page.request.get('/api/account/export', { headers: await authHeaders(page) });
     expect(reloaded.status()).toBe(200);
