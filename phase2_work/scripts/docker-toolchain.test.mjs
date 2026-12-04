@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { approvedDockerImages as images, dockerToolchainFailures } from './docker-toolchain.mjs';
 const source = `FROM ${images.build} AS build\nFROM ${images.runtime} AS runtime\n`;
