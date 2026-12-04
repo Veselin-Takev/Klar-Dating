@@ -12,7 +12,7 @@ test('supports an explicit platform without relaxing image pins', () => {
 for (const [label, altered] of [
   ['different Bun version', source.replace('bun:1.4.5', 'bun:1.4.3')],
   ['unpinned Bun digest', source.replace(/@sha256:[a-f0-9]{64}/, '')],
-  ['wrong immutable digest', source.replace('1d22548f', '00000000')],
+  ['wrong immutable digest', source.replace('3aa040e5', '00000000')],
   ['older Node runtime', source.replace('node:22.23.3', 'node:22.0.0')],
   ['variable image indirection', source.replace(images.build, '${BUILD_IMAGE}')],
   ['extra stage', source + 'FROM node:latest AS extra\n'],
