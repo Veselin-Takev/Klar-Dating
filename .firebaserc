@@ -1,7 +1,8 @@
 {
   "projects": {
-    "# Anschließend genügt der Standardbefehl:": "striped-antler-500815-e6",
-    "default": "striped-antler-500815-e6"
+    "default": "klar-dating-staging",
+    "staging": "klar-dating-staging",
+    "production": "klar-dating-prod"
   },
   "targets": {},
   "etags": {}
