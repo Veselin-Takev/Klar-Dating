@@ -19,6 +19,7 @@ export const ConsentSchema = z.object({
   erteiltAm: z.string().optional().default(() => new Date().toISOString()),
   zwecke: ConsentPurposesSchema,
   widerrufenAm: z.string().nullable().optional(),
+  evidenceId: z.string().optional(),
 });
 
 export type Consent = z.infer<typeof ConsentSchema>;
@@ -47,7 +48,7 @@ export const AuthClaimsSchema = z.object({
 export type AuthClaims = z.infer<typeof AuthClaimsSchema>;
 
 /**
- * Striktes Schema für das Benutzerprofil (Firestore: users/{uid})
+ * Striktes Schema für das Benutzerprofil (Firestore: tenants/default/users/{uid})
  */
 export const UserProfileDataSchema = z.object({
   uid: z.string().min(1),
