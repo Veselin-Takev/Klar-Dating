@@ -47,7 +47,7 @@ test('Codespaces guard rejects a missing exact Bun pin', () => {
     const file = join(dir, setupRel);
     const before = readFileSync(file, 'utf8');
     assert.match(before, /bun@1\.4\.4/);
-    writeFileSync(file, before.replace('bun@1.4.4', 'bun@latest'));
+    writeFileSync(file, before.replace('bun@1.4.5', 'bun@latest'));
     const result = run(dir);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Bun 1\.4\.4 installation/);
@@ -60,7 +60,7 @@ test('Codespaces guard ignores an old Bun pin kept only in a comment', () => {
     const file = join(dir, setupRel);
     const before = readFileSync(file, 'utf8');
     assert.match(before, /bun@1\.4\.4/);
-    writeFileSync(file, before.replace('bun@1.4.4', 'bun@latest') + '\n# historic command: npm install --global bun@1.4.4\n');
+    writeFileSync(file, before.replace('bun@1.4.5', 'bun@latest') + '\n# historic command: npm install --global bun@1.4.5\n');
     const result = run(dir);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Bun 1\.4\.4 installation/);

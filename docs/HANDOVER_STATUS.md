@@ -268,13 +268,13 @@ PR [#397](https://github.com/Veselin-Takev/Klar-Dating/pull/397) merged into `ma
 
 ## 5-minute quickstart
 
-Prerequisites: Node.js **22.23.3**, Bun **1.4.4**, Java 21 for Firebase Emulator workflows.
+Prerequisites: Node.js **22.23.3**, Bun **1.4.5**, Java 21 for Firebase Emulator workflows.
 
 ```bash
 git clone https://github.com/Veselin-Takev/Klar-Dating.git
 cd Klar-Dating/phase2_work
 node --version       # v22.23.3
-bun --version        # 1.4.4
+bun --version        # 1.4.5
 bun ci               # frozen install from committed lockfile
 bun run check:ci-toolchain-pins
 bun run typecheck
@@ -448,7 +448,7 @@ These merge states supersede the earlier entries above that describe PR #382 or 
 
 ### Local validation on the consolidated branch
 
-- Toolchain: Node.js v22.23.3 and Bun 1.4.4, matching the repository pins.
+- Toolchain: Node.js v22.23.3 and Bun 1.4.5, matching the repository pins.
 - bun install --frozen-lockfile: PASS, 1,331 packages installed; the committed lockfile was not changed.
 - bun audit --prod --audit-level=high: PASS, no High/Critical vulnerabilities (549 production packages checked; 3 below the configured threshold).
 - bun run typecheck: [TO VERIFY]. The first local attempt terminated with a V8 heap-out-of-memory error at the sandbox's default heap limit. A retry with a 640-MB heap remained in the first TypeScript project beyond the 180-second command limit in a 976-MiB sandbox and was stopped due to resource pressure. No TypeScript diagnostic failure was observed, but local Typecheck is not claimed as PASS. Hosted CI on the new main-targeted Draft PR must provide the complete validation.

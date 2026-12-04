@@ -28,6 +28,6 @@ const evidence = {
   }])),
 };
 assert.equal(evidence.node, 'v22.23.3');
-assert.equal(evidence.bun, '1.4.4');
+assert.equal(evidence.bun, '1.4.5');
 fs.writeFileSync('lock-refresh-evidence.json', JSON.stringify(evidence, null, 2) + '\n');
 console.log('Candidate scope and hashes verified; independent frozen install, scan and full CI still required.');
