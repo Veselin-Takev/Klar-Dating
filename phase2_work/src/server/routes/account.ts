@@ -167,9 +167,14 @@ export function createAccountRouter(deps: AccountRouterDeps): Router {
       try {
         const userDoc = await getFirestore().collection('users').doc(uid).get();
         const data = userDoc?.data();
+        const geburtsdatum =
+          typeof data?.geburtsdatum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.geburtsdatum)
+            ? data.geburtsdatum
+            : null;
         return res.json({
           ok: true,
           isAdult: data?.isAdult === true,
+          geburtsdatum,
           einwilligung: data?.einwilligung ?? null,
         });
       } catch {

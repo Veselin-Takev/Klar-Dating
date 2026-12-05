@@ -3,6 +3,9 @@ export type CspRuntimeEnvironment = Readonly<Record<string, string | undefined>>
 
 /** Production and recognizable Cloud runtimes must always enforce CSP. */
 export function shouldEnforceContentSecurityPolicy(env: CspRuntimeEnvironment): boolean {
+  if (env.NODE_ENV === 'development' && env.K_SERVICE?.startsWith('ais-dev-')) {
+    return false;
+  }
   return env.NODE_ENV === 'production'
     || env.KLAR_RUNTIME_ENV === 'production'
     || !!env.K_SERVICE

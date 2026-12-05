@@ -2,6 +2,7 @@ import { AuthenticatedProfileImage } from "../components/AuthenticatedProfileIma
 import { Skeleton } from "../components/States";
 import { getUserStorageItem, setUserStorageItem, klarStorage } from '../lib/userScopedStorage';
 import { useUsageAnalytics } from "../lib/useUsageAnalytics";
+import { isGeolocationAllowedByPolicy } from "../lib/geoFallback";
 import { LocalLaunchWidget } from "../components/LocalLaunchWidget";
 // FE-05: haengt Widgets erst ein, wenn sie in Sichtnaehe kommen.
 import { BeiSicht } from "../components/BeiSicht";
@@ -621,8 +622,8 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    let watchId: number;
-    if ("geolocation" in navigator) {
+    let watchId: number | undefined;
+    if (isGeolocationAllowedByPolicy()) {
       watchId = navigator.geolocation.watchPosition(
         (position) => {
           setUserCoords({
@@ -639,6 +640,8 @@ export default function Dashboard() {
         },
         { enableHighAccuracy: true },
       );
+    } else {
+      setUserCoords({ lat: 48.1351, lng: 11.5820 });
     }
     return () => {
       if (watchId !== undefined && "geolocation" in navigator) {

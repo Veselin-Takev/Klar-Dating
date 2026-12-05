@@ -10,9 +10,28 @@ const MUNICH_FALLBACK: Coordinates = {
   isFallback: true,
 };
 
+type DocumentWithPolicy = Document & {
+  permissionsPolicy?: { allowsFeature?: (feature: string) => boolean };
+  featurePolicy?: { allowsFeature?: (feature: string) => boolean };
+};
+
+export function isGeolocationAllowedByPolicy(): boolean {
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return false;
+  if (typeof document === 'undefined') return false;
+  const doc = document as DocumentWithPolicy;
+  const policy = doc.permissionsPolicy ?? doc.featurePolicy;
+  if (policy && typeof policy.allowsFeature === 'function') {
+    try {
+      return policy.allowsFeature('geolocation');
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function getCurrentPositionSafe(timeoutMs = 5000): Promise<Coordinates> {
-  if (!navigator.geolocation) {
-    console.warn("Geolocation wird von diesem Browser nicht unterstützt. Verwende München-Fallback.");
+  if (!isGeolocationAllowedByPolicy()) {
     return MUNICH_FALLBACK;
   }
 
