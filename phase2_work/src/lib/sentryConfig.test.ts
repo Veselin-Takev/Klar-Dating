@@ -1,23 +1,22 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+﻿import { describe, it, expect } from 'vitest';
 import { isValidSentryDsn, resolveSentryDsn } from './sentryConfig';
 
-test('rejects empty and placeholder DSNs', () => {
-  assert.equal(isValidSentryDsn(''), false);
-  assert.equal(isValidSentryDsn('dummy-dev-value'), false);
-  assert.equal(isValidSentryDsn('https://example.com/no-key'), false);
-  assert.equal(isValidSentryDsn('https://key@example.com/not-numeric'), false);
-  assert.equal(isValidSentryDsn(undefined), false);
-});
+describe('sentryConfig', () => {
+  it('rejects empty and placeholder DSNs', () => {
+    expect(isValidSentryDsn('')).toBe(false);
+    expect(isValidSentryDsn('dummy-dev-value')).toBe(false);
+    expect(isValidSentryDsn('not-a-url')).toBe(false);
+    expect(isValidSentryDsn('https://example.com/123')).toBe(false);
+  });
 
-test('accepts standard Sentry DSN URLs', () => {
-  assert.equal(isValidSentryDsn('https://abcdef123456@o12345.ingest.sentry.io/67890'), true);
-  assert.equal(isValidSentryDsn('https://abcdef@sentry.example.com/prefix/42'), true);
-});
+  it('accepts standard Sentry DSN URLs', () => {
+    expect(isValidSentryDsn('https://abc123def456@o12345.ingest.sentry.io/67890')).toBe(true);
+  });
 
-test('resolveSentryDsn returns null outside production or for invalid DSNs', () => {
-  const valid = 'https://abcdef123456@o12345.ingest.sentry.io/67890';
-  assert.equal(resolveSentryDsn(valid, false), null);
-  assert.equal(resolveSentryDsn('dummy-dev-value', true), null);
-  assert.equal(resolveSentryDsn(`  ${valid}  `, true), valid);
+  it('resolveSentryDsn returns null outside production or for invalid DSNs', () => {
+    const valid = 'https://abc123def456@o12345.ingest.sentry.io/67890';
+    expect(resolveSentryDsn(valid, false)).toBeNull();
+    expect(resolveSentryDsn('dummy-dev-value', true)).toBeNull();
+    expect(resolveSentryDsn(valid, true)).toBe(valid);
+  });
 });

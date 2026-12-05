@@ -3,7 +3,6 @@ import { getAuth } from 'firebase-admin/auth';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { distributedRateLimit } from '../distributedRateLimiter';
 import { getServerFirebaseApp } from '../db';
-import { verifyFirebaseIdToken } from '../verifyFirebaseToken';
 import {
   PartnerReferralError,
   PartnerConversionPayloadSchema,
@@ -74,7 +73,7 @@ function optionalVisitorUid(req: Request): Promise<string | null> {
   if (typeof header !== 'string' || !/^Bearer\s+\S+$/.test(header)) return Promise.resolve(null);
   const token = header.slice('Bearer '.length).trim();
   return Promise.resolve()
-    .then(() => verifyFirebaseIdToken(getAuth(getServerFirebaseApp()), token))
+    .then(() => getAuth(getServerFirebaseApp()).verifyIdToken(token, true))
     .then(decoded => typeof decoded.firebase?.sign_in_provider === 'string'
       && decoded.firebase.sign_in_provider !== 'anonymous'
       && typeof decoded.uid === 'string' && decoded.uid.length > 0 ? decoded.uid : null)

@@ -44,13 +44,11 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
 
   useEffect(() => {
     setSchritt(alterBereitsGeprueft ? "einwilligung" : "alter");
-    setFehler(null);
   }, [alterBereitsGeprueft]);
 
   async function alterSenden(e: React.FormEvent) {
     e.preventDefault();
     if (laeuft) return;
-    setFehler(null);
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(geburtsdatum)) {
       setFehler(t("ageGate.errorInvalid"));
@@ -132,7 +130,6 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
 
   async function einwilligungSenden(gewaehlt: Zwecke) {
     if (laeuft) return;
-    setFehler(null);
     setLaeuft(true);
     try {
       if (!user || user.isAnonymous) {
@@ -215,8 +212,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
               value={geburtsdatum}
               onChange={(e) => {
                 setGeburtsdatum(e.target.value);
-                setFehler(null);
-              }}
+                          }}
               aria-invalid={!!fehler}
               aria-describedby={fehler ? "geb-fehler" : undefined}
               className="w-full p-4 rounded-2xl border border-line-ui bg-surface text-ink mb-2"
