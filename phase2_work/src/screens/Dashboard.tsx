@@ -542,10 +542,7 @@ export default function Dashboard() {
     if (!seen) {
       setTimeout(() => setWalkthroughStep(1), 1000);
     }
-    // Request notification permission for push notifications
-    if ("Notification" in window && Notification.permission === "default") {
-      Notification.requestPermission();
-    }
+
   }, []);
 
   const nextWalkthroughStep = () => {

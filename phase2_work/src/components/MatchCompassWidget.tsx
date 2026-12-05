@@ -56,6 +56,16 @@ export function MatchCompassWidget() {
 
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const notifiedMatchesRef = useRef<Set<string>>(new Set());
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFeedbackTimer = () => {
+    if (feedbackTimerRef.current !== null) {
+      clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearFeedbackTimer(), []);
 
   useEffect(() => {
     if ("Notification" in window) {
@@ -110,8 +120,10 @@ export function MatchCompassWidget() {
   };
 
   const handleInterest = (isInterested: boolean) => {
+    clearFeedbackTimer();
     setFeedback(isInterested ? 'interested' : 'pass');
-    setTimeout(() => {
+    feedbackTimerRef.current = setTimeout(() => {
+      feedbackTimerRef.current = null;
       handleNext();
     }, 1500);
   };
@@ -131,7 +143,7 @@ export function MatchCompassWidget() {
           Wir melden uns diskret, sobald es eine beidseitige Übereinstimmung gibt.
         </p>
         <button
-          onClick={() => setActiveProfileIndex(0)}
+          onClick={() => { clearFeedbackTimer(); setFeedback(null); setActiveProfileIndex(0); }}
           className="mt-6 px-6 py-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 rounded-xl text-sm font-medium transition-colors"
         >
           Nochmal ansehen
