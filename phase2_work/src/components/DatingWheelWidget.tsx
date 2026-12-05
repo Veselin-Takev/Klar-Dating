@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { getUserStorageItem, klarStorage } from '../lib/userScopedStorage';
 import { Sparkles, RefreshCw, CheckCircle2, X, CalendarPlus } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -32,6 +32,16 @@ export function DatingWheelWidget() {
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"wheel" | "popular">("wheel");
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => clearCloseTimer(), []);
 
   const completeTask = () => {
     setCompleted(true);
@@ -41,7 +51,8 @@ export function DatingWheelWidget() {
       klarStorage.setItem('klar_wheel_completed_tasks', JSON.stringify(saved));
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('wheelTaskCompleted'));
     } catch (e) { console.warn(e); ; }
-    setTimeout(() => setIsModalOpen(false), 1500);
+    clearCloseTimer();
+    closeTimerRef.current = setTimeout(() => { closeTimerRef.current = null; setIsModalOpen(false); }, 1500);
   };
 
   const saveToCalendar = () => {
@@ -63,13 +74,15 @@ export function DatingWheelWidget() {
       }
 
       setCompleted(true);
-      setTimeout(() => setIsModalOpen(false), 2000);
+      clearCloseTimer();
+      closeTimerRef.current = setTimeout(() => { closeTimerRef.current = null; setIsModalOpen(false); }, 2000);
     } catch (e) { console.warn(e); ; }
   };
 
   const spinWheel = async () => {
     if (spinning || loading) return;
 
+    clearCloseTimer();
     setIsModalOpen(true);
     setLoading(true);
     setTask(null);
@@ -132,6 +145,7 @@ export function DatingWheelWidget() {
   const openPopularIdea = (idea: DateIdea) => {
     setTask(idea);
     setCompleted(false);
+    clearCloseTimer();
     setIsModalOpen(true);
   };
 

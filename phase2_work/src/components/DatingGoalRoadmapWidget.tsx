@@ -31,9 +31,6 @@ export function DatingGoalRoadmapWidget() {
       } catch (e) { console.warn(e); setUiError("Fehler beim Laden/Verarbeiten der Daten.");; }
     }
 
-    if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
-      Notification.requestPermission();
-    }
 
     const lastActivity = klarStorage.getItem('klar_roadmap_last_activity');
     if (lastActivity) {
