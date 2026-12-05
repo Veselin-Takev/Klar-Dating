@@ -1,4 +1,4 @@
-import { logSafeFailure } from '../safeErrorLog';
+﻿import { logSafeFailure } from '../safeErrorLog';
 /**
  * Account / consent routes.
  * Handlers live in datenschutz.ts and trustAndSafety.ts — this file only mounts them (move-only).
@@ -170,6 +170,7 @@ export function createAccountRouter(deps: AccountRouterDeps): Router {
         return res.json({
           ok: true,
           isAdult: data?.isAdult === true,
+          geburtsdatum: typeof data?.geburtsdatum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.geburtsdatum) ? data.geburtsdatum : null,
           einwilligung: data?.einwilligung ?? null,
         });
       } catch {

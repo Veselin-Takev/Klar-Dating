@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../lib/AuthContext";
@@ -59,6 +59,10 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
     setLaeuft(true);
     try {
       const token = await getAuthToken();
+      if (!user || !token) {
+        setFehler(t("ageGate.errorGeneric", { defaultValue: "Bitte melde dich zuerst an, um dein Alter zu bestätigen." }));
+        return;
+      }
       const res = await fetch("/api/account/alter", {
         method: "POST",
         headers: {
