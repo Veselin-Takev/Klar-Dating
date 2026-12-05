@@ -44,6 +44,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
 
   useEffect(() => {
     setSchritt(alterBereitsGeprueft ? "einwilligung" : "alter");
+    setFehler(null);
   }, [alterBereitsGeprueft]);
 
   async function alterSenden(e: React.FormEvent) {

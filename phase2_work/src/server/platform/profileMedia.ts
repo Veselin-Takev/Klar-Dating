@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { Bucket } from '@google-cloud/storage';
 import type { Auth } from 'firebase-admin/auth';
+import { verifyFirebaseIdToken } from '../verifyFirebaseToken';
 
 const PREFIX = 'klar-media:v1:';
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -83,9 +84,9 @@ async function streamAuthorizedProfileMedia(
   const token = header.trim().slice(7);
   let decoded: Awaited<ReturnType<Auth['verifyIdToken']>>;
   try {
-    // Firebase Admin verifies signature, expiry and revocation. Only failures
-    // in this authentication step are classified as HTTP 401.
-    decoded = await deps.getAuth().verifyIdToken(token, true);
+    // Firebase Admin verifies signature and expiry (plus revocation when enabled).
+    // Only failures in this authentication step are classified as HTTP 401.
+    decoded = await verifyFirebaseIdToken(deps.getAuth(), token);
   } catch {
     return res.status(401).end();
   }
