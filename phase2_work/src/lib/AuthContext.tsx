@@ -346,9 +346,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const merged = cached
             ? {
                 ...baseData,
-                ...(cached.isAdult === true && baseData.isAdult !== true ? { isAdult: true } : {}),
-                ...(cached.geburtsdatum && !baseData.geburtsdatum ? { geburtsdatum: cached.geburtsdatum } : {}),
-                ...(cached.einwilligung && !baseData.einwilligung ? { einwilligung: cached.einwilligung } : {}),
+                ...(cached.isAdult === true ? { isAdult: true } : {}),
+                ...(cached.geburtsdatum ? { geburtsdatum: cached.geburtsdatum } : {}),
+                ...(cached.einwilligung ? { einwilligung: cached.einwilligung } : {}),
               }
             : baseData;
           applyServerProfile(merged);

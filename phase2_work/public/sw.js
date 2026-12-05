@@ -7,8 +7,8 @@ const SWR_URLS = [
 ];
 
 const SWR_REGEXES = [
-  /\\.(png|jpg|jpeg|svg|webp)$/i,
-  /firebasestorage\\.googleapis\\.com/
+  /\.(png|jpg|jpeg|svg|webp)$/i,
+  /firebasestorage\.googleapis\.com/
 ];
 
 // Pure decision function, kept independent from Service Worker globals so it
@@ -19,6 +19,7 @@ function sollAbfangen(method, requestUrl, origin, mode) {
     const url = new URL(requestUrl);
     const eigene = new URL(origin);
     if (url.origin !== eigene.origin) return false;
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return false;
     return true;
   } catch {
     return false;
@@ -44,18 +45,18 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-
-  const isSwrRoute = SWR_URLS.includes(url.pathname) || SWR_REGEXES.some(regex => regex.test(event.request.url));
-
   const darfAbfangen = sollAbfangen(
     event.request.method,
     event.request.url,
     self.location.origin,
     event.request.mode
   );
+  if (!darfAbfangen) return;
 
-  if (darfAbfangen && isSwrRoute) {
+  const url = new URL(event.request.url);
+  const isSwrRoute = SWR_URLS.includes(url.pathname) || SWR_REGEXES.some(regex => regex.test(url.pathname));
+
+  if (isSwrRoute) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) => {
         return cache.match(event.request).then((cachedResponse) => {
@@ -67,6 +68,10 @@ self.addEventListener('fetch', (event) => {
           }).catch(err => {
             console.warn('[SW] Fetch failed for', event.request.url, err);
           });
+
+          if (typeof event.waitUntil === 'function') {
+            event.waitUntil(fetchPromise);
+          }
 
           return cachedResponse || fetchPromise;
         });
