@@ -2,6 +2,7 @@ import { observeFirestoreTransaction } from './observability';
 import { logSafeFailure } from './safeErrorLog';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import type {
   CollectionReference,
@@ -101,21 +102,31 @@ function callable(value: unknown, key: string): ((...args: unknown[]) => unknown
 }
 
 export class DurableFirestoreStore {
-  private filePath: string;
+  private storageDir: string;
+  private filePath: string | null = null;
   private data: Record<string, DurableData> = {};
   private isLoaded = false;
 
-  constructor(storageDir = path.resolve(process.cwd(), '.data')) {
-    if (!fs.existsSync(storageDir)) fs.mkdirSync(storageDir, { recursive: true });
-    this.filePath = path.join(storageDir, 'durable-firestore.json');
-    this.load();
+  constructor(
+    storageDir = process.env.KLAR_DURABLE_STORE_DIR?.trim() || path.join(os.tmpdir(), 'klar-durable-store'),
+  ) {
+    this.storageDir = storageDir;
+  }
+
+  private ensureFilePath(): string {
+    if (!this.filePath) {
+      if (!fs.existsSync(this.storageDir)) fs.mkdirSync(this.storageDir, { recursive: true });
+      this.filePath = path.join(this.storageDir, 'durable-firestore.json');
+    }
+    return this.filePath;
   }
 
   private load(): void {
     if (this.isLoaded) return;
+    const targetFile = this.ensureFilePath();
     try {
-      if (fs.existsSync(this.filePath)) {
-        const raw = fs.readFileSync(this.filePath, 'utf8');
+      if (fs.existsSync(targetFile)) {
+        const raw = fs.readFileSync(targetFile, 'utf8');
         const parsed: unknown = JSON.parse(raw);
         const entries: Array<[string, DurableData]> = isRecord(parsed)
           ? Object.entries(parsed)
@@ -138,9 +149,10 @@ export class DurableFirestoreStore {
 
   private persistImmediate(): void {
     try {
-      const tmpPath = `${this.filePath}.${Date.now()}.tmp`;
+      const targetFile = this.ensureFilePath();
+      const tmpPath = `${targetFile}.${Date.now()}.tmp`;
       fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
-      fs.renameSync(tmpPath, this.filePath);
+      fs.renameSync(tmpPath, targetFile);
     } catch (error: unknown) {
       logSafeFailure('durable_store_write_failure');
     }
