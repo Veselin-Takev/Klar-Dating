@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoWcag22AaViolations } from './helpers/axe';
-import { enterGuestPreview } from './identity-helpers';
+import { completeAgeAndConsent, enterGuestPreview } from './identity-helpers';
 
 async function expectVisibleKeyboardFocus(locator: Locator) {
   const visible = await locator.evaluate(element => {
@@ -49,6 +49,8 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
   test('age gate keyboard order, visible focus and exit without keyboard trap', async ({ page }) => {
     await enterAgeGate(page);
     const language=page.locator('.klar-language-switcher select'), day=page.getByLabel('Tag',{exact:true}), month=page.getByLabel('Monat',{exact:true}), year=page.getByLabel('Jahr',{exact:true}), submit=page.getByRole('button',{name:'Weiter',exact:true});
+    await day.fill('01'); await month.fill('01'); await year.fill('1990');
+    await expect(submit).toBeEnabled();
     await language.focus();
     await expectVisibleKeyboardFocus(language);
     for (const control of [day, month, year, submit]) {
@@ -70,7 +72,7 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
       const nav=await enterDashboard(page,viewport.width); await expect(nav.getByRole('link')).toHaveCount(6);
       const hrefs=await nav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
       expect(hrefs).toEqual(['/','/chats','/ai-coach','/rituals','/tips','/profile']);
-      await expectNoWcag22AaViolations(page,'Primary navigation '+viewport.name,'nav[aria-label="Hauptnavigation"]');
+      await expectNoWcag22AaViolations(page,'Primary navigation '+viewport.name);
       const links=nav.getByRole('link'); await links.first().focus(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused(); await expectVisibleKeyboardFocus(links.first());
       for(let i=1;i<6;i+=1){await page.keyboard.press('Tab');await expect(links.nth(i)).toBeFocused();await expectVisibleKeyboardFocus(links.nth(i));}

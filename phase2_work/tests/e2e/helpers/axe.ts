@@ -8,8 +8,8 @@ const IMPACT_ORDER: Record<string, number> = {
   serious: 1,
   moderate: 2,
   minor: 3,
-  unknown: 4,
 };
+const UNKNOWN_IMPACT_ORDER = 4;
 
 export async function expectNoWcag22AaViolations(page: Page, context: string) {
   // Always audit the complete rendered document. No selector/landmark
@@ -26,10 +26,11 @@ export async function expectNoWcag22AaViolations(page: Page, context: string) {
       description: violation.description,
       help: violation.help,
       helpUrl: violation.helpUrl,
+      failureSummary: node.failureSummary ?? '(no failure summary provided)',
     })),
   ).sort((left, right) =>
     left.ruleId.localeCompare(right.ruleId)
-    || (IMPACT_ORDER[left.impact] ?? IMPACT_ORDER.unknown) - (IMPACT_ORDER[right.impact] ?? IMPACT_ORDER.unknown)
+    || (IMPACT_ORDER[left.impact] ?? UNKNOWN_IMPACT_ORDER) - (IMPACT_ORDER[right.impact] ?? UNKNOWN_IMPACT_ORDER)
     || left.selector.localeCompare(right.selector)
     || left.description.localeCompare(right.description),
   );
@@ -42,6 +43,7 @@ export async function expectNoWcag22AaViolations(page: Page, context: string) {
     `Description: ${finding.description}`,
     `Help: ${finding.help}`,
     `helpUrl: ${finding.helpUrl}`,
+    `Failure summary: ${finding.failureSummary}`,
   ].join('\n')).join('\n\n');
 
   expect(

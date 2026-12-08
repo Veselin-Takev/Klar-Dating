@@ -17,7 +17,7 @@ const ROUTE_CASES = [
   { name: 'Admin dashboard', path: '/admin' },
   { name: 'Legal text detail', path: '/rechtstexte/datenschutz' },
   { name: 'Legal text index', path: '/rechtstexte' },
-  { name: 'Contract action', path: '/vertraege/kuendigung' },
+  { name: 'Contract action', path: '/vertraege/kuendigen' },
   { name: 'Contract index', path: '/vertraege' },
 ] as const;
 
@@ -26,10 +26,9 @@ async function enterAuthenticatedGuest(page: Page) {
   await enterGuestPreview(page);
   await completeAgeAndConsent(page);
   const introduction = page.getByRole('dialog', { name: 'Willkommen bei Klar' });
-  if (await introduction.isVisible()) {
-    await introduction.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
-    await expect(introduction).toBeHidden();
-  }
+  await expect(introduction).toBeVisible({ timeout: 15_000 });
+  await introduction.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
+  await expect(introduction).toBeHidden();
 }
 
 async function expectReflow(page: Page, routeName: string) {
@@ -53,7 +52,11 @@ test.describe('WCAG 2.2 AA route coverage — 320 CSS px reflow and full-page Ax
     test(`${route.name} (${route.path}) reflows and has no WCAG A/AA violations`, async ({ page }) => {
       await enterAuthenticatedGuest(page);
       await page.goto(route.path);
-      await expect.poll(() => page.locator('body').evaluate(element => element.innerText.trim().length > 0)).toBe(true);
+      await expect.poll(() => page.locator('body').evaluate(element => (element.textContent?.trim().length ?? 0) > 0)).toBe(true);
+      if (route.path === '/vertraege/kuendigen') {
+        await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+        await expect(page).toHaveTitle(/Klar/);
+      }
       await expectReflow(page, route.name);
       await expectNoWcag22AaViolations(page, `${route.name} route ${route.path}`);
     });
@@ -63,7 +66,7 @@ test.describe('WCAG 2.2 AA route coverage — 320 CSS px reflow and full-page Ax
     await enterAuthenticatedGuest(page);
     await page.goto('/a11y-unmatched-route');
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Willkommen bei Klar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entdecken' })).toBeVisible();
     await expectReflow(page, 'Wildcard fallback');
     await expectNoWcag22AaViolations(page, 'Wildcard fallback route');
   });

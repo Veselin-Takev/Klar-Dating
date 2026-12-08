@@ -47,6 +47,10 @@ test('CUJ 5: onboarding age/consent and dashboard views have no serious or criti
 
   await page.getByRole('button', { name: 'Nichts davon', exact: true }).click();
   await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toBeVisible({ timeout: 15000 });
+  const introduction = page.getByRole('dialog', { name: 'Willkommen bei Klar' });
+  await expect(introduction).toBeVisible({ timeout: 15_000 });
+  await introduction.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
+  await expect(introduction).toBeHidden();
   await expectNoWcag22AaViolations(page, 'Dashboard');
 });
 
@@ -84,7 +88,8 @@ test('Dashboard onboarding dialog receives focus, contains keyboard focus, and c
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  expect(await dialog.evaluate(element => element.contains(document.activeElement))).toBe(false);
+  const focusRemainsInDialog = await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')));
+  expect(focusRemainsInDialog, 'Focus must leave the dialog when it closes').toBe(false);
 });
 
 test('SPA navigation moves keyboard focus to the main content landmark', async ({ page }) => {
