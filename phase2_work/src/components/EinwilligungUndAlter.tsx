@@ -37,7 +37,9 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
   const [schritt, setSchritt] = useState<"alter" | "einwilligung">(
     alterBereitsGeprueft ? "einwilligung" : "alter",
   );
-  const [geburtsdatum, setGeburtsdatum] = useState("");
+  const [geburtsdatumTag, setGeburtsdatumTag] = useState("");
+  const [geburtsdatumMonat, setGeburtsdatumMonat] = useState("");
+  const [geburtsdatumJahr, setGeburtsdatumJahr] = useState("");
   const [zwecke, setZwecke] = useState<Zwecke>({ ki_auswertung: false, fehlerberichte: false, produktanalyse: false });
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
@@ -50,10 +52,27 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
     e.preventDefault();
     if (laeuft) return;
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(geburtsdatum)) {
+    const tag = geburtsdatumTag.trim();
+    const monat = geburtsdatumMonat.trim();
+    const jahr = geburtsdatumJahr.trim();
+    const tagZahl = Number(tag);
+    const monatZahl = Number(monat);
+    const jahrZahl = Number(jahr);
+
+    if (!/^\d{1,2}$/.test(tag) || !/^\d{1,2}$/.test(monat) || !/^\d{4}$/.test(jahr) || jahrZahl < 1900) {
       setFehler(t("ageGate.errorInvalid"));
       return;
     }
+
+    const kalenderDatum = new Date(0);
+    kalenderDatum.setUTCHours(0, 0, 0, 0);
+    kalenderDatum.setUTCFullYear(jahrZahl, monatZahl - 1, tagZahl);
+    if (kalenderDatum.getUTCFullYear() !== jahrZahl || kalenderDatum.getUTCMonth() !== monatZahl - 1 || kalenderDatum.getUTCDate() !== tagZahl) {
+      setFehler(t("ageGate.errorInvalid"));
+      return;
+    }
+
+    const geburtsdatumIso = `${String(jahrZahl).padStart(4, '0')}-${String(monatZahl).padStart(2, '0')}-${String(tagZahl).padStart(2, '0')}`;
 
     setLaeuft(true);
     try {
@@ -68,7 +87,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ geburtsdatum }),
+        body: JSON.stringify({ geburtsdatum: geburtsdatumIso }),
       });
       const rawData: unknown = await res.json().catch(() => ({}));
       const daten = rawData && typeof rawData === 'object' && !Array.isArray(rawData)
@@ -111,7 +130,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
       const profile = await refreshProfile();
       // Confirm the same UID's authoritative date and adult status from
       // Firestore before advancing. A 200 API response alone is insufficient.
-      if (!profile || profile.isAdult !== true || profile.geburtsdatum !== geburtsdatum) {
+      if (!profile || profile.isAdult !== true || profile.geburtsdatum !== geburtsdatumIso) {
         setFehler(t("ageGate.errorGeneric"));
         return;
       }
@@ -196,37 +215,46 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
         {schritt === "alter" ? (
           <form onSubmit={alterSenden} noValidate>
             <h1 className="text-3xl font-serif text-ink mb-3">{t("ageGate.title")}</h1>
-            <p className="text-muted mb-6">
+            <p id="geburtsdatum-hinweis" className="text-muted mb-6">
               {t("ageGate.intro")}
             </p>
 
-            <label htmlFor="geb" className="block text-ink mb-2">
-              {t("ageGate.birthdateLabel")}
-            </label>
-            <input
-              id="geb"
-              name="geburtsdatum"
-              type="date"
-              required
-              min="1900-01-01"
-              value={geburtsdatum}
-              onChange={(e) => {
-                setGeburtsdatum(e.target.value);
-                          }}
-              aria-invalid={!!fehler}
-              aria-describedby={fehler ? "geb-fehler" : undefined}
-              className="w-full p-4 rounded-2xl border border-line-ui bg-surface text-ink mb-2"
-            />
+            <fieldset className="mb-2">
+              <legend className="block text-ink mb-2">{t("ageGate.birthdateLabel")}</legend>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="min-w-0">
+                  <label htmlFor="geb-tag" className="block text-ink text-sm mb-1">{t("ageGate.birthdateDay")}</label>
+                  <input id="geb-tag" name="geburtsdatum-tag" type="text" inputMode="numeric" autoComplete="bday-day" maxLength={2} required value={geburtsdatumTag}
+                    onChange={(e) => { setGeburtsdatumTag(e.target.value); setFehler(null); }}
+                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-hinweis geburtsdatum-fehler" : "geburtsdatum-hinweis"}
+                    className="w-full min-w-0 p-4 rounded-2xl border border-line-ui bg-surface text-ink" />
+                </div>
+                <div className="min-w-0">
+                  <label htmlFor="geb-monat" className="block text-ink text-sm mb-1">{t("ageGate.birthdateMonth")}</label>
+                  <input id="geb-monat" name="geburtsdatum-monat" type="text" inputMode="numeric" autoComplete="bday-month" maxLength={2} required value={geburtsdatumMonat}
+                    onChange={(e) => { setGeburtsdatumMonat(e.target.value); setFehler(null); }}
+                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-hinweis geburtsdatum-fehler" : "geburtsdatum-hinweis"}
+                    className="w-full min-w-0 p-4 rounded-2xl border border-line-ui bg-surface text-ink" />
+                </div>
+                <div className="min-w-0">
+                  <label htmlFor="geb-jahr" className="block text-ink text-sm mb-1">{t("ageGate.birthdateYear")}</label>
+                  <input id="geb-jahr" name="geburtsdatum-jahr" type="text" inputMode="numeric" autoComplete="bday-year" maxLength={4} required value={geburtsdatumJahr}
+                    onChange={(e) => { setGeburtsdatumJahr(e.target.value); setFehler(null); }}
+                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-hinweis geburtsdatum-fehler" : "geburtsdatum-hinweis"}
+                    className="w-full min-w-0 p-4 rounded-2xl border border-line-ui bg-surface text-ink" />
+                </div>
+              </div>
+            </fieldset>
 
             {fehler && (
-              <p id="geb-fehler" role="alert" className="text-base mb-2 text-warn">
+              <p id="geburtsdatum-fehler" role="alert" className="text-base mb-2 text-warn">
                 {fehler}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={laeuft || !geburtsdatum}
+              disabled={laeuft || !geburtsdatumTag || !geburtsdatumMonat || !geburtsdatumJahr}
               className="w-full py-4 mt-4 rounded-2xl bg-accent text-on-accent font-medium disabled:opacity-50"
             >
               {laeuft ? t("ageGate.checking") : t("ageGate.next")}
