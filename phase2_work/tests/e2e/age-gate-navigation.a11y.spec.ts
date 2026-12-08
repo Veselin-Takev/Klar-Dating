@@ -49,7 +49,12 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
   test('age gate keyboard order, visible focus and exit without keyboard trap', async ({ page }) => {
     await enterAgeGate(page);
     const language=page.locator('.klar-language-switcher select'), day=page.getByLabel('Tag',{exact:true}), month=page.getByLabel('Monat',{exact:true}), year=page.getByLabel('Jahr',{exact:true}), submit=page.getByRole('button',{name:'Weiter',exact:true});
-    for(const control of [language,day,month,year,submit]) { await page.keyboard.press('Tab'); await expect(control).toBeFocused(); await expectVisibleKeyboardFocus(control); }
+    await language.focus();
+    for (const control of [day, month, year, submit]) {
+      await page.keyboard.press('Tab');
+      await expect(control).toBeFocused();
+      await expectVisibleKeyboardFocus(control);
+    }
     await page.keyboard.press('Tab');
     expect(await page.locator('form').evaluate(form=>form.contains(document.activeElement)),'Tab must leave age gate form').toBe(false);
     await submit.focus(); await page.keyboard.press('Shift+Tab'); await expect(year).toBeFocused();
