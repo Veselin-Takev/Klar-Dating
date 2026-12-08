@@ -240,7 +240,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
                   <label htmlFor="geb-jahr" className="block text-ink text-sm mb-1">{t("ageGate.birthdateYear")}</label>
                   <input id="geb-jahr" name="geburtsdatum-jahr" type="text" inputMode="numeric" autoComplete="bday-year" maxLength={4} required value={geburtsdatumJahr}
                     onChange={(e) => { setGeburtsdatumJahr(e.target.value); setFehler(null); }}
-                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-fehler" : undefined}
+                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-hinweis geburtsdatum-fehler" : "geburtsdatum-hinweis"}
                     className="w-full min-w-0 p-4 rounded-2xl border border-line-ui bg-surface text-ink" />
                 </div>
               </div>
