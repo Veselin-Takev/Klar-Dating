@@ -80,3 +80,38 @@ Keyboard coverage verifies the age-gate Tab sequence, visible `:focus-visible` i
 The gate has no blanket rule exclusions or implicit baseline. Every WCAG A/AA finding fails the test. If a pre-existing finding must be temporarily carried, record an explicit entry in the accessibility backlog with rule ID, impact, exact target selector, affected route/viewport, owner, tracking issue, rationale, and expiry/remediation date. The exception must match only that exact finding; new selectors, impacts, rules, or routes remain blocking. Remove the entry when fixed. Do not weaken the Axe tags, suppress an entire rule, or skip the journey to obtain a green build.
 
 Automated Axe results are supplementary evidence and do not replace the manual keyboard and assistive-technology matrix above.
+
+## Expanded WCAG 2.2 AA automation
+
+The A11y gate is a full-document scan, not a component/selector-only scan. The shared AxeBuilder helper always runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`. It does not disable rules, exclude regions, or apply a blanket baseline. Failure output is sorted deterministically by rule ID, impact, target selector, and description, and includes the rule ID, impact (`critical`, `serious`, `moderate`, or `minor`), target selector, description, help text, and `helpUrl`.
+
+### Automated route and state matrix
+
+`tests/e2e/a11y-routes.spec.ts` exercises the concrete route instances corresponding to the app route definitions:
+
+- Dashboard, Chats, Chat detail, AI Coach, Tips, Profile, Klar Plus, Milestones, Rituals, Safety Center, Verification, and Admin dashboard.
+- Legal text detail and index; contract action and index; wildcard/not-found redirect.
+- Every route case is loaded at a 320 CSS-pixel viewport, checked for horizontal page overflow, and scanned as a full document. Protected routes use the emulator-backed guest flow; the public legal/contract routes are opened directly.
+
+The age/consent coverage checks visible Day/Month/Year labels, persistent help text, `aria-invalid`, the combined `aria-describedby` relationship, and the announced `role="alert"` for invalid dates and a deterministic underage API rejection. The request is intercepted in the browser test; it does not create or lock a real underage account.
+
+Keyboard coverage verifies forward and reverse age-form traversal, visible `:focus-visible`, keyboard activation of SPA navigation, focus transfer to `main#inhalt`, and modal initial focus, focus containment while open, Escape closure, and exit from the dismissed dialog. The profile `Reiterleiste` has focused DOM tests for tablist naming, selected state, roving tabindex, panel relationships, ArrowLeft/ArrowRight, Home, and End.
+
+At 320 CSS pixels the browser suite checks horizontal overflow on the document, body, application root, and main content. It also checks the six mobile navigation targets against Klar's stricter 44x44 CSS-pixel touch-target policy. Axe's WCAG 2.5.8 rule remains enabled and independently enforces the applicable 24x24 CSS-pixel criterion and its exceptions. A 320 CSS-pixel viewport is the automated reflow proxy for a 1280 CSS-pixel layout at 400% zoom; real browser zoom remains part of manual acceptance.
+
+### Commands
+
+From the repository root:
+
+    cd phase2_work
+    bun run test:a11y
+
+The command runs the LanguageSwitcher and Reiterleiste Testing Library suites first, then Playwright's public-entry, age-gate, onboarding/consent, modal/navigation, and route-matrix suites. In CI, the independent `WCAG 2.2 AA Accessibility Gate` job installs frozen dependencies, Java 21 for the local Firebase Emulator process, Chromium and OS dependencies, then runs the same command. It is independent of the serial Typecheck/Build/Browser Acceptance job so an unrelated failure does not silently skip A11y.
+
+### Finding baseline and exception control
+
+The default baseline is empty: every Axe violation is blocking. No existing rule or page is suppressed. A pre-existing finding may be carried only as an explicit, individually scoped, expiring exception record containing all of the following: rule ID, impact, exact target selector, route, viewport, reproducible evidence, rationale, accountable owner, tracking issue, remediation milestone, and expiry date. An exception must match only that exact node/selector and must never suppress a whole rule, component, route, viewport, or new occurrence. Expired, incomplete, duplicate, or unowned exceptions fail the gate. There is no implicit grandfathering.
+
+The known onboarding Browser Acceptance failure is not an A11y baseline exception. It remains a separate CI finding and is neither skipped, retried nor weakened by this suite.
+
+Automated tests cannot prove WCAG conformance. Manual 200%/400% browser zoom, screen-reader use (NVDA/VoiceOver), real keyboard-only journeys, forced-colors, reduced-motion behavior, voice input, and touch-device checks remain mandatory before a conformance claim or production release.

@@ -215,7 +215,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
         {schritt === "alter" ? (
           <form onSubmit={alterSenden} noValidate>
             <h1 className="text-3xl font-serif text-ink mb-3">{t("ageGate.title")}</h1>
-            <p className="text-muted mb-6">
+            <p id="geburtsdatum-hinweis" className="text-muted mb-6">
               {t("ageGate.intro")}
             </p>
 
@@ -226,7 +226,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
                   <label htmlFor="geb-tag" className="block text-ink text-sm mb-1">{t("ageGate.birthdateDay")}</label>
                   <input id="geb-tag" name="geburtsdatum-tag" type="text" inputMode="numeric" autoComplete="bday-day" maxLength={2} required value={geburtsdatumTag}
                     onChange={(e) => { setGeburtsdatumTag(e.target.value); setFehler(null); }}
-                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-fehler" : undefined}
+                    aria-invalid={Boolean(fehler)} aria-describedby={fehler ? "geburtsdatum-hinweis geburtsdatum-fehler" : "geburtsdatum-hinweis"}
                     className="w-full min-w-0 p-4 rounded-2xl border border-line-ui bg-surface text-ink" />
                 </div>
                 <div className="min-w-0">

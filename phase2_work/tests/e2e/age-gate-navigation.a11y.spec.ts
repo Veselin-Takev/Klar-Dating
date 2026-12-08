@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoWcag22AaViolations } from './helpers/axe';
-import { completeAgeAndConsent, enterGuestPreview } from './identity-helpers';
+import { enterGuestPreview } from './identity-helpers';
 
 async function expectVisibleKeyboardFocus(locator: Locator) {
   const visible = await locator.evaluate(element => {
@@ -25,12 +25,12 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
     await enterAgeGate(page);
     const day = page.getByLabel('Tag', { exact: true }), month = page.getByLabel('Monat', { exact: true }), year = page.getByLabel('Jahr', { exact: true });
     await expect(day).toBeVisible(); await expect(month).toBeVisible(); await expect(year).toBeVisible();
-    await expectNoWcag22AaViolations(page, 'Age gate', 'form');
+    await expectNoWcag22AaViolations(page, 'Age gate');
     await day.fill('31'); await month.fill('02'); await year.fill('2000');
     await page.getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('gültiges Geburtsdatum');
-    for (const field of [day, month, year]) { await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAttribute('aria-describedby', 'geburtsdatum-fehler'); }
-    await expectNoWcag22AaViolations(page, 'Age gate invalid-date error', 'form');
+    for (const field of [day, month, year]) { await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAttribute('aria-describedby', 'geburtsdatum-hinweis geburtsdatum-fehler'); }
+    await expectNoWcag22AaViolations(page, 'Age gate invalid-date error');
   });
   test('underage API rejection is announced and does not advance to consent', async ({ page }) => {
     await enterAgeGate(page);
@@ -41,15 +41,16 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
     await page.getByLabel('Tag', { exact: true }).fill('01'); await page.getByLabel('Monat', { exact: true }).fill('01'); await page.getByLabel('Jahr', { exact: true }).fill('2015');
     await page.getByRole('button', { name: 'Weiter', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('mindestens 18');
-    for (const label of ['Tag','Monat','Jahr']) { const field=page.getByLabel(label,{exact:true}); await expect(field).toHaveAttribute('aria-invalid','true'); await expect(field).toHaveAttribute('aria-describedby','geburtsdatum-fehler'); }
+    for (const label of ['Tag','Monat','Jahr']) { const field=page.getByLabel(label,{exact:true}); await expect(field).toHaveAttribute('aria-invalid','true'); await expect(field).toHaveAttribute('aria-describedby','geburtsdatum-hinweis geburtsdatum-fehler'); }
     await expect(page.getByRole('heading', { name: 'Wie alt bist du?' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Womit bist du einverstanden?' })).toHaveCount(0);
-    await expectNoWcag22AaViolations(page, 'Age gate underage error', 'form');
+    await expectNoWcag22AaViolations(page, 'Age gate underage error');
   });
   test('age gate keyboard order, visible focus and exit without keyboard trap', async ({ page }) => {
     await enterAgeGate(page);
     const language=page.locator('.klar-language-switcher select'), day=page.getByLabel('Tag',{exact:true}), month=page.getByLabel('Monat',{exact:true}), year=page.getByLabel('Jahr',{exact:true}), submit=page.getByRole('button',{name:'Weiter',exact:true});
     await language.focus();
+    await expectVisibleKeyboardFocus(language);
     for (const control of [day, month, year, submit]) {
       await page.keyboard.press('Tab');
       await expect(control).toBeFocused();
@@ -57,9 +58,14 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
     }
     await page.keyboard.press('Tab');
     expect(await page.locator('form').evaluate(form=>form.contains(document.activeElement)),'Tab must leave age gate form').toBe(false);
-    await submit.focus(); await page.keyboard.press('Shift+Tab'); await expect(year).toBeFocused();
+    await submit.focus();
+    for (const control of [year, month, day, language]) {
+      await page.keyboard.press('Shift+Tab');
+      await expect(control).toBeFocused();
+      await expectVisibleKeyboardFocus(control);
+    }
   });
-  for (const viewport of [{name:'desktop',width:1280},{name:'mobile',width:390}]) {
+  for (const viewport of [{name:'desktop',width:1280},{name:'mobile',width:320}]) {
     test('six primary navigation links are keyboard accessible on '+viewport.name, async ({page}) => {
       const nav=await enterDashboard(page,viewport.width); await expect(nav.getByRole('link')).toHaveCount(6);
       const hrefs=await nav.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href')));
@@ -72,4 +78,4 @@ test.describe('WCAG 2.2 AA age gate and primary navigation', () => {
       await links.first().focus(); await page.keyboard.press('Shift+Tab'); expect(await nav.evaluate(el=>el.contains(document.activeElement)),'Shift+Tab must leave navigation').toBe(false);
     });
   }
-}
+});
