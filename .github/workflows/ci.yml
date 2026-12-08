@@ -118,6 +118,9 @@ jobs:
       - name: Install Playwright Chromium
         if: steps.scope.outputs.full == 'true'
         run: bun run playwright install --with-deps chromium
+      - name: WCAG 2.2 AA accessibility regression
+        if: steps.scope.outputs.full == 'true'
+        run: bun run test:a11y
       - name: Browser acceptance
         if: steps.scope.outputs.full == 'true'
         run: bun run playwright test

@@ -66,3 +66,17 @@ References:
 - W3C WCAG-EM 2.0 overview: https://www.w3.org/WAI/test-evaluate/conformance/wcag-em/
 - W3C accessibility evaluation report template: https://www.w3.org/WAI/test-evaluate/report-template/
 - WCAG 2.2 conformance guidance: https://www.w3.org/WAI/WCAG22/Understanding/conformance
+
+## Automated WCAG 2.2 AA gate — age gate and primary navigation
+
+The Playwright suite uses the shared `tests/e2e/helpers/axe.ts` AxeBuilder helper with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa` tags. Failures report the rule ID, impact, target selector, help text, and help URL. The dedicated `test:a11y` command covers the public entry, existing critical accessibility journeys, the three-field age gate, and desktop/mobile primary navigation.
+
+The age gate uses separately labelled day, month, and year fields. Each field exposes `aria-invalid` and points via `aria-describedby` to the announced `role="alert"` error when validation or the server rejects the date. Browser tests cover invalid calendar dates and a deterministic underage API rejection without creating or locking a real account.
+
+Keyboard coverage verifies the age-gate Tab sequence, visible `:focus-visible` indication, forward and reverse exit from the form, six primary-navigation links in desktop and mobile layouts, sequential keyboard focus, and exit from the navigation in both directions.
+
+### Axe findings baseline policy
+
+The gate has no blanket rule exclusions or implicit baseline. Every WCAG A/AA finding fails the test. If a pre-existing finding must be temporarily carried, record an explicit entry in the accessibility backlog with rule ID, impact, exact target selector, affected route/viewport, owner, tracking issue, rationale, and expiry/remediation date. The exception must match only that exact finding; new selectors, impacts, rules, or routes remain blocking. Remove the entry when fixed. Do not weaken the Axe tags, suppress an entire rule, or skip the journey to obtain a green build.
+
+Automated Axe results are supplementary evidence and do not replace the manual keyboard and assistive-technology matrix above.
