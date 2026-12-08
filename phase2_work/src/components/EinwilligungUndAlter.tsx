@@ -59,7 +59,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
     const monatZahl = Number(monat);
     const jahrZahl = Number(jahr);
 
-    if (!/^\d{1,2}$/.test(tag) || !/^\d{1,2}$/.test(monat) || !/^\d{4}$/.test(jahr) || jahrZahl < 100) {
+    if (!/^\d{1,2}$/.test(tag) || !/^\d{1,2}$/.test(monat) || !/^\d{4}$/.test(jahr) || jahrZahl < 1900) {
       setFehler(t("ageGate.errorInvalid"));
       return;
     }
