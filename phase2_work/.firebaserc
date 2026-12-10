@@ -1,9 +1,0 @@
-{
-  "projects": {
-    "default": "klar-dating-staging",
-    "staging": "klar-dating-staging",
-    "production": "klar-dating-prod"
-  },
-  "targets": {},
-  "etags": {}
-}

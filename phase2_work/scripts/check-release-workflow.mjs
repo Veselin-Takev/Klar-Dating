@@ -44,7 +44,7 @@ if (!/on:\n\s+push:\n\s+tags:\s*\[\'v\*\.\*\.\*\'\]/.test(text)) {
 if (/^\s+workflow_dispatch:/m.test(text)) {
   failures.push("Production release must not be manually dispatchable without an explicit tag contract.");
 }
-if (/ghcr\.io\/veselin8606-source\/klar-app@/.test(text)) {
+if (/ghcr\.io\/Veselin-Takev\/klar-app@/.test(text)) {
   failures.push("Production workflow must not hard-code a historical container registry owner.");
 }
 if (!text.includes('ghcr.io/${{ github.repository_owner }}/klar-app@${KLAR_RELEASE_DIGEST}')) {

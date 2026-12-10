@@ -41,46 +41,13 @@ export function useModalAccessibility<T extends HTMLElement>(
     const focusable = visibleFocusableElements(dialog);
     (focusable[0] || dialog).focus();
 
-    const handleNativeKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key === 'Escape' && onClose) {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-
-      const currentFocusable = visibleFocusableElements(dialog);
-      if (currentFocusable.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-
-      const first = currentFocusable[0];
-      const last = currentFocusable[currentFocusable.length - 1];
-      if (!first || !last) return;
-
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    dialog.addEventListener('keydown', handleNativeKeyDown);
-
     return () => {
-      dialog.removeEventListener('keydown', handleNativeKeyDown);
       document.body.style.overflow = previousOverflow;
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [active, onClose]);
+  }, [active]);
 
   const onKeyDown = (event: KeyboardEvent<T>) => {
-    if (event.defaultPrevented) return;
     if (event.key === 'Escape' && onClose) {
       event.preventDefault();
       onClose();

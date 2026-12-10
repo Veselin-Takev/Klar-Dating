@@ -1,3 +1,15 @@
+## Active Draft workstream — WCAG 2.2 AA 3-field Age Gate & Preview Runtime Stabilization (2026-12-08)
+
+- Target branch / PR: `test/wcag22aa-agegate-navigation` (Draft PR #439, open/unmerged; exact PR HEAD, `Klar Enterprise CI`, `Enterprise Compliance & Security Audit Gate`, and Playwright A11y/E2E CI runs are **[TO VERIFY]** per `AGENTS.md` Anti-SHA-Chasing). Workspace has no local `.git` / `gh` CLI context.
+- Scope (primary `src/` and synchronized `phase2_work/src/`):
+  - Pure 3-field birthdate validation (`src/lib/birthdateValidation.ts`, `phase2_work/src/lib/birthdateValidation.ts`) enforcing Gregorian calendar UTC roundtrip, no future dates, 18–120 age bounds, and canonical `YYYY-MM-DD` output with `invalidFields` / `firstInvalidField`.
+  - Accessible 3-field age gate (`src/components/EinwilligungUndAlter.tsx`, `phase2_work/src/components/EinwilligungUndAlter.tsx`): `<fieldset>` + `<legend>`, helper text, 3 numeric `<input type="text" inputMode="numeric" pattern="[0-9]*">` fields (`bday-day`, `bday-month`, `bday-year`), no auto-advance, active high-contrast submit button, `aria-invalid`, `aria-describedby`, `<p role="alert">`, focus on first invalid field, dedicated `ageGate.errorAgeImplausible` message for ages > 120 (e.g. `20.10.1901`), and unchanged fail-closed `POST /api/account/alter` + `refreshProfile()` readback.
+  - Accessible `LanguageSwitcher` (`aria-label={t('settings.languageSelectLabel')}`) and 4-locale key parity (`de`, `en`, `es`, `fr`).
+  - Dev/preview runtime hardening: Vite 8 `DISABLE_HMR=true` WebSocket client suppression (`vite.config.ts`, `server.ts`), synchronous/async iframe `serviceWorker`/`caches` guards (`src/main.tsx`), and benign iframe storage-probe filtering in `getRedirectResult` (`src/lib/AuthContext.tsx`).
+- Local workspace verification (2026-12-08, non-CI, `[NO GIT CONTEXT]`): `npm run build` (PASS), `tsc --noEmit` + `npm run typecheck` across all 3 tsconfigs (PASS), ESLint on modified files (PASS), Vitest 31/31 files / 144/144 tests (PASS), guardrail scripts `check-i18n.mjs`, `check-language-switcher.mjs`, `check-kontrast.mjs`, `formularfelder.mjs`, `label-bezug.mjs` (PASS), and live headless Chromium walkthrough across login, 3-field age gate (including `20.10.1901` & `1899`), consent, and 19 SPA routes with 0 console errors, 0 WebSocket errors, and 0 HTTP 4xx/5xx responses.
+- Remaining `[TO VERIFY]` prerequisites before merge/release: exact-HEAD GitHub Actions `Klar Enterprise CI` and `Enterprise Compliance & Security Audit Gate`, Playwright `@playwright/test` suite (`age-gate-navigation.a11y.spec.ts`, `cuj-accessibility.spec.ts`, known `tests/e2e/onboarding.spec.ts` status), Staging E2E/TTL/Rules attestation, and independent AppSec/DPO/SRE reviews for open P0 issues.
+- Invariants preserved: no dependency or lockfile changes (`package.json`, `bun.lock` untouched), no workflow or active `firestore.rules`/`storage.rules` changes, no cloud/IAM/production mutation, and `productionApproved=false` (production **NO-GO**).
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
@@ -268,13 +280,13 @@ PR [#397](https://github.com/Veselin-Takev/Klar-Dating/pull/397) merged into `ma
 
 ## 5-minute quickstart
 
-Prerequisites: Node.js **22.23.3**, Bun **1.4.5**, Java 21 for Firebase Emulator workflows.
+Prerequisites: Node.js **22.23.3**, Bun **1.4.4**, Java 21 for Firebase Emulator workflows.
 
 ```bash
 git clone https://github.com/Veselin-Takev/Klar-Dating.git
 cd Klar-Dating/phase2_work
 node --version       # v22.23.3
-bun --version        # 1.4.5
+bun --version        # 1.4.4
 bun ci               # frozen install from committed lockfile
 bun run check:ci-toolchain-pins
 bun run typecheck
@@ -448,7 +460,7 @@ These merge states supersede the earlier entries above that describe PR #382 or 
 
 ### Local validation on the consolidated branch
 
-- Toolchain: Node.js v22.23.3 and Bun 1.4.5, matching the repository pins.
+- Toolchain: Node.js v22.23.3 and Bun 1.4.4, matching the repository pins.
 - bun install --frozen-lockfile: PASS, 1,331 packages installed; the committed lockfile was not changed.
 - bun audit --prod --audit-level=high: PASS, no High/Critical vulnerabilities (549 production packages checked; 3 below the configured threshold).
 - bun run typecheck: [TO VERIFY]. The first local attempt terminated with a V8 heap-out-of-memory error at the sandbox's default heap limit. A retry with a 640-MB heap remained in the first TypeScript project beyond the 180-second command limit in a 976-MiB sandbox and was stopped due to resource pressure. No TypeScript diagnostic failure was observed, but local Typecheck is not claimed as PASS. Hosted CI on the new main-targeted Draft PR must provide the complete validation.

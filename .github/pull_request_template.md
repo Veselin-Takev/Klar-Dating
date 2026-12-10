@@ -32,3 +32,4 @@ Parent or historical CI does not certify this PR or its eventual integration. --
 <!-- Code review/merge approval is separate from staging/production approval.
 Record release approvals through the existing release process; never infer GO
 from a checked box, green CI, or CODEOWNERS assignment. -->
+- [ ] **Docs-as-Code:** Living Docs (ARCHITECTURE.md, README.md, .env.example) aktualisiert (oder begründet nicht betroffen) und bei Architekturänderungen ADR unter docs/adr/ ergänzt.

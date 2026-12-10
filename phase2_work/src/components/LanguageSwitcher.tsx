@@ -29,10 +29,12 @@ export function LanguageSwitcher() {
       <label className="sr-only" htmlFor={id}>{t('settings.language')}</label>
       <select
         id={id}
+        name="language"
         value={currentLanguage}
+        aria-label={t('settings.languageSelectLabel')}
         aria-describedby={statusId}
         aria-busy={state === 'saving'}
-        className="min-h-11 min-w-0 max-w-[8rem] cursor-pointer rounded-lg bg-transparent px-2 text-sm font-medium text-ink outline-none"
+        className="min-h-11 min-w-11 max-w-[8.5rem] cursor-pointer rounded-lg bg-transparent px-2 text-sm font-medium text-ink focus-visible:outline-[3px] focus-visible:outline-accent focus-visible:outline-offset-2"
         onChange={event => {
           if (isSupportedLanguage(event.target.value)) void change(event.target.value);
         }}

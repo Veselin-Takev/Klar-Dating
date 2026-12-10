@@ -1,9 +1,14 @@
-﻿import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../lib/AuthContext";
 import { getAuthToken } from "../lib/api";
 import { saveGuestConsent } from "../lib/guestConsent";
+import {
+  validateBirthdateFields,
+  type BirthdateErrorCode,
+  type BirthdateField,
+} from "../lib/birthdateValidation";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -23,6 +28,22 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 // ═══════════════════════════════════════════════════════════════════════════
 
 type Zwecke = { ki_auswertung: boolean; fehlerberichte: boolean; produktanalyse: boolean };
+type AgeGateErrorKey =
+  | "ageGate.errorMissing"
+  | "ageGate.errorDayInvalid"
+  | "ageGate.errorMonthInvalid"
+  | "ageGate.errorYearInvalid"
+  | "ageGate.errorAgeImplausible"
+  | "ageGate.errorCalendarDate"
+  | "ageGate.errorInvalid"
+  | "ageGate.errorFutureOrInvalid"
+  | "ageGate.errorUnderage"
+  | "ageGate.errorAccountLocked"
+  | "ageGate.errorRateLimit"
+  | "ageGate.errorService"
+  | "ageGate.errorOffline"
+  | "ageGate.errorGeneric";
+type FehlerState = { key: AgeGateErrorKey } | { raw: string } | null;
 
 interface Props {
   /** Wird aufgerufen, sobald Alter geprüft und Einwilligung gespeichert ist. */
@@ -34,34 +55,95 @@ interface Props {
 export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }: Props) {
   const { t } = useTranslation();
   const { refreshProfile, user } = useAuth();
-  const [schritt, setSchritt] = useState<"alter" | "einwilligung">(
-    alterBereitsGeprueft ? "einwilligung" : "alter",
-  );
-  const [geburtsdatum, setGeburtsdatum] = useState("");
+  const [confirmedForUid, setConfirmedForUid] = useState<string | null>(null);
+  const [tag, setTag] = useState("");
+  const [monat, setMonat] = useState("");
+  const [jahr, setJahr] = useState("");
+  const [invalidFields, setInvalidFields] = useState<BirthdateField[]>([]);
   const [zwecke, setZwecke] = useState<Zwecke>({ ki_auswertung: false, fehlerberichte: false, produktanalyse: false });
-  const [fehler, setFehler] = useState<string | null>(null);
+  const [fehlerState, setFehlerState] = useState<FehlerState>(null);
   const [laeuft, setLaeuft] = useState(false);
+  const mountedRef = useRef(true);
+  const tagRef = useRef<HTMLInputElement>(null);
+  const monatRef = useRef<HTMLInputElement>(null);
+  const jahrRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setSchritt(alterBereitsGeprueft ? "einwilligung" : "alter");
-  }, [alterBereitsGeprueft]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const currentUidKey = user?.uid ?? "";
+  const schritt: "alter" | "einwilligung" =
+    alterBereitsGeprueft || confirmedForUid === currentUidKey ? "einwilligung" : "alter";
+
+  const fehler: string | null = fehlerState
+    ? "key" in fehlerState
+      ? t(fehlerState.key)
+      : fehlerState.raw
+    : null;
+
+  function setFehlerKey(key: AgeGateErrorKey) {
+    setFehlerState({ key });
+  }
+
+  function setFehlerRaw(raw: string) {
+    setFehlerState({ raw });
+  }
+
+  function focusBirthdateField(field: BirthdateField) {
+    if (field === "day") tagRef.current?.focus();
+    else if (field === "month") monatRef.current?.focus();
+    else jahrRef.current?.focus();
+  }
+
+  function errorKeyForValidationCode(code: BirthdateErrorCode): AgeGateErrorKey {
+    switch (code) {
+      case "MISSING_ALL":
+        return "ageGate.errorMissing";
+      case "INVALID_DAY":
+        return "ageGate.errorDayInvalid";
+      case "INVALID_MONTH":
+        return "ageGate.errorMonthInvalid";
+      case "INVALID_YEAR":
+        return "ageGate.errorYearInvalid";
+      case "IMPLAUSIBLE_AGE":
+        return "ageGate.errorAgeImplausible";
+      case "INVALID_CALENDAR_DATE":
+        return "ageGate.errorCalendarDate";
+      case "FUTURE_DATE":
+        return "ageGate.errorFutureOrInvalid";
+      case "UNDERAGE":
+        return "ageGate.errorUnderage";
+    }
+  }
+
+  function clearFieldError(field: BirthdateField) {
+    setFehlerState(null);
+    setInvalidFields((prev) => (prev.length === 0 ? prev : prev.filter((f) => f !== field)));
+  }
 
   async function alterSenden(e: React.FormEvent) {
     e.preventDefault();
     if (laeuft) return;
+    setFehlerState(null);
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(geburtsdatum)) {
-      setFehler(t("ageGate.errorInvalid"));
+    const validation = validateBirthdateFields({ day: tag, month: monat, year: jahr });
+    if (!validation.ok) {
+      setInvalidFields(validation.invalidFields);
+      setFehlerKey(errorKeyForValidationCode(validation.code));
+      focusBirthdateField(validation.firstInvalidField);
       return;
     }
+
+    setInvalidFields([]);
+    const geburtsdatum = validation.isoDate;
 
     setLaeuft(true);
     try {
       const token = await getAuthToken();
-      if (!user || !token) {
-        setFehler(t("ageGate.errorGeneric", { defaultValue: "Bitte melde dich zuerst an, um dein Alter zu bestätigen." }));
-        return;
-      }
       const res = await fetch("/api/account/alter", {
         method: "POST",
         headers: {
@@ -71,6 +153,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
         body: JSON.stringify({ geburtsdatum }),
       });
       const rawData: unknown = await res.json().catch(() => ({}));
+      if (!mountedRef.current) return;
       const daten = rawData && typeof rawData === 'object' && !Array.isArray(rawData)
         ? rawData as Record<string, unknown>
         : {};
@@ -78,58 +161,68 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
       if (!res.ok) {
         switch (daten?.code) {
           case 'UNDERAGE_RESTRICTION':
-            setFehler(t("ageGate.errorUnderage"));
+            setInvalidFields(["day", "month", "year"]);
+            setFehlerKey("ageGate.errorUnderage");
+            focusBirthdateField("day");
             return;
           case 'UNDERAGE_ACCOUNT_LOCKED':
-            setFehler(t("ageGate.errorAccountLocked"));
+            setInvalidFields(["day", "month", "year"]);
+            setFehlerKey("ageGate.errorAccountLocked");
+            focusBirthdateField("day");
             return;
           case 'INVALID_DATE_FORMAT':
           case 'INVALID_BIRTHDATE':
           case 'INVALID_BIRTHDATE_FUTURE':
           case 'INVALID_BIRTHDATE_PLAUSIBILITY':
-            setFehler(t("ageGate.errorInvalid"));
+            setInvalidFields(["day", "month", "year"]);
+            setFehlerKey("ageGate.errorInvalid");
+            focusBirthdateField("day");
             return;
           default:
             if (res.status === 429) {
-              setFehler(t("ageGate.errorRateLimit"));
+              setFehlerKey("ageGate.errorRateLimit");
               return;
             }
             if (res.status >= 500) {
-              setFehler(t("ageGate.errorService"));
+              setFehlerKey("ageGate.errorService");
               return;
             }
-            setFehler(typeof daten.error === 'string' ? daten.error : t("ageGate.errorGeneric"));
+            if (typeof daten.error === 'string') setFehlerRaw(daten.error);
+            else setFehlerKey("ageGate.errorGeneric");
             return;
         }
       }
 
       if (daten?.ok !== true || daten?.isAdult !== true) {
-        setFehler(t("ageGate.errorGeneric"));
+        setFehlerKey("ageGate.errorGeneric");
         return;
       }
 
       const profile = await refreshProfile();
+      if (!mountedRef.current) return;
       // Confirm the same UID's authoritative date and adult status from
       // Firestore before advancing. A 200 API response alone is insufficient.
       if (!profile || profile.isAdult !== true || profile.geburtsdatum !== geburtsdatum) {
-        setFehler(t("ageGate.errorGeneric"));
+        setFehlerKey("ageGate.errorGeneric");
         return;
       }
-      setSchritt("einwilligung");
+      setConfirmedForUid(currentUidKey);
     } catch (err: unknown) {
+      if (!mountedRef.current) return;
       const message = err instanceof Error ? err.message.toLowerCase() : '';
       if (err instanceof TypeError || message.includes('failed to fetch') || message.includes('network')) {
-        setFehler(t("ageGate.errorOffline"));
+        setFehlerKey("ageGate.errorOffline");
       } else {
-        setFehler(t("ageGate.errorService"));
+        setFehlerKey("ageGate.errorService");
       }
     } finally {
-      setLaeuft(false);
+      if (mountedRef.current) setLaeuft(false);
     }
   }
 
   async function einwilligungSenden(gewaehlt: Zwecke) {
     if (laeuft) return;
+    setFehlerState(null);
     setLaeuft(true);
     try {
       if (!user || user.isAnonymous) {
@@ -149,12 +242,13 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
         body: JSON.stringify({ zwecke: gewaehlt }),
       });
       const rawData: unknown = await res.json().catch(() => ({}));
+      if (!mountedRef.current) return;
       const daten = rawData && typeof rawData === 'object' && !Array.isArray(rawData)
         ? rawData as { ok?: unknown; evidenceId?: unknown; einwilligung?: unknown; error?: unknown }
         : {};
       const evidenceId = typeof daten.evidenceId === 'string' ? daten.evidenceId : null;
       if (!res.ok) {
-        setFehler(typeof daten.error === 'string' ? daten.error : "Die Einwilligung konnte nicht gespeichert werden.");
+        setFehlerRaw(typeof daten.error === 'string' ? daten.error : "Die Einwilligung konnte nicht gespeichert werden.");
         return;
       }
       if (daten.ok !== true || !daten.einwilligung) {
@@ -168,6 +262,7 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
         return;
       }
       const profile = await refreshProfile();
+      if (!mountedRef.current) return;
       const persistedConsent = profile?.einwilligung;
       const persistedEvidenceId = persistedConsent && typeof persistedConsent === 'object' && !Array.isArray(persistedConsent)
         ? (persistedConsent as Record<string, unknown>).evidenceId
@@ -177,57 +272,135 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
       }
       onFertig?.();
     } catch (err: unknown) {
+      if (!mountedRef.current) return;
       if (err instanceof TypeError || (err instanceof Error && /fetch|network|Failed to fetch/i.test(err.message))) {
-        setFehler(t("ageGate.errorOffline"));
+        setFehlerKey("ageGate.errorOffline");
       } else {
-        setFehler(err instanceof Error ? err.message : "Die Einwilligung konnte nicht gespeichert werden.");
+        setFehlerRaw(err instanceof Error ? err.message : "Die Einwilligung konnte nicht gespeichert werden.");
       }
     } finally {
-      setLaeuft(false);
+      if (mountedRef.current) setLaeuft(false);
     }
   }
 
+  const fieldDescribedBy = fehler ? "geb-hinweis geb-fehler" : "geb-hinweis";
+  const isDayInvalid = invalidFields.includes("day");
+  const isMonthInvalid = invalidFields.includes("month");
+  const isYearInvalid = invalidFields.includes("year");
+
   return (
-    <div className="min-h-[100dvh] bg-canvas flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="flex justify-end mb-4">
+    <div className="min-h-[100dvh] bg-canvas flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md min-w-0">
+        <div className="flex justify-end mb-4 min-w-0">
           <LanguageSwitcher />
         </div>
         {schritt === "alter" ? (
           <form onSubmit={alterSenden} noValidate>
-            <h1 className="text-3xl font-serif text-ink mb-3">{t("ageGate.title")}</h1>
+            <h1 className="text-3xl font-serif text-ink mb-3 break-words">{t("ageGate.title")}</h1>
             <p className="text-muted mb-6">
               {t("ageGate.intro")}
             </p>
 
-            <label htmlFor="geb" className="block text-ink mb-2">
-              {t("ageGate.birthdateLabel")}
-            </label>
-            <input
-              id="geb"
-              name="geburtsdatum"
-              type="date"
-              required
-              min="1900-01-01"
-              value={geburtsdatum}
-              onChange={(e) => {
-                setGeburtsdatum(e.target.value);
-                          }}
-              aria-invalid={!!fehler}
-              aria-describedby={fehler ? "geb-fehler" : undefined}
-              className="w-full p-4 rounded-2xl border border-line-ui bg-surface text-ink mb-2"
-            />
+            <fieldset className="border-0 p-0 m-0 min-w-0" aria-describedby={fieldDescribedBy}>
+              <legend className="block text-base font-medium text-ink mb-1">
+                {t("ageGate.birthdateLabel")}
+              </legend>
+              <p id="geb-hinweis" className="text-sm text-muted mb-3">
+                {t("ageGate.birthdateHint")}
+              </p>
+
+              <div className="grid grid-cols-1 min-[280px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)] gap-3 mb-2">
+                <div className="min-w-0">
+                  <label htmlFor="geb-tag" className="block text-sm font-medium text-ink mb-1.5">
+                    {t("ageGate.dayLabel")}
+                  </label>
+                  <input
+                    ref={tagRef}
+                    id="geb-tag"
+                    name="bday-day"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="bday-day"
+                    maxLength={2}
+                    value={tag}
+                    onChange={(e) => {
+                      setTag(e.target.value);
+                      clearFieldError("day");
+                    }}
+                    aria-invalid={isDayInvalid}
+                    aria-describedby={fieldDescribedBy}
+                    className={`w-full min-h-11 min-w-11 px-3 py-3 rounded-2xl border bg-surface text-ink text-base tabular-nums focus-visible:outline-[3px] focus-visible:outline-accent focus-visible:outline-offset-[3px] ${
+                      isDayInvalid ? "border-warn" : "border-line-ui"
+                    }`}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label htmlFor="geb-monat" className="block text-sm font-medium text-ink mb-1.5">
+                    {t("ageGate.monthLabel")}
+                  </label>
+                  <input
+                    ref={monatRef}
+                    id="geb-monat"
+                    name="bday-month"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="bday-month"
+                    maxLength={2}
+                    value={monat}
+                    onChange={(e) => {
+                      setMonat(e.target.value);
+                      clearFieldError("month");
+                    }}
+                    aria-invalid={isMonthInvalid}
+                    aria-describedby={fieldDescribedBy}
+                    className={`w-full min-h-11 min-w-11 px-3 py-3 rounded-2xl border bg-surface text-ink text-base tabular-nums focus-visible:outline-[3px] focus-visible:outline-accent focus-visible:outline-offset-[3px] ${
+                      isMonthInvalid ? "border-warn" : "border-line-ui"
+                    }`}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <label htmlFor="geb-jahr" className="block text-sm font-medium text-ink mb-1.5">
+                    {t("ageGate.yearLabel")}
+                  </label>
+                  <input
+                    ref={jahrRef}
+                    id="geb-jahr"
+                    name="bday-year"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="bday-year"
+                    maxLength={4}
+                    value={jahr}
+                    onChange={(e) => {
+                      setJahr(e.target.value);
+                      clearFieldError("year");
+                    }}
+                    aria-invalid={isYearInvalid}
+                    aria-describedby={fieldDescribedBy}
+                    className={`w-full min-h-11 min-w-11 px-3 py-3 rounded-2xl border bg-surface text-ink text-base tabular-nums focus-visible:outline-[3px] focus-visible:outline-accent focus-visible:outline-offset-[3px] ${
+                      isYearInvalid ? "border-warn" : "border-line-ui"
+                    }`}
+                  />
+                </div>
+              </div>
+            </fieldset>
 
             {fehler && (
-              <p id="geb-fehler" role="alert" className="text-base mb-2 text-warn">
+              <p id="geb-fehler" role="alert" className="text-base mt-2 mb-2 text-warn font-medium">
                 {fehler}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={laeuft || !geburtsdatum}
-              className="w-full py-4 mt-4 rounded-2xl bg-accent text-on-accent font-medium disabled:opacity-50"
+              aria-disabled={laeuft ? "true" : undefined}
+              aria-busy={laeuft ? "true" : undefined}
+              className="w-full min-h-12 py-3.5 px-4 mt-4 rounded-2xl bg-accent text-on-accent font-medium text-base cursor-pointer focus-visible:outline-[3px] focus-visible:outline-accent focus-visible:outline-offset-[3px]"
             >
               {laeuft ? t("ageGate.checking") : t("ageGate.next")}
             </button>
@@ -305,20 +478,20 @@ function Kasten({
   id, titel, text, an, setzen,
 }: { id: string; titel: string; text: string; an: boolean; setzen: (v: boolean) => void }) {
   return (
-    <label htmlFor={id} className="flex gap-3 items-start rounded-2xl border border-line-ui p-4 cursor-pointer">
+    <div className="flex gap-3 items-start rounded-2xl border border-line-ui p-4">
       <input
         id={id}
         name={id}
         type="checkbox"
         checked={an}
         onChange={(e) => setzen(e.target.checked)}
-        className="mt-1 h-5 w-5 shrink-0"
+        className="mt-1 h-5 w-5 shrink-0 cursor-pointer"
       />
-      <span>
-        <span className="block text-ink font-medium">{titel}</span>
-        <span className="block text-muted text-base">{text}</span>
-      </span>
-    </label>
+      <label htmlFor={id} className="flex-1 cursor-pointer text-ink font-medium">
+        {titel}
+        <span className="block text-muted text-base font-normal">{text}</span>
+      </label>
+    </div>
   );
 }
 

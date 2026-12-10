@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const excluded = new Set(['google-cloud-sdk', 'node_modules', '.git', 'dist', 'build']);
@@ -18,21 +17,8 @@ const rules = [
   ['npm-token', /\bnpm_[A-Za-z0-9]{36,}/g],
 ];
 
-// Existing public web-config exception, bound to field/path/value.
-// This is NOT evidence that Cloud API restrictions have been verified.
-const publicKeyHash = 'd1037ccf2bde74c8cb63ccaa959965577505726dc33ebc51d7c02b986141205b';
-function redactPublicConfig(content, relativePath) {
-  if (relativePath !== 'firebase-applet-config.json') return content;
-  let config;
-  try { config = JSON.parse(content); } catch { throw new Error('invalid-public-config'); }
-  const fields = [...content.matchAll(/"apiKey"\s*:\s*"([^"\\]*)"/g)];
-  if (config?.projectId !== 'striped-antler-500815-e6' || fields.length !== 1) return content;
-  if (createHash('sha256').update(fields[0][1]).digest('hex') !== publicKeyHash) return content;
-  return content.replace(fields[0][0], '"apiKey": "PUBLIC_FIREBASE_WEB_KEY"');
-}
-
 export function scanContent(content, relativePath) {
-  const inspected = redactPublicConfig(content, relativePath);
+  const inspected = content;
   const findings = [];
   for (const [rule, pattern] of rules) {
     pattern.lastIndex = 0;

@@ -19,7 +19,6 @@ export const ConsentSchema = z.object({
   erteiltAm: z.string().optional().default(() => new Date().toISOString()),
   zwecke: ConsentPurposesSchema,
   widerrufenAm: z.string().nullable().optional(),
-  evidenceId: z.string().optional(),
 });
 
 export type Consent = z.infer<typeof ConsentSchema>;

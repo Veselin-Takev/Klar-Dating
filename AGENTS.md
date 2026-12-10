@@ -37,3 +37,8 @@ Agents MUST distinguish an immutable verified integration baseline from the movi
 5. Preserve previously verified baseline evidence as immutable history. If `main` advances, record the new baseline separately; do not rewrite or relabel prior verification.
 
 This rule complements Docs-as-Code and the `productionApproved=false` invariant; it does not waive required documentation or validation.
+
+## Docs-as-Code Definition of Done (Verbindlich)
+- **Living Docs:** Keine Code-, Infrastruktur- oder Konfigurationsänderung ist abgeschlossen, solange die betroffenen Living Docs (`ARCHITECTURE.md`, `README.md`, `.env.example`) nicht im selben Pull Request aktualisiert wurden.
+- **Immutable Records & ADRs:** Historische Audit-Berichte (`docs/audits/`, `phase2_work/docs/`) dürfen niemals umgeschrieben werden. Strukturelle Architekturentscheidungen werden als neuer ADR unter `docs/adr/ADR-XXXX-<titel>.md` festgehalten.
+- **No Checked-In Cloud Configs:** Es dürfen niemals `firebase-applet-config.json`, `.firebaserc` mit Produktiv-IDs oder `.env*`-Dateien (außer `.env.example`) eingecheckt werden.

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Activity, ShieldAlert, CheckCircle2, AlertCircle, Clock, Server, Download, Terminal } from 'lucide-react';
 import { getSyncLogs, clearSyncLogs, type SyncLogEntry } from '../lib/offlineQueue';
-import { getAppLogs } from '../lib/appLogs';
 import { useAuth } from '../lib/AuthContext';
 import { CartesianGrid, Tooltip, ResponsiveContainer, ScatterChart, Scatter, XAxis, YAxis, ZAxis } from 'recharts';
 import * as d3 from 'd3';
@@ -104,11 +103,9 @@ function BuildInfoWidget() {
     fetch('/api/admin/build-info').then(r => r.json()).then(setInfo).catch(() => {});
   }, []);
   if (!info) return null;
-  const parsedTime = info.time ? new Date(info.time) : null;
-  const formattedTime = parsedTime && !Number.isNaN(parsedTime.getTime()) ? parsedTime.toLocaleString() : '—';
   return (
     <div className="text-xs text-stone-500 mb-4 p-4 bg-stone-50 dark:bg-stone-800 rounded-xl">
-      Build: {info.commit || 'unbekannt'} ({formattedTime})
+      Build: {info.commit} ({new Date(info.time || '').toLocaleString()})
     </div>
   );
 }
@@ -146,33 +143,7 @@ export default function AdminDashboard() {
     await clearSyncLogs();
     setLogs([]);
   };
-  const downloadErrorLogsCSV = () => {
-    const csvEscape = (val: string) => {
-      const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const appErrors = getAppLogs(50)
-      .filter((entry) => entry.level === 'error' || entry.level === 'warn')
-      .map((entry) => [entry.timestamp, entry.level.toUpperCase(), 'app', entry.message.replace(/\s+/g, ' ')]);
-    const syncErrors = logs
-      .filter((entry) => entry.status !== 'success')
-      .map((entry) => [new Date(entry.timestamp).toISOString(), 'ERROR', entry.type ?? 'sync', `${entry.latencyMs ?? 0}ms`]);
-    const rows = [
-      ['Zeitstempel', 'Stufe', 'Quelle', 'Nachricht'],
-      ...appErrors,
-      ...syncErrors,
-    ];
-    const csv = '\uFEFF' + rows.map((row) => row.map(csvEscape).join(';')).join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `klar-fehler-log-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
+  const downloadErrorLogsCSV = () => {};
 
   const chartData = logs.filter(l => l.status === 'success').map((l) => ({
     name: new Date(l.timestamp).toLocaleTimeString(),
@@ -204,7 +175,7 @@ export default function AdminDashboard() {
             className="self-start sm:self-auto flex items-center gap-2 px-3.5 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 text-stone-100 dark:text-stone-900 text-xs font-semibold hover:opacity-90 transition-opacity shadow-xs cursor-pointer"
           >
             <Terminal size={15} />
-            <span>Console & Fehler-Log</span>
+            <span>Console & Fehler-Log (20)</span>
           </button>
         </div>
 
@@ -405,27 +376,21 @@ export default function AdminDashboard() {
               </div>
 
               <div className="space-y-3">
-                {functionRuntimes.length === 0 ? (
-                  <p className="text-sm text-stone-500 dark:text-stone-400 py-4 text-center">
-                    Keine Cloud-Function-Messwerte aufgezeichnet.
-                  </p>
-                ) : (
-                  functionRuntimes.map((fn, i) => (
-                    <div key={i} className="flex justify-between items-center p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50">
-                      <div className="flex items-center gap-3">
-                        {fn.status === 'error' ? <AlertCircle size={16} className="text-rose-500" /> :
-                         fn.status === 'warning' ? <ShieldAlert size={16} className="text-amber-500" /> :
-                         <CheckCircle2 size={16} className="text-emerald-500" />}
-                        <span className="font-mono text-sm text-stone-700 dark:text-stone-300">{fn.name}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className={`font-mono ${fn.latency > 1000 ? 'text-rose-500' : fn.latency > 500 ? 'text-amber-500' : 'text-emerald-500'}`}>
-                          {fn.latency}ms
-                        </span>
-                      </div>
+                {functionRuntimes.map((fn, i) => (
+                  <div key={i} className="flex justify-between items-center p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50">
+                    <div className="flex items-center gap-3">
+                      {fn.status === 'error' ? <AlertCircle size={16} className="text-rose-500" /> :
+                       fn.status === 'warning' ? <ShieldAlert size={16} className="text-amber-500" /> :
+                       <CheckCircle2 size={16} className="text-emerald-500" />}
+                      <span className="font-mono text-sm text-stone-700 dark:text-stone-300">{fn.name}</span>
                     </div>
-                  ))
-                )}
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className={`font-mono ${fn.latency > 1000 ? 'text-rose-500' : fn.latency > 500 ? 'text-amber-500' : 'text-emerald-500'}`}>
+                        {fn.latency}ms
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 

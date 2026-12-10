@@ -25,11 +25,7 @@ function safeRequestPath(input: RequestInfo | URL): string {
 export async function getAuthToken(): Promise<string | null> {
   const user = auth.currentUser;
   if (!user) return null;
-  try {
-    return await user.getIdToken();
-  } catch {
-    return null;
-  }
+  return await user.getIdToken();
 }
 
 
@@ -202,11 +198,11 @@ export async function fetchWithTimeout(resource: RequestInfo, options: RequestIn
 }
 
 export async function askAICoach(prompt: string, context?: string): Promise<string> {
-  const response = await fetchWithTimeout('/api/ai-coach', {
+  const token = await auth.currentUser?.getIdToken();
+  const response = await fetch('/api/ai-coach', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token || ''}` } : {}) },
     body: JSON.stringify({ prompt, context }),
-    retries: 0,
   });
 
   if (!response.ok) {
@@ -219,11 +215,11 @@ export async function askAICoach(prompt: string, context?: string): Promise<stri
 }
 
 export async function askAICoachStructured(prompt: string, context?: string): Promise<{ text: string, preferences?: string }> {
-  const response = await fetchWithTimeout('/api/ai-coach', {
+  const token = await auth.currentUser?.getIdToken();
+  const response = await fetch('/api/ai-coach', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token || ''}` } : {}) },
     body: JSON.stringify({ prompt, context }),
-    retries: 0,
   });
 
   if (!response.ok) {
@@ -469,21 +465,27 @@ export async function fetchReflectionQuestions(rating: number, verbindungName: s
 }
 
 export async function verifyPhoto(photoUrl: string) {
-  const res = await fetchWithTimeout("/api/verify-photo", {
+  const token = await getAuthToken();
+  const res = await fetch("/api/verify-photo", {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ photoUrl }),
-    retries: 0,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token || ""}`
+    },
+    body: JSON.stringify({ photoUrl })
   });
   if (!res.ok) throw new Error("Failed to verify photo");
   return await res.json();
 }
 
 export async function subscribeKlarPlus() {
-  const res = await fetchWithTimeout("/api/subscribe-klar-plus", {
+  const token = await getAuthToken();
+  const res = await fetch("/api/subscribe-klar-plus", {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
-    retries: 0,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token || ""}`
+    }
   });
   if (!res.ok) throw new Error("Failed to subscribe");
   return await res.json();
@@ -514,11 +516,11 @@ export async function monitoredFetch(input: RequestInfo | URL, init?: RequestIni
 }
 
 export async function askAIList(prompt: string): Promise<string[]> {
-  const response = await fetchWithTimeout('/api/ai-list', {
+  const token = await auth.currentUser?.getIdToken();
+  const response = await fetch('/api/ai-list', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token || ''}` } : {}) },
     body: JSON.stringify({ prompt }),
-    retries: 0,
   });
 
   if (!response.ok) {
@@ -531,11 +533,11 @@ export async function askAIList(prompt: string): Promise<string[]> {
 }
 
 export async function analyzeReflection(text: string): Promise<{mood?: "good"|"neutral"|"bad", tags?: string[], personName?: string}> {
-  const response = await fetchWithTimeout('/api/analyze-reflection', {
+  const token = await auth.currentUser?.getIdToken();
+  const response = await fetch('/api/analyze-reflection', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token || ''}` } : {}) },
     body: JSON.stringify({ text }),
-    retries: 0,
   });
 
   if (!response.ok) {

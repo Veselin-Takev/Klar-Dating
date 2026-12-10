@@ -124,7 +124,6 @@ export default function AICoach() {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [coachNotice, setCoachNotice] = useState<string | null>(null);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [recognition, setRecognition] = useState<BrowserSpeechRecognition | null>(null);
 
@@ -162,7 +161,7 @@ export default function AICoach() {
 
   const toggleVoiceRecording = () => {
     if (!recognition) {
-      setCoachNotice("Dein Browser unterstützt keine Spracheingabe.");
+      alert("Dein Browser unterstützt keine Spracheingabe.");
       return;
     }
     if (isRecordingVoice) {
@@ -280,7 +279,7 @@ export default function AICoach() {
 
   const handleVoiceSave = (rawText: string, analysis: string) => {
     const newEntry: JournalEntry = {
-      id: crypto.randomUUID(),
+      id: "0".substring(7),
       profileId: recapProfileId || allProfiles[0]?.id || 'p1',
       date: new Date().toISOString(),
       pros: [],
@@ -323,8 +322,8 @@ Halte es ermutigend und hilfreich.`;
     try {
       const response = await askAICoachStructured(prompt);
 
-      const cleanResponse = response.text || "";
-      const extractedPrefs = response.preferences || "";
+      let cleanResponse = response.text || "";
+      let extractedPrefs = response.preferences || "";
 
       if (extractedPrefs) {
         klarStorage.setItem("datePreferences", extractedPrefs);
@@ -374,7 +373,7 @@ Halte es ermutigend und hilfreich.`;
     try {
       const response = await askAICoach(`Simuliere ein Dating-Rollenspiel. Szenario: ${systemPrompt}. Antworte in der Rolle als mein Date/Verbindung. Gib mir kein Coaching in dieser Nachricht, sondern spiele nur die Rolle.`);
       setScenarioMessages([{ role: 'ai', text: response }]);
-    } catch {
+    } catch (e) {
       setScenarioMessages([{ role: 'ai', text: "Fehler beim Starten des Szenarios." }]);
     } finally {
       setIsScenarioLoading(false);
@@ -394,7 +393,7 @@ Halte es ermutigend und hilfreich.`;
     try {
       const response = await askAICoach(`Wir sind in einem Dating-Rollenspiel.\nBisheriger Verlauf:\n${conversationHistory}\n\nAntworte als mein Date auf meine letzte Nachricht. Bleibe in deiner Rolle.`);
       setScenarioMessages([...newMessages, { role: 'ai', text: response }]);
-    } catch {
+    } catch (e) {
       setScenarioMessages([...newMessages, { role: 'ai', text: "Fehler beim Verarbeiten." }]);
     } finally {
       setIsScenarioLoading(false);
@@ -406,62 +405,62 @@ Halte es ermutigend und hilfreich.`;
       <div className="flex flex-col p-4 border-b border-stone-100 dark:border-stone-700 bg-white/80 dark:bg-black/80  sticky top-0 z-10 gap-4">
         <div className="flex items-center">
           <Sparkles size={24} className="text-brand dark:text-brand-light mr-3" />
-          <h1 className="font-medium text-lg font-serif">Klar Coach</h1>
+          <h2 className="font-medium text-lg font-serif">Klar Coach</h2>
         </div>
 
         <div className="flex bg-stone-100 dark:bg-stone-800 rounded-xl p-1 overflow-x-auto hide-scrollbar">
           <button
             onClick={() => setActiveTab('chat')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'chat' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'chat' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <MessageCircle size={16} />
             Chat
           </button>
           <button
             onClick={() => setActiveTab('planner')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'planner' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'planner' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <CalendarHeart size={16} />
             Planner
           </button>
           <button
             onClick={() => setActiveTab('calendar')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'calendar' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'calendar' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <CalendarIcon size={16} />
             Calendar
           </button>
           <button
             onClick={() => setActiveTab('recap')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'recap' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'recap' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <BookOpen size={16} />
             Journal
           </button>
           <button
             onClick={() => setActiveTab('scenario')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'scenario' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'scenario' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <Theater size={16} />
             Szenarien
           </button>
           <button
             onClick={() => setActiveTab('goals')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'goals' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'goals' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <Target size={16} />
             Ziele
           </button>
                     <button
             onClick={() => setActiveTab('bio')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'bio' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'bio' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <UserCircle size={16} />
             Bio-Tuning
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
-            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'analytics' ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
+            className={`flex-none px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2 ${activeTab === 'analytics' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-sm' : 'text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-300'}`}
           >
             <TrendingUp size={16} />
             Analyse
@@ -483,7 +482,7 @@ Halte es ermutigend und hilfreich.`;
               </button>
               <button
                 onClick={() => {
-                  setCoachNotice('Chat archiviert.');
+                  alert('Chat archiviert!');
                   setMessages([{ role: 'ai', text: 'Neuer Chat gestartet! Wie kann ich helfen?' }]);
                 }}
                 className="p-1.5 rounded-full text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"
@@ -508,12 +507,6 @@ Halte es ermutigend und hilfreich.`;
               <option value="direkt">Direkt & Klar 🎯</option>
             </select>
           </div>
-          {coachNotice && (
-            <div role="status" className="mx-4 mt-2 rounded-xl bg-stone-100 dark:bg-stone-800 px-3 py-2 text-xs text-stone-700 dark:text-stone-300 flex items-center justify-between gap-2">
-              <span>{coachNotice}</span>
-              <button type="button" onClick={() => setCoachNotice(null)} className="underline text-stone-500">Schließen</button>
-            </div>
-          )}
 
           {showSearch && (
             <div className="px-4 py-2">
@@ -574,7 +567,7 @@ Halte es ermutigend und hilfreich.`;
                     const text = `Ich fühle mich heute in Bezug auf mein Dating-Leben ${dailyMood}. Bitte gib mir 3 konkrete, personalisierte Tipps für den heutigen Abend, wie ich mit dieser Stimmung am besten umgehe (z.B. bezüglich Self-Care, Chat-Verhalten oder Date-Vorbereitung).`;
                     setInput(text);
                   }}
-                  className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light rounded-full text-xs font-bold hover:bg-brand/20 transition-colors flex items-center gap-1"
+                  className="whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light rounded-full text-xs font-bold hover:bg-brand/20 transition-colors flex items-center gap-1"
                 >
                   <Sparkles size={12} /> Tipps für heute
                 </button>
@@ -586,7 +579,7 @@ Halte es ermutigend und hilfreich.`;
                   const text = `Schreibe mir 3 witzige und lockere Eisbrecher-Nachrichten ${goalContext}.`;
                   setInput(text);
                 }}
-                className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                className="whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
               >
                 😂 Witzig & Locker
               </button>
@@ -597,7 +590,7 @@ Halte es ermutigend und hilfreich.`;
                   const text = `Schreibe mir 3 tiefgründige und aufrichtige Eisbrecher-Nachrichten ${goalContext}.`;
                   setInput(text);
                 }}
-                className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                className="whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
               >
                 🥰 Aufrichtig & Tiefgründig
               </button>
@@ -608,7 +601,7 @@ Halte es ermutigend und hilfreich.`;
                   const text = `Schreibe mir 3 direkte und selbstbewusste Eisbrecher-Nachrichten ${goalContext}, die schnell auf ein Date abzielen.`;
                   setInput(text);
                 }}
-                className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
+                className="whitespace-nowrap px-3 py-1.5 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-full text-xs font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
               >
                 🎯 Direkt & Selbstbewusst
               </button>
@@ -622,19 +615,18 @@ Halte es ermutigend und hilfreich.`;
                   const text = `Bitte mache eine Deep Analysis meines Profils. Bio: "${bio}". Interessen: ${interests}. Ziel: ${goalContext}. Gib mir 3 datenbasierte, spezifische Verbesserungsvorschläge, um mein Profil attraktiver zu machen.`;
                   setInput(text);
                 }}
-                className="shrink-0 whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light rounded-full text-xs font-medium hover:bg-brand/20 dark:hover:bg-brand-light/20 transition-colors"
+                className="whitespace-nowrap px-3 py-1.5 bg-brand/10 dark:bg-brand-light/10 text-brand dark:text-brand-light rounded-full text-xs font-medium hover:bg-brand/20 dark:hover:bg-brand-light/20 transition-colors"
               >
                 🔍 Deep Analysis
               </button>
             </div>
           </div>
 
-          <div className="p-4 bg-white dark:bg-stone-800 border-t border-stone-100 dark:border-stone-700 pb-safe">
+          <div className="p-4 bg-white dark:bg-stone-800 pb-safe">
             <div className="flex gap-2">
               <button
-                aria-label="Spracheingabe umschalten"
                 onClick={toggleVoiceRecording}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors shrink-0 ${isRecordingVoice ? 'bg-rose-100 text-rose-500 ' : 'bg-stone-100 dark:bg-stone-900 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 border border-transparent dark:border-stone-700'}`}
+                className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors shrink-0 ${isRecordingVoice ? 'bg-rose-100 text-rose-500 ' : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'}`}
               >
                 {/* BEFUND 14.08.2026: Im RUHEZUSTAND stand hier ein
                     durchgestrichenes Mikrofon. Das liest sich wie
@@ -651,7 +643,7 @@ Halte es ermutigend und hilfreich.`;
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Frag nach Tipps oder sprich..."
-                className="flex-1 bg-stone-100 dark:bg-stone-900 border border-transparent dark:border-stone-700 rounded-xl px-4 py-3 text-sm focus:outline-none"
+                className="flex-1 bg-stone-100 dark:bg-stone-800 rounded-xl px-4 py-3 text-sm focus:outline-none"
               />
               <button
                 aria-label="Nachricht senden"
@@ -673,7 +665,7 @@ Halte es ermutigend und hilfreich.`;
               AI Date Planner
             </h3>
             <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
-              Wähle eine Verbindung aus, um maßgeschneiderte Date-Ideen mit passenden Icebreakern zu erhalten.
+              Wähle ein Verbindung aus, um maßgeschneiderte Date-Ideen mit passenden Icebreakern zu erhalten.
             </p>
 
             <div className="space-y-3">
@@ -685,7 +677,7 @@ Halte es ermutigend und hilfreich.`;
                   onChange={(e) => setSelectedProfileId(e.target.value)}
                   className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-700 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 appearance-none"
                 >
-                  <option value="" disabled>Wähle eine Verbindung aus...</option>
+                  <option value="" disabled>Wähle ein Verbindung aus...</option>
                   {allProfiles.map(profile => (
                     <option key={profile.id} value={profile.id}>
                       {profile.name} ({profile.age})
@@ -806,14 +798,13 @@ Halte es ermutigend und hilfreich.`;
               </div>
 
               <div className="space-y-4">
-                <fieldset>
-                  <legend className="block text-sm font-medium text-emerald-600 dark:text-emerald-500 mb-2">Pros (Was lief gut?)</legend>
+                <div>
+                  <label className="block text-sm font-medium text-emerald-600 dark:text-emerald-500 mb-2">Pros (Was lief gut?)</label>
                   <div className="space-y-2">
                     {[0, 1, 2].map((i) => (
                       <input
                         id={`debrief-pro-${i + 1}`}
                         name={`debrief-pro-${i + 1}`}
-                        aria-label={`Pro ${i + 1}`}
                         key={`pro-${i}`}
                         type="text"
                         placeholder={`Pro ${i + 1}`}
@@ -827,15 +818,14 @@ Halte es ermutigend und hilfreich.`;
                       />
                     ))}
                   </div>
-                </fieldset>
-                <fieldset>
-                  <legend className="block text-sm font-medium text-rose-600 dark:text-rose-500 mb-2">Cons (Was lief nicht so gut?)</legend>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-rose-600 dark:text-rose-500 mb-2">Cons (Was lief nicht so gut?)</label>
                   <div className="space-y-2">
                     {[0, 1, 2].map((i) => (
                       <input
                         id={`debrief-con-${i + 1}`}
                         name={`debrief-con-${i + 1}`}
-                        aria-label={`Con ${i + 1}`}
                         key={`con-${i}`}
                         type="text"
                         placeholder={`Con ${i + 1}`}
@@ -849,7 +839,7 @@ Halte es ermutigend und hilfreich.`;
                       />
                     ))}
                   </div>
-                </fieldset>
+                </div>
               </div>
 
               <button
@@ -1107,86 +1097,86 @@ Halte es ermutigend und hilfreich.`;
           </div>
         )}
         {activeTab === 'analytics' && (
-        <div className="flex-1 overflow-y-auto px-4 py-6">
-          <div className="max-w-md mx-auto space-y-6 pb-6">
-            <SentimentAnalyticsWidget />
-            {/* ── ENTFERNT 14.08.2026 — <CoachInsightsWidget /> ───────────────
-                Die Karte war vollstaendig erfunden. Ihr eigener Kopfkommentar
-                sagte es seit dem 10.08.2026:
 
-                  „P2-BEFUND, NICHT BEHOBEN: Dieses Widget erzeugt Daten, die
-                   es nicht gibt. Angezeigte Verlaeufe, Werte und Trends sind
-                   erfunden — fuer die bedienende Person aber nicht von echten
-                   zu unterscheiden."
+        <div className="max-w-md mx-auto space-y-6 pb-6 pt-4 h-[calc(100vh-140px)]">
+          <SentimentAnalyticsWidget />
+          {/* ── ENTFERNT 14.08.2026 — <CoachInsightsWidget /> ───────────────
+              Die Karte war vollstaendig erfunden. Ihr eigener Kopfkommentar
+              sagte es seit dem 10.08.2026:
 
-                Konkret: eine Flaechengrafik aus `mockData` (Mo–So, feste
-                Zahlen), dazu „Gespraechstiefe: Hoch, +24% vs letzte Woche"
-                und „Antwortzeit: 2.4h, -45m vs letzte Woche". Alles fest im
-                Quelltext.
+                „P2-BEFUND, NICHT BEHOBEN: Dieses Widget erzeugt Daten, die
+                 es nicht gibt. Angezeigte Verlaeufe, Werte und Trends sind
+                 erfunden — fuer die bedienende Person aber nicht von echten
+                 zu unterscheiden."
 
-                Damals ausdruecklich stehen gelassen, weil es eine Produkt-
-                entscheidung sei. Die ist am 14.08.2026 gefallen: „Fuer das
-                MVP gilt: Streichen. Besser eine schlanke, voll funktions-
-                faehige und ehrliche User Journey als unfertige Features."
+              Konkret: eine Flaechengrafik aus `mockData` (Mo–So, feste
+              Zahlen), dazu „Gespraechstiefe: Hoch, +24% vs letzte Woche"
+              und „Antwortzeit: 2.4h, -45m vs letzte Woche". Alles fest im
+              Quelltext.
 
-                WIEDERVORLAGE: Gespraechstiefe und Antwortzeit sind sinnvolle
-                Kennzahlen. Sie brauchen aber erhobene Daten (Zeitstempel je
-                Nachricht, ausgewertet je Woche) — das ist eine Aufgabe im
-                Datenmodell, keine Anzeigefrage. */}
-            <DailyCheckinWidget />
-            <CheckinTimelineWidget />
+              Damals ausdruecklich stehen gelassen, weil es eine Produkt-
+              entscheidung sei. Die ist am 14.08.2026 gefallen: „Fuer das
+              MVP gilt: Streichen. Besser eine schlanke, voll funktions-
+              faehige und ehrliche User Journey als unfertige Features."
 
-            <div className="bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-2xl p-5 mb-6 shadow-sm">
-              <div className="flex items-center gap-2 mb-4">
-                <CalendarHeart className="text-amber-500" size={20} />
-                <h3 className="font-serif text-lg text-stone-900 dark:text-stone-100">Pausierte Unterhaltungen</h3>
-              </div>
-              {(() => {
-                let pausedList: { name: string; daysAgo: number }[] = [];
-                try {
-                  const saved = klarStorage.getItem("klar_paused_chats");
-                  if (saved) {
-                    const parsed: unknown = JSON.parse(saved);
-                    if (Array.isArray(parsed)) {
-                      pausedList = parsed.filter((item): item is { name: string; daysAgo: number } =>
-                        Boolean(item) && typeof item === 'object'
-                        && typeof (item as Record<string, unknown>).name === 'string'
-                        && typeof (item as Record<string, unknown>).daysAgo === 'number'
-                      );
-                    }
-                  }
-                } catch {
-                  pausedList = [];
-                }
+              WIEDERVORLAGE: Gespraechstiefe und Antwortzeit sind sinnvolle
+              Kennzahlen. Sie brauchen aber erhobene Daten (Zeitstempel je
+              Nachricht, ausgewertet je Woche) — das ist eine Aufgabe im
+              Datenmodell, keine Anzeigefrage. */}
+        <DailyCheckinWidget />
+        <CheckinTimelineWidget />
 
-                if (pausedList.length === 0) {
-                  return (
-                    <p className="text-xs text-stone-500 dark:text-stone-400 py-3 text-center bg-stone-50 dark:bg-stone-800/50 rounded-xl border border-stone-100 dark:border-stone-700">
-                      Aktuell keine pausierten Unterhaltungen vorhanden.
-                    </p>
-                  );
-                }
-
-                return pausedList.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 bg-stone-50 dark:bg-stone-800/50 rounded-xl border border-stone-100 dark:border-stone-700 mb-2 last:mb-0">
-                    <div>
-                      <p className="text-sm font-medium text-stone-900 dark:text-stone-100">Mit {item.name} (vor {item.daysAgo} Tagen)</p>
-                      <p className="text-xs text-stone-500 dark:text-stone-400">Ist das Thema noch relevant?</p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setInput(`Hilf mir, das Gespräch mit ${item.name} wieder aufzunehmen. Wir haben vor ${item.daysAgo} Tagen zuletzt geschrieben.`);
-                        setActiveTab('chat');
-                      }}
-                      className="px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-300 shadow-sm hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
-                    >
-                      Hilfe anfragen
-                    </button>
-                  </div>
-                ));
-              })()}
+          <div className="bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-2xl p-5 mb-6 shadow-sm">
+            <div className="flex items-center gap-2 mb-4">
+              <CalendarHeart className="text-amber-500" size={20} />
+              <h3 className="font-serif text-lg text-stone-900 dark:text-stone-100">Pausierte Unterhaltungen</h3>
             </div>
+            {(() => {
+              let pausedList: { name: string; daysAgo: number }[] = [];
+              try {
+                const saved = klarStorage.getItem("klar_paused_chats");
+                if (saved) {
+                  const parsed: unknown = JSON.parse(saved);
+                  if (Array.isArray(parsed)) {
+                    pausedList = parsed.filter((item): item is { name: string; daysAgo: number } =>
+                      Boolean(item) && typeof item === 'object'
+                      && typeof (item as Record<string, unknown>).name === 'string'
+                      && typeof (item as Record<string, unknown>).daysAgo === 'number'
+                    );
+                  }
+                }
+              } catch {
+                pausedList = [];
+              }
+
+              if (pausedList.length === 0) {
+                return (
+                  <p className="text-xs text-stone-500 dark:text-stone-400 py-3 text-center bg-stone-50 dark:bg-stone-800/50 rounded-xl border border-stone-100 dark:border-stone-700">
+                    Aktuell keine pausierten Unterhaltungen vorhanden.
+                  </p>
+                );
+              }
+
+              return pausedList.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 bg-stone-50 dark:bg-stone-800/50 rounded-xl border border-stone-100 dark:border-stone-700 mb-2 last:mb-0">
+                  <div>
+                    <p className="text-sm font-medium text-stone-900 dark:text-stone-100">Mit {item.name} (vor {item.daysAgo} Tagen)</p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">Ist das Thema noch relevant?</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setInput(`Hilf mir, das Gespräch mit ${item.name} wieder aufzunehmen. Wir haben vor ${item.daysAgo} Tagen zuletzt geschrieben.`);
+                      setActiveTab('chat');
+                    }}
+                    className="px-3 py-1.5 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-300 shadow-sm hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
+                  >
+                    Hilfe anfragen
+                  </button>
+                </div>
+              ));
+            })()}
           </div>
+
         </div>
       )}
     </div>

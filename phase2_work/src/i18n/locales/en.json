@@ -11,6 +11,7 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
+    "languageSelectLabel": "Choose language",
     "language_saving": "Saving language.",
     "language_saved": "Language saved to your profile.",
     "language_error": "Language changed locally. Saving failed; please select it again."
@@ -21,11 +22,7 @@
     "delete": "Delete",
     "edit": "Edit",
     "confirm": "Confirm",
-    "close": "Close",
-    "back": "Back",
-    "discard": "Discard",
-    "stay": "Stay",
-    "unsavedChanges": "Discard unsaved changes?"
+    "close": "Close"
   },
   "status": {
     "loading": "Loading...",
@@ -39,11 +36,7 @@
   },
   "header": {
     "klarPlus": "Klar Plus — unlimited contacts",
-    "klarFree": "Klar (free)",
-    "quotaUnavailable": "Quota currently unavailable",
-    "quotaExhausted": "No contacts left today",
-    "quotaResetHint": "resets at 4 AM",
-    "quotaRemaining": "{{remaining}} of {{total}} contacts left"
+    "klarFree": "Klar (free)"
   },
   "dashboard": {
     "coachImpulseTitle": "DAILY COACH-IMPULSE",
@@ -100,9 +93,12 @@
     "cancelled": "Sign-in cancelled.",
     "googleUnavailable": "Google sign-in is unavailable. Please use email and password.",
     "failed": "Sign-in failed. Please try again.",
+    "popupBlocked": "The sign-in window was blocked. Please allow pop-ups or use email and password.",
     "guestUnavailable": "Guest access is currently unavailable. Please sign in or try again later.",
     "guestFailed": "Guest sign-in failed. Please try again.",
     "required": "Please complete all fields.",
+    "invalidEmail": "Please enter a valid email address.",
+    "networkError": "Network error during sign-in. Please check your connection and try again.",
     "verifyEmail": "Please verify your email first. We sent you a link.",
     "registered": "Registration successful. Check your email to confirm your account.",
     "emailUsed": "This email is already in use.",
@@ -295,22 +291,25 @@
     "serverResponse": "Server response {{status}}",
     "exportFailed": "Export failed: {{error}}",
     "signOutConfirmTitle": "Sign out?",
-    "signOutConfirmDescription": "Your local session and user-scoped app data will be cleared. Existing server-side session refresh tokens will also be invalidated.",
-    "guestMode": "Guest mode",
-    "profileDetails": "Profile details",
-    "nameLabel": "Name",
-    "cityLabel": "City",
-    "cityPlaceholder": "e.g. Munich",
-    "safetyCenter": "Safety Center"
+    "signOutConfirmDescription": "Your local session and user-scoped app data will be cleared. Existing server-side session refresh tokens will also be invalidated."
   },
   "ageGate": {
     "title": "How old are you?",
     "intro": "Klar is 18+. We ask once and store the information.",
     "birthdateLabel": "Date of birth",
+    "birthdateHint": "Minimum age: 18 years. Example: 15.04.1992",
+    "dayLabel": "Day",
+    "monthLabel": "Month",
+    "yearLabel": "Year",
     "next": "Continue",
     "checking": "Checking…",
     "errorMissing": "Please enter your date of birth.",
-    "errorInvalid": "Please enter a valid date of birth in ISO format (YYYY-MM-DD).",
+    "errorDayInvalid": "Please enter a valid day between 1 and 31.",
+    "errorMonthInvalid": "Please enter a valid month between 1 and 12.",
+    "errorYearInvalid": "Please enter a four-digit birth year from 1900 onwards.",
+    "errorAgeImplausible": "Please check your birth year — the entered age exceeds 120 years.",
+    "errorCalendarDate": "This calendar date does not exist. Please check day, month, and year.",
+    "errorInvalid": "Please enter a valid date of birth.",
     "errorFutureOrInvalid": "The date is in the future or invalid.",
     "errorUnderage": "Klar is for adults 18+. You must be at least 18 years old.",
     "errorAccountLocked": "This account is locked because an age under 18 was submitted.",
@@ -901,37 +900,5 @@
         "isRedFlag": "false"
       }
     }
-  },
-  "tipsScreen": {
-    "subtitle": "Practical prompts for authentic conversations and relaxed first dates.",
-    "coachPrompt": "Want to craft your next conversation starter together with the coach?",
-    "toCoach": "Open Coach",
-    "guides": {
-      "honestProfilesTitle": "Honest profiles over clichés",
-      "honestProfilesBody": "Share two specific moments from your everyday life that make it easy to start a real conversation.",
-      "firstMessageTitle": "The opening line",
-      "firstMessageBody": "Connect directly to a shared interest or question from their profile — brief, warm, and without pressure.",
-      "mindfulPaceTitle": "Mindful pacing",
-      "mindfulPaceBody": "After a great chat, take a brief, intentional pause before planning your next meeting."
-    }
-  },
-  "safetyCenter": {
-    "identityCta": "Verify your identity to build trust in conversations.",
-    "verificationLink": "Verification",
-    "tips": {
-      "publicPlacesTitle": "Meet in public places",
-      "publicPlacesBody": "Choose a lively public spot for early dates and let a trusted person know when and where you are meeting.",
-      "protectDataTitle": "Protect personal information",
-      "protectDataBody": "Only share private contact details, your address, or financial information once genuine trust has been built.",
-      "respectBoundariesTitle": "Respect boundaries & report",
-      "respectBoundariesBody": "You can report inappropriate behavior directly in any chat or profile. All reports are reviewed confidentially."
-    }
-  },
-  "milestonesScreen": {
-    "allTitle": "All Milestones"
-  },
-  "legalFooter": {
-    "imprint": "Imprint",
-    "emailPlaceholder": "name@example.com"
   }
 }

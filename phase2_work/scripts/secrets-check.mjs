@@ -33,16 +33,10 @@ test('does not skip tests, scanner-named files or firebase-like filenames', () =
   }
 });
 
-test('public Firebase exception is restricted to the known value, project, exact file and field', () => {
-  const source = fs.readFileSync(new URL('../firebase-applet-config.json', import.meta.url), 'utf8');
-  const config = JSON.parse(source);
-  assert.equal(scanContent(source, 'firebase-applet-config.json').length, 0);
-  assert.ok(scanContent(source, 'other/firebase-applet-config.json').length > 0);
-  assert.ok(scanContent(JSON.stringify({ ...config, projectId: 'other' }), 'firebase-applet-config.json').length > 0);
-  assert.ok(scanContent(JSON.stringify({ ...config, apiKey: fixtures[0][1] }), 'firebase-applet-config.json').length > 0);
-  assert.ok(scanContent(JSON.stringify({ ...config, unexpectedSecret: fixtures[2][1] }), 'firebase-applet-config.json').length > 0);
-  assert.ok(scanContent(JSON.stringify({ ...config, extraKey: config.apiKey }), 'firebase-applet-config.json').length > 0);
-  assert.throws(() => scanContent('{broken', 'firebase-applet-config.json'));
+test('rejects any google-api-key even in firebase-applet-config.json', () => {
+  const sample = JSON.stringify({ projectId: 'klar-dating-staging', apiKey: fixtures[0][1] });
+  assert.equal(scanContent(sample, 'firebase-applet-config.json').length, 1);
+  assert.equal(scanContent(sample, 'other/firebase-applet-config.json').length, 1);
 });
 
 test('CLI scans hidden files and fails without exposing credential content', () => {

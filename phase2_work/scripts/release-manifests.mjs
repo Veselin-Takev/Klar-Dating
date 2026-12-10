@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const names = ['cloud-run', 'service'];
-const owner = process.env.GITHUB_REPOSITORY_OWNER ?? 'veselin8606-source';
+const owner = process.env.GITHUB_REPOSITORY_OWNER ?? 'Veselin-Takev';
 if (!/^[a-z0-9][a-z0-9._-]*$/i.test(owner)) throw new Error('Invalid GITHUB_REPOSITORY_OWNER.');
 const imagePrefix = `ghcr.io/${owner}/klar-app@sha256:`;
 const imageDigestPattern = /^[0-9a-f]{64}$/;

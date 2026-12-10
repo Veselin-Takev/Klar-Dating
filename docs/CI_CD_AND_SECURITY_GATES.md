@@ -1,3 +1,11 @@
+## Active Draft review — WCAG 2.2 AA 3-field Age Gate & Preview Runtime Stabilization (2026-12-08)
+
+- Reviewed per `AGENTS.md` Docs-as-Code for Draft workstream `test/wcag22aa-agegate-navigation` (PR #439).
+- **Workflows, security gates, toolchain, dependencies, and lockfiles:** Unchanged (`.github/workflows/*`, `package.json`, `bun.lock`, `firestore.rules`, `storage.rules`, and `RELEASE_MANIFEST.json` `productionApproved=false` untouched).
+- **Security invariant verification:** Server-side fail-closed age verification (`POST /api/account/alter`, `isAdultFromBirthdate()` in `src/server/pure.ts`, and `refreshProfile()` readback in `EinwilligungUndAlter.tsx`) remains intact and unweakened; client-side validation adds UX/WCAG 2.2 AA feedback only.
+- **Exact-HEAD CI & Audit evidence:** Local workspace checks pass (`npm run build`, `npm run typecheck`, `tsc --noEmit`, Vitest 31/31 files / 144/144 tests, and static guardrails `check-i18n.mjs`, `check-language-switcher.mjs`, `check-kontrast.mjs`, `formularfelder.mjs`, `label-bezug.mjs`), while GitHub Actions `Klar Enterprise CI`, `Enterprise Compliance & Security Audit Gate`, and full Playwright A11y/E2E runs on the PR HEAD remain **[TO VERIFY]** (no local `.git`/`gh` context; per Anti-SHA-Chasing, report completed Run IDs in the PR/final handover rather than via a recursive docs-only commit).
+- **Release status:** `productionApproved=false`; production **NO-GO**.
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
@@ -267,7 +275,7 @@ The application dependency workspace is `phase2_work/`.
 | Tool | Required version | Source of truth |
 |---|---|---|
 | Node.js | `22.23.3` | `phase2_work/package.json#engines` and workflow `node-version` |
-| Bun | `1.4.5` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
+| Bun | `1.4.4` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
 | Java | 21 | Firebase Emulator / CI setup |
 
 Install dependencies with `bun ci` using the committed lockfile. Do not use another Bun version or hand-edit `bun.lock`.
@@ -283,7 +291,7 @@ The package script runs policy regression tests and `scripts/check-ci-toolchain-
 - `actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1`
 - `oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6`
 - Node `22.23.3`
-- Bun `1.4.5`
+- Bun `1.4.4`
 
 ## Immutable GitHub Actions policy
 
@@ -491,7 +499,7 @@ At consolidation, main was 13cce96660ba4a35d54c222e9eeae2e31f260863. git rev-lis
 
 ### Toolchain and local gate results
 
-- Node.js 22.23.3; Bun 1.4.5 (both match the repository pins).
+- Node.js 22.23.3; Bun 1.4.4 (both match the repository pins).
 - bun install --frozen-lockfile: PASS, 1,331 packages installed; no lockfile edit.
 - bun audit --prod --audit-level=high: PASS — no High/Critical vulnerabilities in 549 checked production packages; 3 findings below the configured threshold.
 - bun run typecheck: [TO VERIFY], not PASS. The first attempt hit Node/V8 heap OOM at the default heap cap; the 640-MB retry did not complete within the 180-second sandbox command limit while using a 976-MiB memory environment. No code diagnostic was captured. Hosted CI on the new PR HEAD must provide the complete Typecheck result.

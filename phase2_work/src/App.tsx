@@ -41,7 +41,6 @@ const SafetyCenter = lazy(() => import("./screens/SafetyCenter"));
 const AICoach = lazy(() => import("./screens/AICoach"));
 const Tips = lazy(() => import("./screens/Tips"));
 const Rechtstexte = lazy(() => import("./screens/Rechtstexte"));
-const Vertraege = lazy(() => import("./screens/Vertraege"));
 const AdminDashboard = lazy(() => import("./screens/AdminDashboard"));
 const Verifizierung = lazy(() => import("./screens/Verifizierung"));
 
@@ -120,33 +119,34 @@ export const LazyRoute = ({ component: Component, fallback }: { component: React
 export function AnimatedRoutes() {
   const location = useLocation();
   return (
-    <Routes location={location} key={location.pathname}>
-      <Route path="/" element={<LazyRoute component={Dashboard} />} />
-      <Route path="/chats" element={<LazyRoute component={Chats} />} />
-      <Route path="/chat/:id" element={<LazyRoute component={ChatView} />} />
-      <Route path="/ai-coach" element={<LazyRoute component={AICoach} />} />
-      <Route path="/tips" element={<LazyRoute component={Tips} />} />
-      <Route path="/profile" element={<LazyRoute component={Profile} fallback={<ProfileSkeleton />} />} />
-      <Route path="/klar-plus" element={<LazyRoute component={KlarPlus} />} />
-      <Route path="/meilensteine" element={<LazyRoute component={MeilensteineAlle} />} />
-      <Route path="/rituals" element={<LazyRoute component={DatingRituals} />} />
-      <Route path="/safety" element={<LazyRoute component={SafetyCenter} fallback={<SafetySkeleton />} />} />
-      <Route path="/verifizierung" element={<LazyRoute component={Verifizierung} />} />
-      <Route path="/admin" element={<LazyRoute component={AdminDashboard} />} />
-      <Route path="/rechtstexte/:art" element={<LazyRoute component={Rechtstexte} />} />
-      <Route path="/vertraege/:action" element={<LazyRoute component={Vertraege} />} />
-      <Route path="/vertraege" element={<LazyRoute component={Vertraege} />} />
-      <Route path="*" element={<LazyRoute component={NotFoundHandler} />} />
-    </Routes>
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/" element={<LazyRoute component={Dashboard} />} />
+        <Route path="/chats" element={<LazyRoute component={Chats} />} />
+        <Route path="/chat/:id" element={<LazyRoute component={ChatView} />} />
+        <Route path="/ai-coach" element={<LazyRoute component={AICoach} />} />
+        <Route path="/tips" element={<LazyRoute component={Tips} />} />
+        <Route path="/profile" element={<LazyRoute component={Profile} fallback={<ProfileSkeleton />} />} />
+        <Route path="/klar-plus" element={<LazyRoute component={KlarPlus} />} />
+        <Route path="/meilensteine" element={<LazyRoute component={MeilensteineAlle} />} />
+        <Route path="/rituals" element={<LazyRoute component={DatingRituals} />} />
+        <Route path="/safety" element={<LazyRoute component={SafetyCenter} fallback={<SafetySkeleton />} />} />
+        <Route path="/verifizierung" element={<LazyRoute component={Verifizierung} />} />
+        <Route path="/admin" element={<LazyRoute component={AdminDashboard} />} />
+        <Route path="/rechtstexte/:art" element={<LazyRoute component={Rechtstexte} />} />
+        <Route path="*" element={<LazyRoute component={NotFoundHandler} />} />
+      </Routes>
+    </AnimatePresence>
   );
 }
 
 export const PageWrapper = ({ children }: { children: React.ReactNode }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, scale: 0.98, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98, y: -10 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="h-full w-full"
     >
       {children}
@@ -162,20 +162,10 @@ function AppContent() {
 
   useEffect(() => {
     const handleMaintenanceEvent = (e: Event) => {
-      const detail = (
-        e as CustomEvent<string | { active?: boolean; message?: string; estimatedEndTime?: string } | undefined>
-      ).detail;
-      if (detail === 'off' || (typeof detail === 'object' && detail !== null && detail.active === false)) {
-        setIsMaintenance(false);
-        setMaintenanceMessage(undefined);
-        setMaintenanceEstimatedEndTime(undefined);
-        return;
-      }
+      const detail = (e as CustomEvent<{ message?: string; estimatedEndTime?: string }>).detail;
       setIsMaintenance(true);
-      if (typeof detail === 'object' && detail !== null) {
-        if (detail.message) setMaintenanceMessage(detail.message);
-        if (detail.estimatedEndTime) setMaintenanceEstimatedEndTime(detail.estimatedEndTime);
-      }
+      if (detail?.message) setMaintenanceMessage(detail.message);
+      if (detail?.estimatedEndTime) setMaintenanceEstimatedEndTime(detail.estimatedEndTime);
     };
     window.addEventListener("klar-maintenance-mode", handleMaintenanceEvent);
 
@@ -207,6 +197,29 @@ function AppContent() {
   const { user } = useAuth();
   const online = useOnline();
   const isOffline = !online;
+
+  useEffect(() => {
+    // Initialize theme from klarStorage or system preference
+    const applyTheme = () => {
+      const savedTheme = klarStorage.getItem("klar_theme");
+      const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (savedTheme === "dark" || (!savedTheme && systemDark)) {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    };
+    applyTheme();
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = () => {
+      if (!klarStorage.getItem("klar_theme")) {
+        applyTheme();
+      }
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
     const handleGlobalClick = (e: MouseEvent) => {
@@ -285,13 +298,32 @@ function AppContent() {
 
   if (isOffline) {
     return (
-      <div role="status" aria-live="polite" aria-atomic="true" className="h-[calc(100dvh-var(--contract-links-height,0px))] flex items-center justify-center bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 p-6 text-center">
+      <div role="status" aria-live="polite" aria-atomic="true" className="h-[calc(100dvh-var(--contract-links-height,0px))] flex items-center justify-center bg-stone-50 text-stone-900 p-6 text-center">
         <div>
           <h2 id="offline-title" className="text-xl font-bold mb-2">{t('app.offline.title')}</h2>
-          <p className="text-stone-600 dark:text-stone-400 mb-4">{t('app.offline.description')}</p>
-          <button type="button" onClick={() => window.location.reload()} className="px-6 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-full font-medium">{t('app.offline.reload')}</button>
+          <p className="text-stone-600 mb-4">{t('app.offline.description')}</p>
+          <button type="button" onClick={() => window.location.reload()} className="px-6 py-2 bg-stone-900 text-white rounded-full font-medium">{t('app.offline.reload')}</button>
         </div>
       </div>
+    );
+  }
+
+  // Gesetzliche Pflicht (DSGVO Art. 13/14, DSA Art. 11/12, § 5 DDG, § 312k BGB):
+  // Rechtstexte (Datenschutz, AGB, Impressum) sind ohne Anmeldung öffentlich zugänglich
+  // und müssen sofort ohne Abhängigkeit von Auth-Ladestatus gerendert werden.
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/rechtstexte')) {
+    return (
+      <ErrorBoundary>
+        <BrowserRouter>
+          <Suspense fallback={<Ladepunkt />}>
+            <Routes>
+              <Route path="/rechtstexte/:art" element={<Rechtstexte />} />
+              <Route path="/rechtstexte" element={<Rechtstexte />} />
+              <Route path="*" element={<Rechtstexte />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ErrorBoundary>
     );
   }
 
@@ -303,30 +335,16 @@ function AppContent() {
       </Suspense>
       <BrowserRouter>
         <Suspense fallback={<Ladepunkt />}>
-          <Routes>
-            {/* Gesetzliche Pflicht (DSGVO Art. 13/14, DSA Art. 11/12, § 5 DDG, § 312k BGB):
-                Rechtstexte (Datenschutz, AGB, Impressum) und Vertragsformulare sind ohne Anmeldung
-                öffentlich zugänglich und werden sofort ohne Abhängigkeit vom Auth-Ladestatus gerendert. */}
-            <Route path="/rechtstexte/:art" element={<Rechtstexte />} />
-            <Route path="/rechtstexte" element={<Rechtstexte />} />
-            <Route path="/vertraege/:action" element={<Vertraege />} />
-            <Route path="/vertraege" element={<Vertraege />} />
-            <Route
-              path="*"
-              element={
-                <AuthGate>
-                  <Layout>
-                    <Sichtschutz />
-                    <Suspense fallback={null}>
-                      <DashboardOnboarding />
-                    </Suspense>
-                    <RegistrierungsGate />
-                    <AnimatedRoutes />
-                  </Layout>
-                </AuthGate>
-              }
-            />
-          </Routes>
+          <AuthGate>
+            <Layout>
+              <Sichtschutz />
+              <Suspense fallback={null}>
+                <DashboardOnboarding />
+              </Suspense>
+              <RegistrierungsGate />
+              <AnimatedRoutes />
+            </Layout>
+          </AuthGate>
         </Suspense>
       </BrowserRouter>
     </ErrorBoundary>

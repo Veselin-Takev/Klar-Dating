@@ -11,6 +11,7 @@
   "settings": {
     "title": "Ajustes",
     "language": "Idioma",
+    "languageSelectLabel": "Elegir idioma",
     "language_saving": "Guardando idioma.",
     "language_saved": "Idioma guardado en tu perfil.",
     "language_error": "Idioma cambiado localmente. No se pudo guardar; vuelve a seleccionarlo."
@@ -21,11 +22,7 @@
     "delete": "Eliminar",
     "edit": "Editar",
     "confirm": "Confirmar",
-    "close": "Cerrar",
-    "back": "Volver",
-    "discard": "Descartar",
-    "stay": "Quedarse",
-    "unsavedChanges": "¿Descartar los cambios no guardados?"
+    "close": "Cerrar"
   },
   "status": {
     "loading": "Cargando...",
@@ -39,11 +36,7 @@
   },
   "header": {
     "klarPlus": "Klar Plus — contactos ilimitados",
-    "klarFree": "Klar (gratis)",
-    "quotaUnavailable": "Cuota no disponible por ahora",
-    "quotaExhausted": "Sin contactos disponibles hoy",
-    "quotaResetHint": "nuevos a las 4:00",
-    "quotaRemaining": "Quedan {{remaining}} de {{total}} contactos"
+    "klarFree": "Klar (gratis)"
   },
   "dashboard": {
     "coachImpulseTitle": "IMPULSO DIARIO DEL COACH",
@@ -95,8 +88,11 @@
     "googleUnavailable": "El acceso con Google no está disponible. Usa tu correo y contraseña.",
     "failed": "No se pudo iniciar sesión. Inténtalo de nuevo.",
     "guestUnavailable": "El acceso de invitados no está disponible. Inicia sesión o inténtalo más tarde.",
+    "popupBlocked": "La ventana de inicio de sesión fue bloqueada. Permite las ventanas emergentes o usa correo y contraseña.",
     "guestFailed": "No se pudo acceder como invitado. Inténtalo de nuevo.",
     "required": "Completa todos los campos.",
+    "invalidEmail": "Introduce una dirección de correo electrónico válida.",
+    "networkError": "Error de red al iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.",
     "verifyEmail": "Primero verifica tu correo. Te hemos enviado un enlace.",
     "registered": "Registro completado. Revisa tu correo para confirmar tu cuenta.",
     "emailUsed": "Este correo ya está en uso.",
@@ -295,22 +291,25 @@
     "serverResponse": "Respuesta del servidor {{status}}",
     "exportFailed": "Error al exportar: {{error}}",
     "signOutConfirmTitle": "¿Cerrar sesión?",
-    "signOutConfirmDescription": "Se borrarán la sesión local y los datos de la aplicación asociados a tu usuario. También se invalidarán los tokens de renovación de sesión existentes en el servidor.",
-    "guestMode": "Modo invitado",
-    "profileDetails": "Datos del perfil",
-    "nameLabel": "Nombre",
-    "cityLabel": "Ciudad",
-    "cityPlaceholder": "p. ej., Múnich",
-    "safetyCenter": "Centro de seguridad"
+    "signOutConfirmDescription": "Se borrarán la sesión local y los datos de la aplicación asociados a tu usuario. También se invalidarán los tokens de renovación de sesión existentes en el servidor."
   },
   "ageGate": {
     "title": "¿Cuántos años tienes?",
     "intro": "Klar es para mayores de 18 años. Lo preguntamos una vez y guardamos el dato.",
     "birthdateLabel": "Fecha de nacimiento",
+    "birthdateHint": "Edad mínima: 18 años. Ejemplo: 15.04.1992",
+    "dayLabel": "Día",
+    "monthLabel": "Mes",
+    "yearLabel": "Año",
     "next": "Continuar",
     "checking": "Verificando…",
     "errorMissing": "Por favor, introduce tu fecha de nacimiento.",
-    "errorInvalid": "Introduce una fecha de nacimiento válida en formato ISO (AAAA-MM-DD).",
+    "errorDayInvalid": "Introduce un día válido entre 1 y 31.",
+    "errorMonthInvalid": "Introduce un mes válido entre 1 y 12.",
+    "errorYearInvalid": "Introduce un año de nacimiento de cuatro dígitos a partir de 1900.",
+    "errorAgeImplausible": "Comprueba el año de nacimiento: la edad indicada supera los 120 años.",
+    "errorCalendarDate": "Esta fecha de calendario no existe. Revisa el día, el mes y el año.",
+    "errorInvalid": "Introduce una fecha de nacimiento válida.",
     "errorFutureOrInvalid": "La fecha está en el futuro o no es válida.",
     "errorUnderage": "Klar es a partir de 18 años. Debes tener al menos 18 años.",
     "errorAccountLocked": "Esta cuenta está bloqueada porque se indicó una edad inferior a 18 años.",
@@ -901,37 +900,5 @@
         "isRedFlag": "false"
       }
     }
-  },
-  "tipsScreen": {
-    "subtitle": "Ideas prácticas para conversaciones auténticas y primeras citas tranquilas.",
-    "coachPrompt": "¿Quieres redactar tu próximo inicio de conversación junto con el Coach?",
-    "toCoach": "Ir al Coach",
-    "guides": {
-      "honestProfilesTitle": "Perfiles honestos en lugar de clichés",
-      "honestProfilesBody": "Menciona dos momentos concretos de tu día a día que faciliten iniciar una conversación real.",
-      "firstMessageTitle": "La primera frase",
-      "firstMessageBody": "Enlaza directamente con un interés compartido o una pregunta del perfil: breve, cercano y sin presión.",
-      "mindfulPaceTitle": "Ritmo consciente",
-      "mindfulPaceBody": "Tras una buena conversación, tómate una pausa breve y consciente antes de planificar el próximo encuentro."
-    }
-  },
-  "safetyCenter": {
-    "identityCta": "Verifica tu identidad para generar confianza en tus conversaciones.",
-    "verificationLink": "Verificación",
-    "tips": {
-      "publicPlacesTitle": "Encuentros en lugares públicos",
-      "publicPlacesBody": "Elige un lugar público concurrido para las primeras citas e informa a una persona de confianza sobre la hora y el sitio.",
-      "protectDataTitle": "Protege tus datos personales",
-      "protectDataBody": "Comparte datos privados de contacto, dirección o información financiera solo cuando exista confianza sólida.",
-      "respectBoundariesTitle": "Respeta límites y reporta",
-      "respectBoundariesBody": "Puedes reportar comportamientos inadecuados directamente en el chat o perfil. Los reportes se revisan con confidencialidad."
-    }
-  },
-  "milestonesScreen": {
-    "allTitle": "Todos los hitos"
-  },
-  "legalFooter": {
-    "imprint": "Aviso legal",
-    "emailPlaceholder": "nombre@ejemplo.com"
   }
 }

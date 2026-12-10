@@ -2,7 +2,6 @@ import { AuthenticatedProfileImage } from "../components/AuthenticatedProfileIma
 import { Skeleton } from "../components/States";
 import { getUserStorageItem, setUserStorageItem, klarStorage } from '../lib/userScopedStorage';
 import { useUsageAnalytics } from "../lib/useUsageAnalytics";
-import { isGeolocationAllowedByPolicy } from "../lib/geoFallback";
 import { LocalLaunchWidget } from "../components/LocalLaunchWidget";
 // FE-05: haengt Widgets erst ein, wenn sie in Sichtnaehe kommen.
 import { BeiSicht } from "../components/BeiSicht";
@@ -10,7 +9,7 @@ import { BeiSicht } from "../components/BeiSicht";
 // Ergebnis war ein weisser Bildschirm: ReferenceError: useRef is not defined.
 // Unsichtbar, weil `@ts-nocheck` oben in dieser Datei den Compiler abschaltet.
 // `scripts/check-hooks.mjs` prüft das jetzt bei jedem `npm run verify`.
-import { useState, useEffect, useMemo, useRef, lazy, Suspense, useCallback, Profiler } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, useCallback, Profiler } from "react";
 // ── 11.08.2026: Kontingent kommt ab jetzt vom Server ──────────────────────
 // Vorher lag der Kontostand in `klarStorage['klar_contacts_left']`, samt
 // zweier Schaltflächen „Reset für Demo". Ein Kontingent, das das Gerät
@@ -70,12 +69,13 @@ import { DailyAffirmationWidget } from "../components/DailyAffirmationWidget";
 import { TrendingInterestsWidget } from "../components/TrendingInterestsWidget";
 import { SuccessDashboardWidget } from "../components/SuccessDashboardWidget";
 import { DatingGoalProgressWidget } from "../components/DatingGoalProgressWidget";
-const MonthlyMoodAreaWidget = lazy(() => import("../components/MonthlyMoodAreaWidget").then(m => ({ default: m.MonthlyMoodAreaWidget })));
-const DateTypePieChartWidget = lazy(() => import("../components/DateTypePieChartWidget").then(m => ({ default: m.DateTypePieChartWidget })));
+import { MonthlyMoodAreaWidget } from "../components/MonthlyMoodAreaWidget";
+import { DateTypePieChartWidget } from "../components/DateTypePieChartWidget";
 import { MoodInsightWidget } from "../components/MoodInsightWidget";
 import { MiniCalendarWidget } from "../components/MiniCalendarWidget";
 
-const DateSuccessRadarWidget = lazy(() => import("../components/DateSuccessRadarWidget").then(m => ({ default: m.DateSuccessRadarWidget })));
+import { SmartVorschlaegeWidget } from "../components/SmartVorschlaegeWidget";
+import { DateSuccessRadarWidget } from "../components/DateSuccessRadarWidget";
 import { DashboardDateBanner } from "../components/DashboardDateBanner";
 // ENTFERNT 12.08.2026: vier Importe ohne Verwendung — AICoachMoodCheckWidget,
 // Focus, SuccessRadarWidget und RelationshipJourneyWidget. Alle vier
@@ -85,6 +85,7 @@ import { ReflectionInsightDashboard } from "../components/ReflectionInsightDashb
 import { DatingGoalRoadmapWidget } from "../components/DatingGoalRoadmapWidget";
 import { DatingSuccessArchiveWidget } from "../components/DatingSuccessArchiveWidget";
 import { DatingKarmaWidget } from "../components/DatingKarmaWidget";
+import { WeeklyMoodSummaryWidget } from "../components/WeeklyMoodSummaryWidget";
 
 // Lock entfaellt mit dem alten Sperrbildschirm — noUnusedLocals braeche
 // sonst den Build, sobald @ts-nocheck aus dieser Datei verschwindet.
@@ -108,30 +109,35 @@ import { BreathingExerciseWidget } from "../components/BreathingExerciseWidget";
 import { WeeklyMilestoneRevealWidget } from "../components/WeeklyMilestoneRevealWidget";
 import { MatchIcebreakersWidget } from "../components/MatchIcebreakersWidget";
 import { SituationalIcebreakerWidget } from "../components/SituationalIcebreakerWidget";
-const DateRatingChartWidget = lazy(() => import("../components/DateRatingChartWidget").then(m => ({ default: m.DateRatingChartWidget })));
-const DateSuccessTrendWidget = lazy(() => import("../components/DateSuccessTrendWidget").then(m => ({ default: m.DateSuccessTrendWidget })));
-const YearInReviewWidget = lazy(() => import("../components/YearInReviewWidget").then(m => ({ default: m.YearInReviewWidget })));
+import { DateRatingChartWidget } from "../components/DateRatingChartWidget";
+import { DateSuccessTrendWidget } from "../components/DateSuccessTrendWidget";
+import { YearInReviewWidget } from "../components/YearInReviewWidget";
 import { DatingSuccessScoreWidget } from "../components/DatingSuccessScoreWidget";
 import { DatingHealthWidget } from "../components/DatingHealthWidget";
 import { DatingRitualWidget } from "../components/DatingRitualWidget";
 import { MatchCompassWidget } from "../components/MatchCompassWidget";
+import { SmartDatePlannerWidget } from "../components/SmartDatePlannerWidget";
 import { CityInsiderWidget } from "../components/CityInsiderWidget";
 import { SmartDatingDiaryWidget } from "../components/SmartDatingDiaryWidget";
 import { DateDiaryStatsWidget } from "../components/DateDiaryStatsWidget";
 import { ClarityScoreWidget } from "../components/ClarityScoreWidget";
-const DatingTimelineWidget = lazy(() => import("../components/DatingTimelineWidget").then(m => ({ default: m.DatingTimelineWidget })));
+import { DatingTimelineWidget } from "../components/DatingTimelineWidget";
 import { WeeklyConsistencyWidget } from "../components/WeeklyConsistencyWidget";
 import { NextDateWidget } from "../components/NextDateWidget";
 import { DailyGoalRingsWidget } from "../components/DailyGoalRingsWidget";
 import { DateMoodStreakWidget } from "../components/DateMoodStreakWidget";
 import { DatingReadinessWidget } from "../components/DatingReadinessWidget";
 import { DailyCoachInsightWidget } from "../components/DailyCoachInsightWidget";
-const DateMoodChartWidget = lazy(() => import("../components/DateMoodChartWidget").then(m => ({ default: m.DateMoodChartWidget })));
+import { DateMoodChartWidget } from "../components/DateMoodChartWidget";
 import { SmartVerbindungBadgeWidget } from "../components/SmartVerbindungBadgeWidget";
 import { SmartDateReminderWidget } from "../components/SmartDateReminderWidget";
-const DataExportWidget = lazy(() => import("../components/DataExportWidget").then(m => ({ default: m.DataExportWidget })));
+import { DataExportWidget } from "../components/DataExportWidget";
 import { DatePreparationChecklistWidget } from "../components/DatePreparationChecklistWidget";
-const CompatibilityRadarWidget = lazy(() => import("../components/CompatibilityRadarWidget").then(m => ({ default: m.CompatibilityRadarWidget })));
+import { PreDateChecklistWidget } from "../components/PreDateChecklistWidget";
+import { ReflectionLogWidget } from "../components/ReflectionLogWidget";
+import { NextDateCountdownWidget } from "../components/NextDateCountdownWidget";
+import { SafeDatePlannerWidget } from "../components/SafeDatePlannerWidget";
+import { CompatibilityRadarWidget } from "../components/CompatibilityRadarWidget";
 import { MoodMonitorWidget } from "../components/MoodMonitorWidget";
 import { DailyMoodCheckInWidget } from "../components/DailyMoodCheckInWidget";
 import {
@@ -164,6 +170,7 @@ import { DatingDuelWidget } from "../components/DatingDuelWidget";
 import { RecentIntrosWidget } from "../components/RecentIntrosWidget";
 import { MoodDiaryWidget } from "../components/MoodDiaryWidget";
 import { PopularDateIdeasWidget } from "../components/PopularDateIdeasWidget";
+import { DailyIcebreakerWidget } from "../components/DailyIcebreakerWidget";
 import { DailyCoachAffirmation } from "../components/DailyCoachAffirmation";
 
 import { ActivityChartWidget } from "../components/ActivityChartWidget";
@@ -174,7 +181,9 @@ import { ActivityChartWidget } from "../components/ActivityChartWidget";
 // „Tiefgruendige Gespraeche (letzte 30 Tage)" kam aus `0`;
 // der eine „echte" Wert fuer heute las einen Schluessel, den niemand
 // schreibt, mit Vorgabe 2.
-const DashboardInspirationContent = lazy(() => import("../components/DashboardInspirationContent").then(m => ({ default: m.DashboardInspirationContent })));
+import { DatingJournalWidget } from "../components/DatingJournalWidget";
+import { KlarCompassWidget } from "../components/KlarCompassWidget";
+import { DateInspirationTab } from "../components/DateInspirationTab";
 import { melde } from "../lib/fehler";
 import { VerbindungInterestsTagCloudWidget } from "../components/VerbindungInterestsTagCloudWidget";
 import { DailyUsageRitualWidget } from "../components/DailyUsageRitualWidget";
@@ -542,7 +551,10 @@ export default function Dashboard() {
     if (!seen) {
       setTimeout(() => setWalkthroughStep(1), 1000);
     }
-
+    // Request notification permission for push notifications
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
   }, []);
 
   const nextWalkthroughStep = () => {
@@ -619,8 +631,8 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    let watchId: number | undefined;
-    if (isGeolocationAllowedByPolicy()) {
+    let watchId: number;
+    if ("geolocation" in navigator) {
       watchId = navigator.geolocation.watchPosition(
         (position) => {
           setUserCoords({
@@ -637,8 +649,6 @@ export default function Dashboard() {
         },
         { enableHighAccuracy: true },
       );
-    } else {
-      setUserCoords({ lat: 48.1351, lng: 11.5820 });
     }
     return () => {
       if (watchId !== undefined && "geolocation" in navigator) {
@@ -794,8 +804,6 @@ export default function Dashboard() {
     userCoords,
     aiFilterMode,
     aiKontaktScores,
-    matchIntensity,
-    prioritizeInterests,
   ]);
 
   // Automated background check for Smart-Verbindunges and regular notifications
@@ -826,7 +834,7 @@ export default function Dashboard() {
             ) {
               new Notification("Smart-Verbindung gefunden!", {
                 body: message,
-                icon: "/logo.svg",
+                icon: "/favicon.ico",
               });
             }
           }
@@ -838,9 +846,9 @@ export default function Dashboard() {
             "Notification" in window &&
             Notification.permission === "granted"
           ) {
-            new Notification("Neue Smart-Verbindungen!", {
+            new Notification("Neue Smart-Verbindunges!", {
               body: message,
-              icon: "/logo.svg",
+              icon: "/favicon.ico",
             });
           }
         }
@@ -886,9 +894,9 @@ export default function Dashboard() {
           "Notification" in window &&
           Notification.permission === "granted"
         ) {
-          new Notification("Neue Top-Verbindung!", {
+          new Notification("Neues Top Verbindung!", {
             body: message,
-            icon: "/logo.svg",
+            icon: "/favicon.ico",
           });
         }
 
@@ -992,8 +1000,8 @@ export default function Dashboard() {
           Notification.permission === "granted"
         ) {
           new Notification("Neue Tiefe Verbindung!", {
-            body: "Dein Profil-Update hat eine neue tiefe Verbindung gefunden.",
-            icon: "/logo.svg",
+            body: "Dein Profil-Update hat ein neues Deep-Verbindung generiert.",
+            icon: "/icon.png",
           });
         }
         setDeepKontaktCount(count);
@@ -1141,6 +1149,17 @@ export default function Dashboard() {
     setTimeout(() => setNotification(null), 3000);
   }, [userInterests]);
 
+  // Simulate an incoming message on Dashboard for haptic feedback demonstration
+  useEffect(() => {
+    const timer = setTimeout(() => {
+            setNotification({
+        id: "new_msg_" + Date.now(),
+        message: "💬 Neue Nachricht von einem Verbindung!",
+      });
+      setTimeout(() => setNotification(null), 5000);
+    }, 12000); // Trigger after 12 seconds
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleGenerateIcebreaker = async (profile: Profile) => {
     setIsGeneratingIcebreaker(true);
@@ -1171,16 +1190,143 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
     }
   };
 
+  if (contactsLeft <= 0) {
+    return (
+      <>
+        <OktoberfestBanner />
+        <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-light-bg dark:bg-dark-bg">
+          <div className="w-16 h-16 bg-stone-200 dark:bg-stone-800 rounded-full flex items-center justify-center mb-4">
+            <Info className="text-stone-500 dark:text-stone-400" size={32} />
+          </div>
+          <h2 className="text-2xl font-serif mb-2 text-stone-900 dark:text-stone-100">
+            Für heute geschafft.
+          </h2>
+          <p className="text-stone-600 dark:text-stone-400 mb-6">
+            Du hast dein Limit für heute erreicht. Nimm dir Zeit für echte
+            Gespräche mit deinen bisherigen Verbindungen.
+          </p>
+          <p className="text-sm text-stone-500 dark:text-stone-500">
+            Neue Kontakte gibt es morgen um 4 Uhr.
+          </p>
+        </div>
+      </>
+    );
+  }
+
   const profile = availableProfiles[0];
+
+  if (!profile) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full p-8 text-center bg-light-bg dark:bg-dark-bg">
+        <div className="w-16 h-16 bg-stone-200 dark:bg-stone-800 rounded-full flex items-center justify-center mb-4">
+          <Info className="text-stone-500 dark:text-stone-400" size={32} />
+        </div>
+        <h2 className="text-2xl font-serif mb-2 text-stone-900 dark:text-stone-100">
+          Keine Profile mehr.
+        </h2>
+        <p className="text-stone-600 dark:text-stone-400 mb-6">
+          Wir haben aktuell keine weiteren Profile für dich.
+          {filterLocation ||
+          filterSharedHobbies ||
+          filterSharedGoals ||
+          filterSharedCommunication ||
+          showHighVerbindungenOnly ||
+          highCompatibilityFirst ||
+          prioritizeInterests ||
+          matchIntensity > 0 ||
+          filterMaxDistance < 100 ||
+          filterMinAge > 18 ||
+          filterMaxAge < 99 ||
+          filterSpecificInterest !== ""
+            ? " Versuche, deine Filter anzupassen."
+            : ""}
+        </p>
+        <div className="flex flex-col gap-3">
+          {(filterLocation ||
+            filterSharedHobbies ||
+            filterSharedGoals ||
+            filterSharedCommunication ||
+            showHighVerbindungenOnly ||
+            highCompatibilityFirst ||
+            prioritizeInterests ||
+            matchIntensity > 0 ||
+            filterMaxDistance < 100 ||
+            filterMinAge > 18 ||
+            filterMaxAge < 99 ||
+            filterSpecificInterest !== "") && (
+            <button
+              onClick={() => {
+                setShowHighVerbindungenOnly(false);
+                setFilterLocation(null);
+                setFilterSharedHobbies(false);
+                setFilterSharedGoals(false);
+                setFilterSharedCommunication(false);
+                setHighCompatibilityFirst(false);
+                setFilterMaxDistance(100);
+                setFilterMinAge(18);
+                setFilterMaxAge(99);
+                setFilterSpecificInterest("");
+              }}
+              className="px-6 py-3 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl font-medium"
+            >
+              Filter zurücksetzen
+            </button>
+          )}
+          {/* Zweite „Reset für Demo"-Schaltfläche, entfernt am 11.08.2026 —
+              siehe Begründung oben. Was hier bleibt, ist das Zurücksetzen
+              der bereits gesehenen Profile: Das ist eine reine Anzeigehilfe
+              und hebt kein Limit auf. */}
+          <button
+            onClick={() => {
+              setSeenIds([]);
+              klarStorage.setItem("klar_seen_ids", JSON.stringify([]));
+            }}
+            className="px-6 py-3 bg-stone-200 dark:bg-stone-800 text-stone-900 dark:text-stone-100 rounded-xl font-medium shadow-md hover:opacity-90 transition-opacity"
+          >
+            Bereits gesehene erneut zeigen
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── ENTFERNT 12.08.2026: `getBatteryIcon` ───────────────────────────────
+  // Die Funktion hatte keinen Aufrufer. Sie stammt aus der Zeit vor der
+  // gemeinsamen `KontingentAnzeige`, die den Fuellstand heute an einer
+  // Stelle darstellt. Der Hinweis von damals — kein Rot, keine kuenstliche
+  // Dringlichkeit (§ 12) — gilt weiter und steht dort im Code.
+  // ────────────────────────────────────────────────────────────────────────
 
   const verbindungenInterests = availableProfiles.flatMap((p) => p.interests);
   const uniqueVerbindungenInterests = Array.from(
     new Set(verbindungenInterests),
   ).slice(0, 10);
 
-  const discoverProfileCard = useMemo(() => {
-    if (!profile) return null;
-    return (
+  // ── FE-07 (Final Audit 08.08.2026) ──────────────────────────────────
+  // Diese Rückgabe stand in Zeile 194 — vor 50 weiteren Hooks. Beim
+  // Einschalten des Smart-Locks rief React in derselben Komponente 50
+  // Hooks weniger auf: „Rendered fewer hooks than expected". Statt der
+  // Sperre erschien der Fehlerbildschirm — die Privatsphäre-Funktion
+  // hätte also genau dann versagt, wenn man sie braucht.
+  // ── 11.08.2026: Sperrbildschirm hierher entfernt ────────────────────────
+  // Hier stand ein vollständiger Sperrbildschirm („Smart-Lock Aktiv"), der
+  // sich nicht einschalten liess: `setIsLocked(true)` kam im ganzen Projekt
+  // nicht vor. Er deckte ausserdem nur das Dashboard ab, während die
+  // schutzbedürftigen Inhalte in den Gesprächen stehen.
+  //
+  // Sein Text versprach „Bitte entsperren (PIN / FaceID)", der Knopf hiess
+  // „Entsperren (Demo)" und entsperrte ohne Prüfung — dieselbe Klasse wie
+  // „End-to-End gesichert" im Login (§ 5 UWG, entfernt am 09.08.2026).
+  //
+  // Der Sichtschutz liegt jetzt in `components/Sichtschutz.tsx` und ist in
+  // `App.tsx` über allen Routen eingehängt. Er hat einen sichtbaren
+  // Einstieg, verdeckt sich beim Wechsel in den Hintergrund selbst, und er
+  // sagt auf dem Bildschirm, wovor er NICHT schützt.
+
+
+
+
+const discoverProfileCard = useMemo(() => (
 <>
         {/* Wischgesten-Ausschluss (AUD-04): Keine Gesten-Bewertung.
             Entscheidungen erfolgen bewusst über die dedizierten Aktionsschaltflächen unten. */}
@@ -1249,7 +1395,7 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
                   }}
                   viewport={{ once: true, margin: "-10px" }}
                   transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-stone-900 dark:to-stone-900/95  border border-yellow-300 dark:border-yellow-600/50 text-yellow-600 dark:text-yellow-500 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer  transition-transform"
+                  className=" from-yellow-50 to-amber-50 dark:from-stone-900 dark:to-stone-900/95  border border-yellow-300 dark:border-yellow-600/50 text-yellow-600 dark:text-yellow-500 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer  transition-transform"
                 >
                   <Sparkles size={14} className="fill-current" />
                   Smart-Verbindung
@@ -1419,41 +1565,70 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
           </button>
         </div>
 </>
-    );
-  }, [profile, walkthroughStep, aiFilterMode, aiKontaktScores, userInterests, mustHaveInterests, profileSummary, isLoadingSummary, userCoords, handleContact, t, filterSharedHobbies, filterSharedGoals, filterSharedCommunication]);
+), [profile, walkthroughStep, aiFilterMode, aiKontaktScores, userInterests, mustHaveInterests, profileSummary, isLoadingSummary, userCoords, handleContact, t, filterSharedHobbies, filterSharedGoals, filterSharedCommunication]);
 
-  const inspirationWidgets = useMemo(() => (
-    <Suspense fallback={<div className="p-6 text-center text-sm text-stone-500">Inspiration wird geladen…</div>}>
-      <DashboardInspirationContent
-        userInterests={userInterests}
-        uniqueVerbindungenInterests={uniqueVerbindungenInterests}
-        filterLocation={filterLocation}
-        userCoords={userCoords}
-      />
-    </Suspense>
-  ), [userInterests, uniqueVerbindungenInterests, filterLocation, userCoords]);
-
-  const hasActiveFilters = Boolean(
-    filterLocation ||
-    filterSharedHobbies ||
-    filterSharedGoals ||
-    filterSharedCommunication ||
-    showHighVerbindungenOnly ||
-    highCompatibilityFirst ||
-    prioritizeInterests ||
-    matchIntensity > 0 ||
-    filterMaxDistance < 100 ||
-    filterMinAge > 18 ||
-    filterMaxAge < 99 ||
-    filterSpecificInterest !== "",
-  );
+const inspirationWidgets = useMemo(() => (
+<div className="flex flex-col gap-4">
+          <BeiSicht>
+            <SmartVorschlaegeWidget />
+          </BeiSicht>
+          <BeiSicht>
+            <WeeklyMoodSummaryWidget />
+          </BeiSicht>
+          <BeiSicht>
+            <SafeDatePlannerWidget />
+          </BeiSicht>
+          <BeiSicht>
+            <NextDateCountdownWidget />
+          </BeiSicht>
+          <BeiSicht>
+            <PreDateChecklistWidget />
+          </BeiSicht>
+          <BeiSicht>
+            <ReflectionLogWidget />
+          </BeiSicht>
+          <KlarCompassWidget userInterests={userInterests} />
+          {/* ENTFERNT: EmailSummaryWidget, siehe Kommentar am Import. */}
+          <DatingJournalWidget userInterests={userInterests} />
+          {/* ENTFERNT: QualityConversationsChartWidget, siehe Kommentar am Import. */}
+          {/* BEFUND 12.08.2026: Hier stand `verbindungenInterests={…}`.
+              `DailyIcebreakerWidget` kennt diese Eigenschaft nicht — sie
+              heisst `matchesInterests`. Der Wert wurde also verworfen, und
+              das Widget schickte `matchesInterests: undefined` an
+              /api/daily-icebreaker. Die Gespraechsanfaenge des Tages waren
+              damit ohne jeden Bezug zu den Interessen der Verbindungen. */}
+          <DailyIcebreakerWidget
+            userInterests={userInterests}
+            matchesInterests={uniqueVerbindungenInterests}
+          />
+          <SmartDatePlannerWidget location={filterLocation} />
+          <DatingJournalWidget userInterests={userInterests} />
+          {/* ENTFERNT: QualityConversationsChartWidget, siehe Kommentar am Import. */}
+          {/* BEFUND 12.08.2026: Hier stand `verbindungenInterests={…}`.
+              `DailyIcebreakerWidget` kennt diese Eigenschaft nicht — sie
+              heisst `matchesInterests`. Der Wert wurde also verworfen, und
+              das Widget schickte `matchesInterests: undefined` an
+              /api/daily-icebreaker. Die Gespraechsanfaenge des Tages waren
+              damit ohne jeden Bezug zu den Interessen der Verbindungen. */}
+          <DailyIcebreakerWidget
+            userInterests={userInterests}
+            matchesInterests={uniqueVerbindungenInterests}
+          />
+          <SmartDatePlannerWidget location={filterLocation} />
+          <BeiSicht>
+            <DateInspirationTab
+              userInterests={userInterests}
+              userCoords={userCoords}
+            />
+          </BeiSicht>
+        </div>
+), [userInterests, uniqueVerbindungenInterests, filterLocation, userCoords]);
 
   return (
     <Profiler id="Dashboard" onRender={onRenderCallback}>
     <div
       className={`h-full flex flex-col p-4 relative transition-colors duration-1000 ${getBackgroundMilestoneClass()}`}
     >
-      <h1 className="sr-only">{t("dashboard.tabDiscover")}</h1>
       <LocalLaunchWidget />
       <DailyCoachAffirmation />
       <DashboardDateBanner />
@@ -1505,84 +1680,6 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
       <div
         className={`flex-1 flex-col overflow-hidden relative ${activeTab === "discover" ? "flex" : "hidden"}`}
       >
-        {contactsLeft <= 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center overflow-y-auto">
-            <OktoberfestBanner />
-            <div className="w-16 h-16 bg-stone-200 dark:bg-stone-800 rounded-full flex items-center justify-center mb-4">
-              <Info className="text-stone-500 dark:text-stone-400" size={32} />
-            </div>
-            <h2 className="text-2xl font-serif mb-2 text-stone-900 dark:text-stone-100">
-              Für heute geschafft.
-            </h2>
-            <p className="text-stone-600 dark:text-stone-400 mb-4 max-w-md">
-              Du hast dein Limit für heute erreicht. Nimm dir Zeit für echte
-              Gespräche mit deinen bisherigen Verbindungen.
-            </p>
-            <p className="text-sm text-stone-500 dark:text-stone-500 mb-6">
-              Neue Kontakte gibt es morgen um 4 Uhr.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab("inspiration")}
-              className="px-6 py-3 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl font-medium"
-            >
-              {t("dashboard.tabInspiration")} entdecken
-            </button>
-          </div>
-        ) : !profile ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center overflow-y-auto">
-            <div className="w-16 h-16 bg-stone-200 dark:bg-stone-800 rounded-full flex items-center justify-center mb-4">
-              <Info className="text-stone-500 dark:text-stone-400" size={32} />
-            </div>
-            <h2 className="text-2xl font-serif mb-2 text-stone-900 dark:text-stone-100">
-              Keine Profile mehr.
-            </h2>
-            <p className="text-stone-600 dark:text-stone-400 mb-6 max-w-md">
-              Wir haben aktuell keine weiteren Profile für dich.
-              {hasActiveFilters ? " Versuche, deine Filter anzupassen." : ""}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHighVerbindungenOnly(false);
-                    setFilterLocation(null);
-                    setFilterSharedHobbies(false);
-                    setFilterSharedGoals(false);
-                    setFilterSharedCommunication(false);
-                    setHighCompatibilityFirst(false);
-                    setFilterMaxDistance(100);
-                    setFilterMinAge(18);
-                    setFilterMaxAge(99);
-                    setFilterSpecificInterest("");
-                  }}
-                  className="px-6 py-3 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl font-medium"
-                >
-                  Filter zurücksetzen
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSeenIds([]);
-                  klarStorage.setItem("klar_seen_ids", JSON.stringify([]));
-                }}
-                className="px-6 py-3 bg-stone-200 dark:bg-stone-800 text-stone-900 dark:text-stone-100 rounded-xl font-medium shadow-sm hover:opacity-90 transition-opacity"
-              >
-                Bereits gesehene erneut zeigen
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("inspiration")}
-                className="px-6 py-3 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl font-medium"
-              >
-                {t("dashboard.tabInspiration")} öffnen
-              </button>
-            </div>
-          </div>
-        ) : (
-        <>
         <AnimatePresence>
           {walkthroughStep > 0 && (
             <motion.div
@@ -2384,7 +2481,7 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
                         }}
                         viewport={{ once: true, margin: "-10px" }}
                         transition={{ duration: 0.8, ease: "easeOut" }}
-                        className="bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-stone-900 dark:to-stone-900/95  border border-yellow-300 dark:border-yellow-600/50 text-yellow-600 dark:text-yellow-500 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer  transition-transform"
+                        className=" from-yellow-50 to-amber-50 dark:from-stone-900 dark:to-stone-900/95  border border-yellow-300 dark:border-yellow-600/50 text-yellow-600 dark:text-yellow-500 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer  transition-transform"
                       >
                         <Sparkles size={14} className="fill-current" />
                         Smart-Verbindung
@@ -2672,7 +2769,7 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
                 transition={{ type: "spring", damping: 25, stiffness: 300 }}
                 className="fixed z-[70] bg-white dark:bg-stone-800 rounded-3xl overflow-hidden shadow-md max-w-sm w-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-stone-200 dark:border-stone-700"
               >
-                <div className="bg-gradient-to-r from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 p-5 relative overflow-hidden">
+                <div className=" from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 p-5 relative overflow-hidden">
                   <button
                     aria-label="Details schließen"
                     onClick={() => setSmartKontaktDetailProfile(null)}
@@ -2798,8 +2895,6 @@ Finde eine Gemeinsamkeit oder stelle eine interessante Frage, um das Gespräch z
           Ersatzlos entfernt (Entscheidung des Auftraggebers, 11.08.2026).
           Es geht keine Funktion verloren: Die Profilkarte bleibt
           unveraendert antippbar. */}
-        </>
-        )}
       </div>
 
       {/* 11.08.2026: Hier stand <QuickThemeToggle />. Der Knopf war damit

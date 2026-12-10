@@ -25,40 +25,11 @@ export function ConsentSettings() {
       const response = await authFetch('/api/einwilligung/zweck', { method: 'POST', body: JSON.stringify({ zweck, erlaubt }) });
       const data: unknown = await response.json();
       const receipt = data && typeof data === 'object' ? data as Record<string, unknown> : {};
-      const receiptState = receipt.einwilligung && typeof receipt.einwilligung === 'object'
-        ? receipt.einwilligung as Record<string, unknown>
-        : null;
-      if (
-        !response.ok ||
-        receipt.ok !== true ||
-        typeof receipt.evidenceId !== 'string' ||
-        !receipt.evidenceId ||
-        (receiptState !== null && (
-          receiptState.evidenceId !== receipt.evidenceId ||
-          zweckErlaubt(receiptState as Parameters<typeof zweckErlaubt>[0], zweck) !== erlaubt
-        ))
-      ) {
-        throw new Error('decision_not_confirmed');
-      }
-      let confirmedByReadback = false;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const current = await refreshProfile();
-        const record = current && typeof current === 'object' ? (current as Record<string, unknown>).einwilligung : null;
-        const authoritative = record && typeof record === 'object' ? record as Record<string, unknown> : {};
-        if (
-          authoritative.evidenceId === receipt.evidenceId &&
-          zweckErlaubt(record as Parameters<typeof zweckErlaubt>[0], zweck) === erlaubt
-        ) {
-          confirmedByReadback = true;
-          break;
-        }
-        if (attempt < 3) {
-          await new Promise<void>((resolve) => setTimeout(resolve, 100));
-        }
-      }
-      if (!confirmedByReadback) {
-        throw new Error('consent_readback_mismatch');
-      }
+      if (!response.ok || receipt.ok !== true || typeof receipt.evidenceId !== 'string' || !receipt.evidenceId) throw new Error('decision_not_confirmed');
+      const current = await refreshProfile();
+      const record = current && typeof current === 'object' ? (current as Record<string, unknown>).einwilligung : null;
+      const authoritative = record && typeof record === 'object' ? record as Record<string, unknown> : {};
+      if (authoritative.evidenceId !== receipt.evidenceId || zweckErlaubt(record as Parameters<typeof zweckErlaubt>[0], zweck) !== erlaubt) throw new Error('consent_readback_mismatch');
       setConfirmed(previous => ({ ...previous, [zweck]: erlaubt }));
       setMessage(erlaubt ? t('consentCenter.messages.granted') : t('consentCenter.messages.revoked'));
     } catch { setMessage(t('consentCenter.messages.failed')); }

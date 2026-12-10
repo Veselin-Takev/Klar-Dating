@@ -45,7 +45,7 @@ export function initAppLogTracker() {
       if (logBuffer.length > MAX_LOGS) {
         logBuffer.pop();
       }
-    } catch { /* ignore logging failure */ }
+    } catch {}
   };
 
   console.log = (...args: unknown[]) => {

@@ -7,7 +7,6 @@ import { initAppLogTracker } from './lib/appLogs';
 import './index.css';
 import * as Sentry from '@sentry/react';
 import { minimizeDiagnosticEvent } from './lib/telemetryPrivacy';
-import { resolveSentryDsn } from './lib/sentryConfig';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // P0-3: Muss VOR dem ersten Rendern laufen — die Widgets schicken ihre erste
@@ -19,19 +18,16 @@ initAppLogTracker();
 // Browser performance traces and automatic session tracking remain disabled
 // until a separately reviewed purpose and data contract exists. Operational
 // latency metrics remain available server-side without browser session payloads.
-const sentryDsn = resolveSentryDsn(import.meta.env.VITE_SENTRY_DSN, import.meta.env.PROD);
-if (sentryDsn) {
-  Sentry.init({
-    dsn: sentryDsn,
-    enabled: true,
-    defaultIntegrations: false,
-    integrations: [Sentry.globalHandlersIntegration(), Sentry.dedupeIntegration()],
-    sendDefaultPii: false,
-    tracesSampleRate: 0,
-    beforeSendTransaction: () => null,
-    beforeSend: minimizeDiagnosticEvent,
-  });
-}
+Sentry.init({
+  dsn: import.meta.env.VITE_SENTRY_DSN || "",
+  enabled: import.meta.env.PROD,
+  defaultIntegrations: false,
+  integrations: [Sentry.globalHandlersIntegration(), Sentry.dedupeIntegration()],
+  sendDefaultPii: false,
+  tracesSampleRate: 0,
+  beforeSendTransaction: () => null,
+  beforeSend: minimizeDiagnosticEvent,
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

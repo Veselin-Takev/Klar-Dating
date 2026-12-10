@@ -12,7 +12,8 @@ describe('LanguageSwitcher', () => {
 
   it('offers all supported languages through a native keyboard-accessible control', () => {
     render(<LanguageSwitcher />);
-    const control = screen.getByRole('combobox', { name: 'Sprache' });
+    const control = screen.getByRole('combobox', { name: 'Sprache wählen' });
+    expect(control).toHaveAttribute('aria-label', 'Sprache wählen');
     expect(control).toHaveValue('de');
     expect(control).toHaveAttribute('aria-busy', 'false');
     expect(screen.getAllByRole('option')).toHaveLength(4);
@@ -22,10 +23,10 @@ describe('LanguageSwitcher', () => {
 
   it('changes the UI, document language and persistent device preference without navigation', async () => {
     render(<LanguageSwitcher />);
-    const control = screen.getByRole('combobox', { name: 'Sprache' });
+    const control = screen.getByRole('combobox', { name: 'Sprache wählen' });
     fireEvent.change(control, { target: { value: 'en' } });
 
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Choose language' })).toHaveValue('en'));
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('klar_language')).toBe('en');
   });

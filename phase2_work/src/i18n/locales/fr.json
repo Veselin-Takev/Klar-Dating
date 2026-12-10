@@ -11,6 +11,7 @@
   "settings": {
     "title": "Paramètres",
     "language": "Langue",
+    "languageSelectLabel": "Choisir la langue",
     "language_saving": "Enregistrement de la langue.",
     "language_saved": "Langue enregistrée dans votre profil.",
     "language_error": "Langue modifiée localement. Échec de sauvegarde ; veuillez la sélectionner à nouveau."
@@ -21,11 +22,7 @@
     "delete": "Supprimer",
     "edit": "Modifier",
     "confirm": "Confirmer",
-    "close": "Fermer",
-    "back": "Retour",
-    "discard": "Ignorer",
-    "stay": "Rester",
-    "unsavedChanges": "Ignorer les modifications non enregistrées ?"
+    "close": "Fermer"
   },
   "status": {
     "loading": "Chargement...",
@@ -39,11 +36,7 @@
   },
   "header": {
     "klarPlus": "Klar Plus — contacts illimités",
-    "klarFree": "Klar (gratuit)",
-    "quotaUnavailable": "Quota momentanément indisponible",
-    "quotaExhausted": "Plus de contacts aujourd’hui",
-    "quotaResetHint": "nouveaux à 4 h",
-    "quotaRemaining": "{{remaining}} sur {{total}} contacts restants"
+    "klarFree": "Klar (gratuit)"
   },
   "dashboard": {
     "coachImpulseTitle": "IMPULSION QUOTIDIENNE DU COACH",
@@ -95,8 +88,11 @@
     "googleUnavailable": "La connexion Google est indisponible. Utilisez votre e-mail et votre mot de passe.",
     "failed": "La connexion a échoué. Veuillez réessayer.",
     "guestUnavailable": "L’accès invité est indisponible. Connectez-vous ou réessayez plus tard.",
+    "popupBlocked": "La fenêtre de connexion a été bloquée. Autorisez les fenêtres contextuelles ou utilisez votre e-mail et votre mot de passe.",
     "guestFailed": "L’accès invité a échoué. Veuillez réessayer.",
     "required": "Veuillez remplir tous les champs.",
+    "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
+    "networkError": "Erreur réseau lors de la connexion. Vérifiez votre connexion et réessayez.",
     "verifyEmail": "Veuillez confirmer votre e-mail. Nous vous avons envoyé un lien.",
     "registered": "Inscription réussie. Consultez vos e-mails pour confirmer votre compte.",
     "emailUsed": "Cette adresse e-mail est déjà utilisée.",
@@ -295,22 +291,25 @@
     "serverResponse": "Réponse du serveur {{status}}",
     "exportFailed": "Échec de l’export : {{error}}",
     "signOutConfirmTitle": "Se déconnecter ?",
-    "signOutConfirmDescription": "Votre session locale et les données de l’application liées à votre compte seront effacées. Les jetons de renouvellement de session existants côté serveur seront également invalidés.",
-    "guestMode": "Mode invité",
-    "profileDetails": "Informations du profil",
-    "nameLabel": "Nom",
-    "cityLabel": "Ville",
-    "cityPlaceholder": "ex. Munich",
-    "safetyCenter": "Centre de sécurité"
+    "signOutConfirmDescription": "Votre session locale et les données de l’application liées à votre compte seront effacées. Les jetons de renouvellement de session existants côté serveur seront également invalidés."
   },
   "ageGate": {
     "title": "Quel âge as-tu ?",
     "intro": "Klar est réservé aux plus de 18 ans. Nous demandons une seule fois et enregistrons l'information.",
     "birthdateLabel": "Date de naissance",
+    "birthdateHint": "Âge minimum : 18 ans. Exemple : 15.04.1992",
+    "dayLabel": "Jour",
+    "monthLabel": "Mois",
+    "yearLabel": "Année",
     "next": "Continuer",
     "checking": "Vérification en cours…",
     "errorMissing": "Veuillez indiquer votre date de naissance.",
-    "errorInvalid": "Veuillez saisir une date de naissance valide au format ISO (AAAA-MM-JJ).",
+    "errorDayInvalid": "Veuillez saisir un jour valide entre 1 et 31.",
+    "errorMonthInvalid": "Veuillez saisir un mois valide entre 1 et 12.",
+    "errorYearInvalid": "Veuillez saisir une année de naissance à quatre chiffres à partir de 1900.",
+    "errorAgeImplausible": "Veuillez vérifier votre année de naissance : l’âge indiqué dépasse 120 ans.",
+    "errorCalendarDate": "Cette date de calendrier n’existe pas. Veuillez vérifier le jour, le mois et l’année.",
+    "errorInvalid": "Veuillez saisir une date de naissance valide.",
     "errorFutureOrInvalid": "La date est dans le futur ou invalide.",
     "errorUnderage": "Klar est réservé aux personnes majeures (18 ans et plus).",
     "errorAccountLocked": "Ce compte est bloqué car un âge inférieur à 18 ans a été indiqué.",
@@ -901,37 +900,5 @@
         "isRedFlag": "false"
       }
     }
-  },
-  "tipsScreen": {
-    "subtitle": "Des repères concrets pour des échanges authentiques et des premiers rendez-vous sereins.",
-    "coachPrompt": "Tu souhaites formuler ta prochaine entrée en matière avec le Coach ?",
-    "toCoach": "Ouvrir le Coach",
-    "guides": {
-      "honestProfilesTitle": "Des profils sincères plutôt que des clichés",
-      "honestProfilesBody": "Cite deux moments précis de ton quotidien qui donnent envie d'engager la conversation.",
-      "firstMessageTitle": "La première phrase",
-      "firstMessageBody": "Rebondis directement sur un intérêt commun ou une question du profil — court, chaleureux et sans pression.",
-      "mindfulPaceTitle": "Un rythme réfléchi",
-      "mindfulPaceBody": "Après un bel échange, accorde-toi une courte pause avant d'organiser la rencontre suivante."
-    }
-  },
-  "safetyCenter": {
-    "identityCta": "Confirme ton identité pour renforcer la confiance dans tes échanges.",
-    "verificationLink": "Vérification",
-    "tips": {
-      "publicPlacesTitle": "Rendez-vous dans des lieux publics",
-      "publicPlacesBody": "Choisis un lieu public animé pour les premières rencontres et préviens un proche de l'heure et du lieu.",
-      "protectDataTitle": "Protège tes données personnelles",
-      "protectDataBody": "Ne partage tes coordonnées privées, ton adresse ou tes informations financières qu'une fois la confiance établie.",
-      "respectBoundariesTitle": "Respecte les limites et signale",
-      "respectBoundariesBody": "Tu peux signaler tout comportement inapproprié directement dans le chat ou le profil. Chaque signalement est examiné en toute confidentialité."
-    }
-  },
-  "milestonesScreen": {
-    "allTitle": "Tous les jalons"
-  },
-  "legalFooter": {
-    "imprint": "Mentions légales",
-    "emailPlaceholder": "nom@exemple.fr"
   }
 }

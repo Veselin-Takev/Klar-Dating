@@ -87,3 +87,40 @@ describe('profile flow translation coverage', () => {
     expect(instance.t('profileCheck.ui.trendGain', { trend: 7 })).toContain('7');
   });
 });
+
+describe('age gate and language selector accessibility translations', () => {
+  const keys = [
+    'settings.languageSelectLabel',
+    'ageGate.birthdateLabel',
+    'ageGate.birthdateHint',
+    'ageGate.dayLabel',
+    'ageGate.monthLabel',
+    'ageGate.yearLabel',
+    'ageGate.errorMissing',
+    'ageGate.errorDayInvalid',
+    'ageGate.errorMonthInvalid',
+    'ageGate.errorYearInvalid',
+    'ageGate.errorCalendarDate',
+    'ageGate.errorFutureOrInvalid',
+    'ageGate.errorUnderage',
+  ] as const;
+
+  it.each(['de', 'en', 'es', 'fr'] as const)('resolves age gate and language switcher accessibility keys in %s', language => {
+    const instance = createRequestI18n(language);
+    for (const key of keys) {
+      expect(instance.exists(key)).toBe(true);
+      expect(instance.t(key)).not.toBe(key);
+      expect(instance.t(key).trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('uses the required German helper text and language selector aria-label', () => {
+    const de = createRequestI18n('de');
+    expect(de.t('settings.languageSelectLabel')).toBe('Sprache wählen');
+    expect(de.t('ageGate.birthdateHint')).toBe('Mindestalter: 18 Jahre. Beispiel: 15.04.1992');
+    expect(de.t('ageGate.dayLabel')).toBe('Tag');
+    expect(de.t('ageGate.monthLabel')).toBe('Monat');
+    expect(de.t('ageGate.yearLabel')).toBe('Jahr');
+  });
+});
+

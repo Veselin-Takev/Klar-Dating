@@ -48,8 +48,6 @@ export interface GrenzMeldung {
   herkunft: Herkunft;
   /** Was versucht wurde, in Worten. Erscheint NICHT in der Oberfläche. */
   vorgang: string;
-  /** Optionaler kontextbezogener Hinweistext für den Registrierungs-Dialog. */
-  grund?: string;
 }
 
 /**

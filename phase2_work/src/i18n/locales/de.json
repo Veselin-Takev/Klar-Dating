@@ -11,6 +11,7 @@
   "settings": {
     "title": "Einstellungen",
     "language": "Sprache",
+    "languageSelectLabel": "Sprache wählen",
     "language_saving": "Sprache wird gespeichert.",
     "language_saved": "Sprache wurde im Profil gespeichert.",
     "language_error": "Sprache lokal geändert. Speichern fehlgeschlagen; bitte erneut auswählen."
@@ -21,11 +22,7 @@
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "confirm": "Bestätigen",
-    "close": "Schließen",
-    "back": "Zurück",
-    "discard": "Verwerfen",
-    "stay": "Bleiben",
-    "unsavedChanges": "Ungespeicherte Änderungen verwerfen?"
+    "close": "Schließen"
   },
   "status": {
     "loading": "Wird geladen...",
@@ -39,11 +36,7 @@
   },
   "header": {
     "klarPlus": "Klar Plus — unbegrenzt Kontakte",
-    "klarFree": "Klar (kostenfrei)",
-    "quotaUnavailable": "Kontingent gerade nicht abrufbar",
-    "quotaExhausted": "Heute keine Kontakte mehr",
-    "quotaResetHint": "neue ab 4 Uhr",
-    "quotaRemaining": "{{remaining}} von {{total}} Kontakten übrig"
+    "klarFree": "Klar (kostenfrei)"
   },
   "dashboard": {
     "coachImpulseTitle": "TÄGLICHER COACH-IMPULS",
@@ -100,9 +93,12 @@
     "cancelled": "Anmeldung abgebrochen.",
     "googleUnavailable": "Google Login ist in dieser Demo-Umgebung eingeschränkt. Bitte nutze E-Mail & Passwort zur Anmeldung.",
     "failed": "Login fehlgeschlagen. Bitte versuche es erneut.",
+    "popupBlocked": "Das Anmeldefenster wurde blockiert. Bitte erlaube Pop-ups oder nutze E-Mail & Passwort.",
     "guestUnavailable": "Gast-Zugang ist derzeit nicht verfügbar. Bitte melde dich an oder versuche es später erneut.",
     "guestFailed": "Gast-Login fehlgeschlagen. Bitte versuche es erneut.",
     "required": "Bitte fülle alle Felder aus.",
+    "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
+    "networkError": "Netzwerkfehler bei der Anmeldung. Bitte prüfe deine Verbindung und versuche es erneut.",
     "verifyEmail": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben dir einen Link geschickt.",
     "registered": "Registrierung erfolgreich! Bitte überprüfe deine E-Mails und bestätige deinen Account.",
     "emailUsed": "Diese E-Mail wird bereits verwendet.",
@@ -295,22 +291,25 @@
     "serverResponse": "Server-Antwort {{status}}",
     "exportFailed": "Export fehlgeschlagen: {{error}}",
     "signOutConfirmTitle": "Abmelden?",
-    "signOutConfirmDescription": "Deine lokale Sitzung und nutzerbezogenen App-Daten werden bereinigt. Serverseitig werden bestehende Sitzungserneuerungen ebenfalls ungültig.",
-    "guestMode": "Gastmodus",
-    "profileDetails": "Profilangaben",
-    "nameLabel": "Name",
-    "cityLabel": "Stadt",
-    "cityPlaceholder": "z.B. München",
-    "safetyCenter": "Sicherheitszentrum"
+    "signOutConfirmDescription": "Deine lokale Sitzung und nutzerbezogenen App-Daten werden bereinigt. Serverseitig werden bestehende Sitzungserneuerungen ebenfalls ungültig."
   },
   "ageGate": {
     "title": "Wie alt bist du?",
     "intro": "Klar ist ab 18. Wir fragen einmal und speichern die Angabe.",
     "birthdateLabel": "Geburtsdatum",
+    "birthdateHint": "Mindestalter: 18 Jahre. Beispiel: 15.04.1992",
+    "dayLabel": "Tag",
+    "monthLabel": "Monat",
+    "yearLabel": "Jahr",
     "next": "Weiter",
     "checking": "Wird geprüft…",
     "errorMissing": "Bitte gib dein Geburtsdatum an.",
-    "errorInvalid": "Bitte gib ein gültiges Geburtsdatum im Format TT.MM.JJJJ bzw. ISO ein.",
+    "errorDayInvalid": "Bitte gib einen gültigen Tag zwischen 1 und 31 ein.",
+    "errorMonthInvalid": "Bitte gib einen gültigen Monat zwischen 1 und 12 ein.",
+    "errorYearInvalid": "Bitte gib ein vierstelliges Geburtsjahr ab 1900 ein.",
+    "errorAgeImplausible": "Bitte prüfe das Geburtsjahr – das angegebene Alter liegt über 120 Jahren.",
+    "errorCalendarDate": "Dieses Kalenderdatum existiert nicht. Bitte prüfe Tag, Monat und Jahr.",
+    "errorInvalid": "Bitte gib ein gültiges Geburtsdatum ein.",
     "errorFutureOrInvalid": "Das Datum liegt in der Zukunft oder ist ungültig.",
     "errorUnderage": "Klar ist ab 18 Jahren. Du musst mindestens 18 Jahre alt sein.",
     "errorAccountLocked": "Dieser Account ist wegen einer Altersangabe unter 18 Jahren gesperrt.",
@@ -901,37 +900,5 @@
         "isRedFlag": "false"
       }
     }
-  },
-  "tipsScreen": {
-    "subtitle": "Praktische Impulse für authentische Gespräche und entspannte erste Treffen.",
-    "coachPrompt": "Möchtest du deinen nächsten Gesprächseinstieg gemeinsam mit dem Coach formulieren?",
-    "toCoach": "Zum Coach",
-    "guides": {
-      "honestProfilesTitle": "Ehrliche Profile statt Floskeln",
-      "honestProfilesBody": "Nenne zwei konkrete Momente aus deinem Alltag, über die man sofort ins Gespräch kommen kann.",
-      "firstMessageTitle": "Der erste Satz",
-      "firstMessageBody": "Knüpfe direkt an ein geteiltes Interesse oder eine Frage aus dem Profil an – kurz, warm und ohne Druck.",
-      "mindfulPaceTitle": "Bewusstes Tempo",
-      "mindfulPaceBody": "Nimm dir nach einem guten Gespräch bewusst Zeit für eine kurze Pause, bevor du das nächste Treffen planst."
-    }
-  },
-  "safetyCenter": {
-    "identityCta": "Bestätige deine Identität, um Vertrauen in Gesprächen zu stärken.",
-    "verificationLink": "Verifizierung",
-    "tips": {
-      "publicPlacesTitle": "Treffen an öffentlichen Orten",
-      "publicPlacesBody": "Wähle für die ersten Treffen einen belebten öffentlichen Ort und informiere eine vertraute Person über Zeit und Treffpunkt.",
-      "protectDataTitle": "Persönliche Daten schützen",
-      "protectDataBody": "Teile private Kontaktdaten, Adresse oder Finanzinformationen erst, wenn nachhaltiges Vertrauen aufgebaut wurde.",
-      "respectBoundariesTitle": "Grenzen respektieren & melden",
-      "respectBoundariesBody": "Unangemessenes Verhalten kannst du direkt im Chat oder Profil melden. Meldungen werden vertraulich geprüft."
-    }
-  },
-  "milestonesScreen": {
-    "allTitle": "Alle Meilensteine"
-  },
-  "legalFooter": {
-    "imprint": "Impressum",
-    "emailPlaceholder": "name@beispiel.de"
   }
 }

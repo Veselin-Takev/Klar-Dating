@@ -32,5 +32,7 @@ google-cloud-sdk-linux-x86_64.tar.gz
 
 functions/lib/
 docs/api/
-
+.env.local
+.env.*.local
+firebase-applet-config.json
 .aistudio/

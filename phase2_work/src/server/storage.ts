@@ -1,6 +1,6 @@
 import { getStorage } from 'firebase-admin/storage';
 import { getServerFirebaseApp } from './db';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 export function getAppBucket() {
   const app = getServerFirebaseApp();
@@ -14,7 +14,7 @@ export function getAppBucket() {
     }
     return getStorage(app).bucket(emulatorBucket);
   }
-  const config = JSON.parse(readFileSync('firebase-applet-config.json', 'utf8')) as Record<string, unknown>;
+  const config = existsSync('firebase-applet-config.json') ? (JSON.parse(readFileSync('firebase-applet-config.json', 'utf8')) as Record<string, unknown>) : {};
   const explicitBucket = process.env.FIREBASE_STORAGE_BUCKET?.trim();
   const configProject = typeof config.projectId === 'string' ? config.projectId.trim() : '';
   const configuredBucket = typeof config.storageBucket === 'string' ? config.storageBucket.trim() : '';
