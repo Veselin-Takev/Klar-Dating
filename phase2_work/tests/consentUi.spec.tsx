@@ -80,13 +80,27 @@ describe('consent UI persistence acknowledgement', () => {
   });
 
   it('keeps the age step closed when the durable read fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ok: true, isAdult: true })));
+    authState.user = { uid: 'registered-1', isAnonymous: false };
+    const done = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue(response({ ok: true, isAdult: true }));
+    vi.stubGlobal('fetch', fetchMock);
     refresh.mockRejectedValue(new Error('unavailable'));
-    render(<MemoryRouter><EinwilligungUndAlter /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText('Geburtsdatum'), { target: { value: '1990-01-01' } });
+    render(<MemoryRouter><EinwilligungUndAlter onFertig={done} /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText('Tag', { exact: true }), { target: { value: '01' } });
+    fireEvent.change(screen.getByLabelText('Monat', { exact: true }), { target: { value: '01' } });
+    fireEvent.change(screen.getByLabelText('Jahr', { exact: true }), { target: { value: '1990' } });
     fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
     await screen.findByRole('alert');
     expect(screen.getByRole('heading', { name: 'Wie alt bist du?' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Womit bist du einverstanden?' })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledWith('/api/account/alter', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ geburtsdatum: '1990-01-01' }),
+    }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(done).not.toHaveBeenCalled();
     expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
   });
 });

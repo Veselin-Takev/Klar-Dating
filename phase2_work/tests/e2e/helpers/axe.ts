@@ -11,7 +11,41 @@ const IMPACT_ORDER: Record<string, number> = {
 };
 const UNKNOWN_IMPACT_ORDER = 4;
 
+async function waitForStableThemeTransitions(page: Page) {
+  await expect.poll(
+    () => page.locator('html').evaluate(root =>
+      root.classList.contains('light') || root.classList.contains('dark'),
+    ),
+    { message: 'ThemeProvider must apply a theme before the WCAG scan' },
+  ).toBe(true);
+
+  await page.evaluate(async () => {
+    const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await nextFrame();
+      const runningTransitions = document.getAnimations().filter(
+        animation => animation.constructor.name === 'CSSTransition' && animation.playState === 'running',
+      );
+
+      if (runningTransitions.length > 0) {
+        await Promise.all(runningTransitions.map(animation => animation.finished.catch(() => undefined)));
+        continue;
+      }
+
+      await nextFrame();
+      const transitionsRemain = document.getAnimations().some(
+        animation => animation.constructor.name === 'CSSTransition' && animation.playState === 'running',
+      );
+      if (!transitionsRemain) return;
+    }
+
+    throw new Error('CSS transitions did not settle before the WCAG scan.');
+  });
+}
+
 export async function expectNoWcag22AaViolations(page: Page, context: string) {
+  await waitForStableThemeTransitions(page);
   // Always audit the complete rendered document. No selector/landmark
   // restriction: adjacent controls and live regions are part of the same UI.
   const results = await new AxeBuilder({ page })
