@@ -14,6 +14,7 @@ const tar = requireFromFirebaseTools('tar');
 test('Firebase CLI resolves patched tar 8.1.7 and preserves archive API compatibility', async () => {
   assert.equal(tarManifest.version, '8.1.7');
   assert.equal(typeof tar.create, 'function');
+  assert.equal(typeof tar.list, 'function');
   assert.equal(typeof tar.x, 'function');
 
   const tempRoot = await mkdtemp(path.join(tmpdir(), 'klar-firebase-tar-'));
@@ -26,8 +27,20 @@ test('Firebase CLI resolves patched tar 8.1.7 and preserves archive API compatib
     await mkdir(extractDir);
     await writeFile(path.join(sourceDir, 'probe.txt'), payload, 'utf8');
 
-    const archive = path.join(tempRoot, 'probe.tar');
-    await tar.create({ file: archive, cwd: sourceDir, portable: true }, ['probe.txt']);
+    const archive = path.join(tempRoot, 'probe.tar.gz');
+    await tar.create(
+      { gzip: true, file: archive, cwd: sourceDir, portable: true },
+      ['probe.txt'],
+    );
+
+    const entries = [];
+    tar.list({
+      file: archive,
+      sync: true,
+      onentry: (entry) => entries.push(entry.path),
+    });
+    assert.deepEqual(entries, ['probe.txt']);
+
     await tar.x({ file: archive, cwd: extractDir });
 
     assert.equal(await readFile(path.join(extractDir, 'probe.txt'), 'utf8'), payload);
