@@ -14,7 +14,7 @@ const tar = requireFromFirebaseTools('tar');
 test('Firebase CLI resolves patched tar 8.1.7 and preserves archive API compatibility', async () => {
   assert.equal(tarManifest.version, '8.1.7');
   assert.equal(typeof tar.create, 'function');
-  assert.equal(typeof tar.list, 'function');
+  assert.equal(typeof tar.listSync, 'function');
   assert.equal(typeof tar.x, 'function');
 
   const tempRoot = await mkdtemp(path.join(tmpdir(), 'klar-firebase-tar-'));
@@ -34,10 +34,10 @@ test('Firebase CLI resolves patched tar 8.1.7 and preserves archive API compatib
     );
 
     const entries = [];
-    tar.list({
+    // tar v8 removed the v7 sync flag; use its explicit synchronous command.
+    tar.listSync({
       file: archive,
-      sync: true,
-      onentry: (entry) => entries.push(entry.path),
+      onEntry: (entry) => entries.push(entry.path),
     });
     assert.deepEqual(entries, ['probe.txt']);
 
