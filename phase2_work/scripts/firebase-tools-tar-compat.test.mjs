@@ -32,6 +32,6 @@ test('Firebase CLI resolves patched tar 8.1.7 and preserves archive API compatib
 
     assert.equal(await readFile(path.join(extractDir, 'probe.txt'), 'utf8'), payload);
   } finally {
-    await rm(tempRoot, { recursive: true, force: true });
+    await rm(tempRoot, { recursive: true });
   }
 });
