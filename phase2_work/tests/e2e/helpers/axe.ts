@@ -11,7 +11,7 @@ const IMPACT_ORDER: Record<string, number> = {
 };
 const UNKNOWN_IMPACT_ORDER = 4;
 
-async function waitForStableThemeTransitions(page: Page) {
+async function waitForStableVisualState(page: Page) {
   // Public legal/contract entry points may be rendered without the React app
   // root and therefore without ThemeProvider. They still receive the full Axe scan.
   if (await page.locator('#root').count() > 0) {
@@ -49,10 +49,58 @@ async function waitForStableThemeTransitions(page: Page) {
 
     throw new Error('Finite CSS/Web Animations did not settle before the WCAG scan.');
   });
+
+  // Motion may drive opacity/transform through requestAnimationFrame and inline
+  // style updates that are not exposed by document.getAnimations(). Keep the
+  // full page scan fail-closed until the rendered document has a quiet style state.
+  await page.evaluate(async () => {
+    const observedRoot = document.documentElement;
+    const quietWindowMs = 1_200;
+    const maxWaitMs = 10_000;
+    const startedAt = performance.now();
+    let lastMutationAt = startedAt;
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.attributeName === 'style' || record.attributeName === 'class')) {
+        lastMutationAt = performance.now();
+      }
+    });
+    observer.observe(observedRoot, {
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+      subtree: true,
+    });
+
+    const hasRunningFiniteAnimation = () => document.getAnimations().some(animation => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && timing !== undefined
+        && Number.isFinite(timing.endTime);
+    });
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const check = () => {
+          const motionIsQuiet = performance.now() - lastMutationAt >= quietWindowMs;
+          if (!hasRunningFiniteAnimation() && motionIsQuiet) {
+            resolve();
+            return;
+          }
+          if (performance.now() - startedAt > maxWaitMs) {
+            reject(new Error('Motion-driven style updates did not settle before the WCAG scan.'));
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      });
+    } finally {
+      observer.disconnect();
+    }
+  });
 }
 
 export async function expectNoWcag22AaViolations(page: Page, context: string) {
-  await waitForStableThemeTransitions(page);
+  await waitForStableVisualState(page);
   // Always audit the complete rendered document. No selector/landmark
   // restriction: adjacent controls and live regions are part of the same UI.
   const results = await new AxeBuilder({ page })
