@@ -83,7 +83,7 @@ Automated Axe results are supplementary evidence and do not replace the manual k
 
 ## Expanded WCAG 2.2 AA automation
 
-The A11y gate is a full-document scan, not a component/selector-only scan. The shared AxeBuilder helper always runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`. It does not disable rules, exclude regions, or apply a blanket baseline. Failure output is sorted deterministically by rule ID, impact, target selector, and description, and includes the rule ID, impact (`critical`, `serious`, `moderate`, or `minor`), target selector, description, help text, and `helpUrl`.
+The A11y gate is a full-document scan, not a component/selector-only scan. The shared AxeBuilder helper always runs the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`. It does not disable rules, exclude regions, or apply a blanket baseline. Before each scan it waits for the application theme when a React app root is present, then waits for running finite CSS and Web Animations API animations/transitions to settle; infinite animations do not block the scan. Standalone public legal/contract pages without the React app root still receive the same full-document Axe scan. Failure output is sorted deterministically by rule ID, impact, target selector, and description, and includes the rule ID, impact (`critical`, `serious`, `moderate`, or `minor`), target selector, description, help text, and `helpUrl`.
 
 ### Automated route and state matrix
 

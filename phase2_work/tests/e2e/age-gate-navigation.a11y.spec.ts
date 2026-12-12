@@ -16,7 +16,9 @@ async function enterDashboard(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await enterGuestPreview(page); await completeAgeAndConsent(page);
   const intro = page.getByRole('dialog', { name: 'Willkommen bei Klar' });
-  if (await intro.isVisible()) { await intro.getByRole('button', { name: 'Einführung überspringen', exact: true }).click(); await expect(intro).toBeHidden(); }
+  await expect(intro).toBeVisible({ timeout: 15_000 });
+  await intro.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
+  await expect(intro).toBeHidden();
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' }); await expect(nav).toBeVisible(); return nav;
 }
 

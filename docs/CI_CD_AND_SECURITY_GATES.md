@@ -734,7 +734,7 @@ On initial PR #389 HEAD `ddfb358d3d955524b4a3215e01c336ee975429f3`: `Klar Enterp
 - Gate exposes only `BLOCKED` and `ELIGIBLE_FOR_INDEPENDENT_REVIEW`. It verifies exact main/source Blob identities, Package 1 writer boundary evidence, PR #397 writer-intent/finalize/fence/hold-CAS sources, account-erasure profile-only hard-stop, production compliance Storage 503 interlock, all six external/policy evidence categories, APPSEC/DPO_LEGAL/SRE reviewer records, digest and expiry binding, SHA-256/Git-Blob-SHA-1, safe non-symlink relative paths and four explicit zero-operation counters.
 - Local validator checks reviewer evidence structure and digest binding only; it does not authenticate reviewer identity. Synthetic positive fixtures do not establish actual IAM, bucket, trigger, scheduler, legal or SRE facts.
 - PR's own exact-head Klar Enterprise CI and Audit Gate Run IDs remain **[TO VERIFY]** until hosted completion on its final HEAD. Do not chase self-referential Run IDs with a docs-only commit.
-- P0 #254 (Packages 1–6) and P0 #374 (Packages 1–4): offline work complete / **AWAITING_INDEPENDENT_APPSEC_DPO_SRE_REVIEW**; P0 #373: implementation remediated on main by PR #375 merge `30250a1fc82f24834c7ada62f8453df04af20f2a`, pending issue-evidence reconciliation; P0 #371 remains **OPEN** with Package 2 in Draft. `productionApproved=false`; production **NO-GO**.
+- P0 #254 remains **OPEN**. GitHub lifecycle rechecked 2026-12-12: P0 #202, #371, #373 and #374 are **CLOSED** (closed 2026-12-04). Closure does not independently establish live production controls or authorize release. `productionApproved=false`; production **NO-GO**.
 
 ## WCAG 2.2 AA — age gate and primary navigation workstream (2026-12-08)
 

@@ -12,35 +12,42 @@ const IMPACT_ORDER: Record<string, number> = {
 const UNKNOWN_IMPACT_ORDER = 4;
 
 async function waitForStableThemeTransitions(page: Page) {
-  await expect.poll(
-    () => page.locator('html').evaluate(root =>
-      root.classList.contains('light') || root.classList.contains('dark'),
-    ),
-    { message: 'ThemeProvider must apply a theme before the WCAG scan' },
-  ).toBe(true);
+  // Public legal/contract entry points may be rendered without the React app
+  // root and therefore without ThemeProvider. They still receive the full Axe scan.
+  if (await page.locator('#root').count() > 0) {
+    await expect.poll(
+      () => page.locator('html').evaluate(root =>
+        root.classList.contains('light') || root.classList.contains('dark'),
+      ),
+      { message: 'ThemeProvider must apply a theme before the WCAG scan' },
+    ).toBe(true);
+  }
 
   await page.evaluate(async () => {
     const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const isRunningFiniteAnimation = (animation: Animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && timing !== undefined
+        && Number.isFinite(timing.endTime);
+    };
 
-    for (let attempt = 0; attempt < 10; attempt += 1) {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
       await nextFrame();
-      const runningTransitions = document.getAnimations().filter(
-        animation => animation.constructor.name === 'CSSTransition' && animation.playState === 'running',
-      );
+      const runningAnimations = document.getAnimations().filter(isRunningFiniteAnimation);
 
-      if (runningTransitions.length > 0) {
-        await Promise.all(runningTransitions.map(animation => animation.finished.catch(() => undefined)));
+      if (runningAnimations.length > 0) {
+        await Promise.all(runningAnimations.map(animation => animation.finished.catch(() => undefined)));
         continue;
       }
 
+      // Require a second clean frame so animations started by the preceding
+      // React commit are also observed. Infinite animations do not block scans.
       await nextFrame();
-      const transitionsRemain = document.getAnimations().some(
-        animation => animation.constructor.name === 'CSSTransition' && animation.playState === 'running',
-      );
-      if (!transitionsRemain) return;
+      if (!document.getAnimations().some(isRunningFiniteAnimation)) return;
     }
 
-    throw new Error('CSS transitions did not settle before the WCAG scan.');
+    throw new Error('Finite CSS/Web Animations did not settle before the WCAG scan.');
   });
 }
 

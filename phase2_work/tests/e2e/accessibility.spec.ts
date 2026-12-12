@@ -7,10 +7,9 @@ async function enterDashboard(page: Page, width: number) {
   await enterGuestPreview(page);
   await completeAgeAndConsent(page);
   const introduction = page.getByRole('dialog', { name: 'Willkommen bei Klar' });
-  if (await introduction.isVisible()) {
-    await introduction.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
-    await expect(introduction).toBeHidden();
-  }
+  await expect(introduction).toBeVisible({ timeout: 15_000 });
+  await introduction.getByRole('button', { name: 'Einführung überspringen', exact: true }).click();
+  await expect(introduction).toBeHidden();
 }
 
 async function expectNoHorizontalPageScroll(page: Page, context: string) {
