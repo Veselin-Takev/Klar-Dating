@@ -18,6 +18,15 @@ describe('LanguageSwitcher', () => {
     expect(screen.getAllByRole('option')).toHaveLength(4);
     expect(screen.getByRole('option', { name: 'Deutsch' })).toHaveAttribute('lang', 'de');
     expect(screen.getByRole('option', { name: 'English' })).toHaveAttribute('lang', 'en');
+
+    const statusId = control.getAttribute('aria-describedby');
+    expect(statusId).toBeTruthy();
+    const status = document.getElementById(statusId!);
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+
+    control.focus();
+    expect(control).toHaveFocus();
   });
 
   it('changes the UI, document language and persistent device preference without navigation', async () => {

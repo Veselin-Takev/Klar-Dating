@@ -492,6 +492,7 @@ Halte es ermutigend und hilfreich.`;
                 <Archive size={16} />
               </button>
             </div>
+            <label htmlFor="coach-tonfall" className="sr-only">Tonfall des KI-Coachs</label>
             <select
               id="coach-tonfall"
               name="coach-tonfall"

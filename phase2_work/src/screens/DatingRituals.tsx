@@ -207,13 +207,13 @@ export const DatingRituals: React.FC = () => {
         <div className="flex bg-stone-200/50 dark:bg-stone-800/50 p-1 rounded-xl mb-6">
           <button
             onClick={() => setActiveTab('exercises')}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === 'exercises' ? 'bg-white dark:bg-stone-700 shadow-sm text-stone-900 dark:text-stone-100' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === 'exercises' ? 'bg-white dark:bg-stone-700 shadow-sm text-stone-900 dark:text-stone-100' : 'text-stone-600 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'}`}
           >
             {t("rituals.breathing")}
           </button>
           <button
             onClick={() => setActiveTab('gratitude')}
-            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === 'gratitude' ? 'bg-white dark:bg-stone-700 shadow-sm text-stone-900 dark:text-stone-100' : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'}`}
+            className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${activeTab === 'gratitude' ? 'bg-white dark:bg-stone-700 shadow-sm text-stone-900 dark:text-stone-100' : 'text-stone-600 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'}`}
           >
             {t("rituals.gratitude")}
           </button>

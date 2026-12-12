@@ -69,7 +69,7 @@
                     "test:launch":  "vitest run src/server/platform/launchPlatform.test.ts",
                     "check:production-data":  "node scripts/check-production-data.mjs",
                     "check:profile-media-boundary":  "node scripts/check-profile-media-boundary.mjs \u0026\u0026 node --test scripts/check-profile-media-boundary.test.mjs",
-                    "test:a11y":  "playwright test tests/e2e/accessibility.spec.ts",
+                    "test:a11y": "vitest run src/components/LanguageSwitcher.test.tsx src/components/Reiterleiste.test.tsx && playwright test tests/e2e/accessibility.spec.ts tests/e2e/cuj-accessibility.spec.ts tests/e2e/age-gate-navigation.a11y.spec.ts tests/e2e/a11y-routes.spec.ts",
                     "check:deployment":  "node scripts/release-manifests.mjs check",
                     "check:bundle":  "node scripts/check-bundle-budget.mjs",
                     "docs:lint":  "markdownlint \"**/*.md\" --ignore node_modules --ignore docs/api",
