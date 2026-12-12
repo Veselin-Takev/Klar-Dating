@@ -765,3 +765,11 @@ On initial PR #389 HEAD `ddfb358d3d955524b4a3215e01c336ee975429f3`: `Klar Enterp
 - Enterprise Compliance & Security Audit [Run #49024172934](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49024172934) on the same exact head: **SUCCESS**.
 - The next code commit extends the shared Axe helper to await finite browser animations and a fail-closed 1.2-second quiet period for document-wide class/style mutations (10-second ceiling). Full Axe tags, document scope, findings, and route coverage remain unchanged. Results for that new head are **[TO VERIFY]** until its own workflows complete.
 - PR remains **Draft / Open / Unmerged**; no production action is authorized. `productionApproved=false`; production **NO-GO**.
+
+## PR #439 — concrete route-level WCAG findings (2026-12-12)
+
+- Exact tested head: `30ffc4ce2e88c6d4baf79927f98c2fd3b10ff381`, base `main@702d92b21ae9340b51d69765f3b0202594446969`.
+- Klar Enterprise CI [Run #49025806440](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49025806440): theme/Motion stabilization removed the previous route-wide transient contrast readings. The WCAG diagnostic artifact identified three remaining route findings: (1) Klar Plus `.overflow-x-auto` lacked keyboard focus; (2) Safety Center `. -ml-2` back link had no accessible name; (3) the inactive Rituals tab text had 4.27:1 contrast against its light surface.
+- Enterprise Compliance & Security Audit [Run #49025806464](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49025806464): **SUCCESS**. Typecheck and Functions Build in the CI validate job: **SUCCESS**. The regular Tests step was still running when inspected; its conclusion remains **[TO VERIFY]**.
+- This follow-up addresses the three findings at their source: the comparison table receives a named keyboard-focusable region, the back link receives an explicit accessible name, and inactive tab foregrounds are raised in both light and dark themes. Axe tags, rules, full-document scope and test coverage are unchanged.
+- New-head CI, WCAG, Browser Acceptance and Audit results remain **[TO VERIFY]** until the workflows finish. PR remains **Draft / Open / Unmerged**. `productionApproved=false`; production **NO-GO**.
