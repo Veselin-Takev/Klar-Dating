@@ -244,7 +244,7 @@ A future ZIP or extracted member may move from `PENDING` to `ADOPT` / `PARTIAL_A
 | Asset class | Count | Final register decision today |
 |---|---:|---|
 | Historical release-hardening ZIP series | 72 | `PENDING`; no code adoption |
-| Other project ZIPs | 19 | Mix of `PENDING`, `DUPLICATE_CANDIDATE`, `PENDING`; no code adoption |
+| Other project ZIPs | 19 | `PENDING` or `DUPLICATE_CANDIDATE`; no code adoption |
 | SHA-256 sidecars | 44 | `CHECKSUM_CLAIM_ONLY`; not independently verified |
 | PNG design assets | 2 | `REFERENCE_ONLY`; rights/provenance gate open |
 | **Total** | **137** | **Inventory complete; technical adoption approvals: 0** |
