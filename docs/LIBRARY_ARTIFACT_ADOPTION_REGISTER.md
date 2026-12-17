@@ -42,6 +42,7 @@ The initial root Library listing exposed all nested paths. The folder-specific p
 | `SUPERSEDED` | Demonstrably replaced by a later, verified artifact | Retain for audit; do not reintroduce. |
 | `DUPLICATE_CANDIDATE` | Name/size suggest a duplicate, byte identity not proven | Do not deduplicate/delete until cryptographic comparison. |
 | `PENDING` | Required evidence unavailable or incomplete | No adoption; identify the missing evidence. |
+| `CHECKSUM_CLAIM_ONLY` | A checksum sidecar was read, but the original bytes were unavailable for recomputation | Preserve the declared digest; do not treat it as verified integrity or adoption evidence. |
 | `REJECT` | Proven unsafe, incompatible, unlicensed or out of scope | Do not adopt; retain decision evidence. |
 
 A filename, version number, upload timestamp, file size, sidecar checksum, audit claim or previous “NO-GO” label is not sufficient by itself to authorize source adoption.
@@ -56,102 +57,102 @@ The following archive family is present. It contains the base archive (v1), numb
 
 | # | Library path | Intake status | Reason |
 |---:|---|---|---|
-| 001 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 002 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v2.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 003 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v3.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 004 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v4.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 005 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v5.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 006 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v6.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 007 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v7.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 008 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v8.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 009 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v9.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 010 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v10.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 011 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v11.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 012 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v13.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 013 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v14.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 014 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v15.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 015 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v16.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 016 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v18.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 017 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v19.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 018 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v20.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 019 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v21.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 020 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v22.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 021 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v23.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 022 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v24.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 023 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v25.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 024 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v26.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 025 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v27.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 026 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v28.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 027 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v30.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
+| 001 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 002 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v2.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 003 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v3.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 004 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v4.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 005 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v5.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 006 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v6.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 007 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v7.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 008 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v8.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 009 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v9.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 010 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v10.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 011 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v11.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 012 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v13.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 013 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v14.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 014 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v15.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 015 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v16.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 016 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v18.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 017 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v19.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 018 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v20.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 019 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v21.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 020 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v22.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 021 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v23.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 022 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v24.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 023 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v25.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 024 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v26.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 025 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v27.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 026 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v28.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 027 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v30.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
 | 028 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v30(1).zip` | DUPLICATE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 029 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v31.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 030 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v32.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 031 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v33.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 032 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v34.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 033 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v35.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 034 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v36.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 035 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v37.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 036 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v38.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 037 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v39.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 038 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v40.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 039 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v41.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 040 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v42.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 041 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v43.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 042 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v44.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 043 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v45.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 044 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v46.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 045 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v47.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 046 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v48.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 047 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v49.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 048 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v50.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 049 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v51.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 050 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v52.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 051 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v53.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 052 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v54.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 053 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v55.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 054 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v56.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 055 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v57.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 056 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v58.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 057 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v59.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 058 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v60.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 059 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v61.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 060 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v62.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 061 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v63.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 062 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v64.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 063 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v65.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 064 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v66.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 065 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v67.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 066 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v68.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 067 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v69.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 068 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v70.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 069 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v71.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 070 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v72.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 071 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v73.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
-| 072 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v75.zip` | HISTORICAL_RELEASE_CANDIDATE | ZIP bytes unavailable; no code/file adoption permitted. |
+| 029 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v31.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 030 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v32.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 031 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v33.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 032 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v34.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 033 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v35.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 034 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v36.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 035 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v37.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 036 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v38.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 037 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v39.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 038 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v40.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 039 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v41.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 040 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v42.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 041 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v43.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 042 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v44.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 043 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v45.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 044 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v46.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 045 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v47.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 046 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v48.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 047 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v49.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 048 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v50.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 049 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v51.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 050 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v52.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 051 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v53.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 052 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v54.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 053 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v55.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 054 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v56.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 055 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v57.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 056 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v58.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 057 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v59.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 058 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v60.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 059 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v61.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 060 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v62.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 061 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v63.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 062 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v64.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 063 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v65.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 064 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v66.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 065 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v67.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 066 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v68.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 067 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v69.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 068 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v70.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 069 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v71.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 070 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v72.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 071 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v73.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
+| 072 | `/Klar-Dating/Klar_05.10.2026_Release_Hardening_2026-10-06_v75.zip` | PENDING | ZIP bytes unavailable; no code/file adoption permitted. |
 
 ### 4.2 Other project ZIP archives — 19 files
 
 | # | Library path | Size (bytes) | Metadata date | Decision | Rationale |
 |---:|---|---:|---|---|---|
-| 074 | `/Klar-Dating/Klar-Dating-main_Github_12.10.2026.zip` | 2,748,223 | 2026-10-12 | CANDIDATE_FOR_COMPARISON | Latest named GitHub export in folder; still 66 days older than current repository baseline. Archive bytes unavailable. |
-| 075 | `/Klar-Dating/Klar_12.10.2026.zip` | 6,301,433 | 2026-10-12 | CANDIDATE_FOR_COMPARISON | Same-day full project export candidate; content/relationship to GitHub export unknown. |
+| 074 | `/Klar-Dating/Klar-Dating-main_Github_12.10.2026.zip` | 2,748,223 | 2026-10-12 | PENDING | Latest named GitHub export in folder; still 66 days older than current repository baseline. Archive bytes unavailable. |
+| 075 | `/Klar-Dating/Klar_12.10.2026.zip` | 6,301,433 | 2026-10-12 | PENDING | Same-day full project export candidate; content/relationship to GitHub export unknown. |
 | 076 | `/Klar-Dating/Klar-App-main_Github_02.10.2026.zip` | 1,689,101 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 077 | `/Klar-Dating/Klar-App-main_Github_02.10.2026(1).zip` | 1,689,101 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
 | 078 | `/Klar-Dating/klar-–-echte-gespräche-statt-swipes.zip` | 4,197,996 | 2026-10-06 | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 079 | `/Klar-Dating/klar-–-echte-gespräche-statt-swipes(1).zip` | 4,197,996 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
-| 080 | `/Klar-Dating/Klar_Node_Firebase_Fix_2026-10-05.zip` | 158,361 | 2026-10-12 upload | PENDING_TARGETED_DIFF | Potentially relevant targeted fix; not inspected or accepted. |
+| 080 | `/Klar-Dating/Klar_Node_Firebase_Fix_2026-10-05.zip` | 158,361 | 2026-10-12 upload | PENDING | Potentially relevant targeted fix; not inspected or accepted. |
 | 081 | `/Klar-Dating/Klar_Master_Enterprise_2026-10-05.zip` | 1,981,406 | 2026-10-06 | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 082 | `/Klar-Dating/Klar_Master_Enterprise_2026-10-05(1).zip` | 1,981,406 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
-| 083 | `/Klar-Dating/Klar_26.09.2026.zip` | 4,547,534 | 2026-10-12 upload | HISTORICAL_REFERENCE | Older dated snapshot; no technical supersession decision without contents. |
-| 084 | `/Klar-Dating/Klar_Enterprise_Konsolidierter_Projektstand_v145_2026-10-06.zip` | 2,143,282 | 2026-10-12 upload | HISTORICAL_REFERENCE | Named consolidated v145 snapshot; content not inspected. |
+| 083 | `/Klar-Dating/Klar_26.09.2026.zip` | 4,547,534 | 2026-10-12 upload | PENDING | Older dated snapshot; no technical supersession decision without contents. |
+| 084 | `/Klar-Dating/Klar_Enterprise_Konsolidierter_Projektstand_v145_2026-10-06.zip` | 2,143,282 | 2026-10-12 upload | PENDING | Named consolidated v145 snapshot; content not inspected. |
 | 085 | `/Klar-Dating/Klar_05.10.2026.zip` | 5,613,221 | 2026-10-06 | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 086 | `/Klar-Dating/Klar_05.10.2026(1).zip` | 5,613,221 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
 | 087 | `/Klar-Dating/Klar_Enterprise_Merged_RC_2026-10-03.zip` | 1,913,264 | 2026-10-06 | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 088 | `/Klar-Dating/Klar_Enterprise_Merged_RC_2026-10-03(1).zip` | 1,913,264 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
 | 089 | `/Klar-Dating/Klar_Enterprise_Consolidated_Master_2026-10-05.zip` | 2,114,531 | 2026-10-06 | DUPLICATE_CANDIDATE | Same-name (1) pair has identical size; byte identity unverified. |
 | 090 | `/Klar-Dating/Klar_Enterprise_Consolidated_Master_2026-10-05(1).zip` | 2,114,531 | 2026-10-12 upload | DUPLICATE_CANDIDATE | Same-name pair has identical size; byte identity unverified. |
-| 091 | `/Klar-Dating/Klar_05.10.2026_TypeSafe_GateAttempt.zip` | 1,962,810 | 2026-10-06 | PENDING_TARGETED_DIFF | Gate-attempt archive; likely failed/experimental candidate but title alone is not proof. |
-| 092 | `/Klar-Dating/Klar_05.10.2026_TypeSafe_Remediated.zip` | 1,963,011 | 2026-10-06 | PENDING_TARGETED_DIFF | Remediation candidate; content and verification evidence unavailable. |
+| 091 | `/Klar-Dating/Klar_05.10.2026_TypeSafe_GateAttempt.zip` | 1,962,810 | 2026-10-06 | PENDING | Gate-attempt archive; likely failed/experimental candidate but title alone is not proof. |
+| 092 | `/Klar-Dating/Klar_05.10.2026_TypeSafe_Remediated.zip` | 1,963,011 | 2026-10-06 | PENDING | Remediation candidate; content and verification evidence unavailable. |
 
 **Duplicate candidates (not confirmed):** six same-name pairs have equal sizes: `Klar-App-main_Github_02.10.2026`, `klar-–-echte-gespräche-statt-swipes`, `Klar_Master_Enterprise_2026-10-05`, `Klar_05.10.2026`, `Klar_Enterprise_Merged_RC_2026-10-03`, and `Klar_Enterprise_Consolidated_Master_2026-10-05`. The release series adds the `v30` / `v30(1)` same-size pair. Equal file size is not a cryptographic duplicate check.
 
@@ -243,7 +244,7 @@ A future ZIP or extracted member may move from `PENDING` to `ADOPT` / `PARTIAL_A
 | Asset class | Count | Final register decision today |
 |---|---:|---|
 | Historical release-hardening ZIP series | 72 | `PENDING`; no code adoption |
-| Other project ZIPs | 19 | Mix of `PENDING`, `DUPLICATE_CANDIDATE`, `HISTORICAL_REFERENCE`; no code adoption |
+| Other project ZIPs | 19 | Mix of `PENDING`, `DUPLICATE_CANDIDATE`, `PENDING`; no code adoption |
 | SHA-256 sidecars | 44 | `CHECKSUM_CLAIM_ONLY`; not independently verified |
 | PNG design assets | 2 | `REFERENCE_ONLY`; rights/provenance gate open |
 | **Total** | **137** | **Inventory complete; technical adoption approvals: 0** |
