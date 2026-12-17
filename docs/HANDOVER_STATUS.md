@@ -1,3 +1,12 @@
+## ChatGPT Library artifact intake register — 2026-12-17
+
+- Register: [Library artifact adoption register](LIBRARY_ARTIFACT_ADOPTION_REGISTER.md). Inventory scope: ChatGPT Library `/Klar-Dating/`; 137 items enumerated (91 ZIP archives, 44 SHA-256 sidecars, 2 PNG assets).
+- Comparison anchor observed on 2026-12-17: `main@5a2734496f843acb7b05b40d1f21c8a101d7b2c8` (latest commit observed at 11:01 UTC; use as a comparison ref only, not as a newly revalidated green release baseline).
+- Intake result: metadata inventory complete; the 91 ZIP archive contents could not be read or raw-materialized through the available Library file path. No ZIP was extracted, hashed, diffed or tested. All ZIP contents remain `PENDING`; 44 sidecars are recorded as checksum claims only because their corresponding ZIP digests could not be recomputed; 2 PNGs are reference-only pending rights/provenance checks.
+- No archive/code/configuration adoption is approved by this intake. No runtime, Rules, workflow, dependency, lockfile, Firebase, Cloud, IAM, Firestore, Storage, TTL, scheduler, secret, token, deployment or production change is included.
+- This is an intake/evidence register, not proof that historical archive contents are redundant or that all prior patches are implemented. Keep unresolved items pending until byte-level provenance, integrity, exact path-level comparison, security/privacy review and exact-head verification are recorded.
+- `productionApproved=false`; production **NO-GO**. No P0 or Go-Live gate is closed by this register.
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
