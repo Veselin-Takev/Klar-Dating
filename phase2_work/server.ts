@@ -2,6 +2,7 @@ import { logSafeFailure } from './src/server/safeErrorLog';
 import { readBoundedResponse } from './src/server/boundedResponse';
 import { rejectEncodedRequestBodies } from './src/server/middleware/requestBodyPolicy';
 import { createRequestDiagnostics } from './src/server/middleware/requestDiagnostics';
+import { requireAuth } from './src/server/middleware/requireAuth';
 import { createAnalyticsRouter } from './src/server/routes/analytics';
 import { shouldEnforceContentSecurityPolicy, shouldPermitEmulatorCspSources } from './src/server/cspRuntimePolicy';
 /**
@@ -99,7 +100,6 @@ import { emulatorCsp } from "./src/server/emulatorCsp";
 import { getServerFirebaseApp, initServerDb } from './src/server/db';
 import { getStorage } from 'firebase-admin/storage';
 import { getAuth } from 'firebase-admin/auth';
-import { validateServerAuthSession } from './src/lib/authSessionSchema';
 import crypto from 'crypto';
 
 import { appendAuditLog } from './src/server/platform/auditLog';
@@ -157,38 +157,6 @@ import {
 // Auth and Firestore share the same runtime project.
 getServerFirebaseApp();
 
-// Middleware to verify Firebase Auth Token
-const requireAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (typeof authHeader !== 'string' || !/^Bearer\s+[^\s]+$/.test(authHeader.trim())) {
-    return res.status(401).json({ error: 'Unauthorized: Missing or invalid token' });
-  }
-
-  const idToken = authHeader.trim().slice('Bearer '.length).trim();
-
-  // Validate that token matches JWT format (3 dot-separated Base64 parts)
-  if (!idToken || idToken.split('.').length !== 3) {
-    return res.status(401).json({ error: 'Unauthorized: Missing or invalid token' });
-  }
-
-  try {
-    const adminApp = getServerFirebaseApp();
-    const authInstance = getAuth(adminApp);
-    // Check Firebase revocation/disabled-user state on every protected request.
-    const decodedToken = await authInstance.verifyIdToken(idToken, true);
-
-    if (decodedToken.uid && (await getFirestore().collection('account_deletions').doc(decodedToken.uid).get()).exists) {
-      return res.status(409).json({ code: 'account_deletion_pending' });
-    }
-    const session = validateServerAuthSession(decodedToken);
-    req.user = decodedToken;
-    req.session = session;
-    next();
-  } catch {
-    console.warn('Auth token verification failed');
-    return res.status(401).json({ error: 'Forbidden: Invalid token' });
-  }
-};
 
 
 

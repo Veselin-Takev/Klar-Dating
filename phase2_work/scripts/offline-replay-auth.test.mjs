@@ -7,11 +7,19 @@ const syncBanner = readFileSync(new URL('../src/components/SyncBanner.tsx', impo
 const auth = readFileSync(new URL('../src/lib/AuthContext.tsx', import.meta.url), 'utf8');
 const send = readFileSync(new URL('../src/server/messages.ts', import.meta.url), 'utf8');
 const server = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+const requireAuth = readFileSync(new URL('../src/server/middleware/requireAuth.ts', import.meta.url), 'utf8');
 
-test('protected API obtains and verifies Firebase identity before mounting chat router', () => {
-  assert.match(server, /verifyIdToken\(idToken, true\)/);
-  assert.match(server, /req\.user = decodedToken/);
-  assert.ok(server.indexOf('req.user = decodedToken') < server.indexOf("app.use('/api', createChatRouter())"));
+test('protected API verifies Firebase identity before mounting the chat router', () => {
+  assert.match(requireAuth, /verifyIdToken\(idToken, true\)/);
+  assert.match(requireAuth, /req\.user = decodedToken/);
+  assert.match(server, /import \{ requireAuth \} from '\.\/src\/server\/middleware\/requireAuth'/);
+
+  const authBoundary = server.indexOf('app.use("/api", (req, res, next) =>');
+  const chatRouter = server.indexOf("app.use('/api', createChatRouter())");
+  assert.ok(authBoundary >= 0, 'global API authentication boundary must exist');
+  assert.match(server, /return requireAuth\(req, res, next\)/);
+  assert.ok(chatRouter > authBoundary, 'chat router must remain behind the global API auth boundary');
+
   assert.match(send, /const uid = currentUserId\(req\)/);
 });
 
