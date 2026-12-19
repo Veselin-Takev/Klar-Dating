@@ -1,8 +1,8 @@
 # Klar External Reviewer & Project Protection Policy
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Owner:** Repository owner  
-**Last reviewed:** 2026-12-19  
+**Last reviewed:** 2026-12-20  
 **Status:** Policy baseline; implementation evidence is tracked separately  
 **Release authority:** Repository owner only  
 **Production state:** `productionApproved=false`; production remains **NO-GO**
@@ -147,6 +147,49 @@ Each finding must include:
 - Whether the finding blocks a release.
 
 The reviewer should initially deliver findings only. Implementation is a separate task and PR.
+
+### 8.1 Initial code-review assignment — Firebase authentication middleware
+
+The initial code-only review target is the merged application change in
+[PR #445](https://github.com/Veselin-Takev/Klar-Dating/pull/445), not this
+documentation PR #446.
+
+- **Review target:** `main@92029937f76d5ba0de4fcb0f8f997fccc880087c`
+  (merge commit for PR #445; current main snapshot observed 2026-12-20).
+- **PR head before merge:** `0ce8074366d51cb4a67227b87f2f8622464a4127`.
+- **Base before change:** `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5`.
+- **Diff:** exactly seven files; see the PR Files view. No dependency or
+  lockfile change was included.
+- **Scope:** extraction and hardening of Firebase `requireAuth` middleware,
+  its global API-boundary wiring, auth-boundary regression scripts and focused
+  runtime tests.
+
+Ask the reviewer to inspect the code and logic diff only; documentation and
+general prose can be skipped. Prioritize:
+1. Firebase ID-token verification, revocation and disabled-user handling.
+2. Classification of invalid-token errors (401) versus Auth service/configuration
+   failures (503), including whether all relevant SDK error classes are handled
+   safely and consistently.
+3. Account-deletion hold behavior (409) and fail-closed behavior when the
+   account status cannot be read (503).
+4. UID binding between the verified Firebase token and validated session before
+   assigning `req.user` / `req.session` or calling `next()`.
+5. Global `/api` authentication boundary, public endpoint exemptions and
+   middleware/router ordering.
+6. Safe logging, information disclosure, error handling and negative-path tests.
+7. Any authorization, tenant-isolation, race-condition or bypass implications
+   introduced by the extraction.
+
+**Deliverable:** findings only, each tied to the exact reviewed SHA and
+file/line, with severity, impact, reproducible synthetic-data evidence,
+confidence, remediation and a regression-test recommendation. Do not push,
+commit, open a PR, modify settings, access infrastructure or use real data.
+Any implementation is a separate owner-approved task and PR.
+
+The exact-head GitHub checks recorded for the merged PR #445 head were
+Klar Enterprise CI #2429 and Enterprise Compliance & Security Audit Gate #259;
+both reported success. These checks are supporting evidence, not a substitute
+for independent code review or production approval.
 
 ## 9. Release and change authority
 
