@@ -125,3 +125,17 @@ PR #443 was rechecked at head `b51911efcf1462b2cb6087db13e47aa3b0774d29` against
 - No branch reconciliation or application-code/lockfile mutation was performed in this review. A documentation commit will change the PR head, so the two current run results remain evidence for the prior head only; fresh exact-head checks will be required after the documentation update.
 
 Decision: **do not merge #443**. Request explicit approval before reconciling code changes into the existing PR branch. `productionApproved=false`; production remains **NO-GO**.
+
+
+## PR #443 — exact-head revalidation and current blocker — 2026-12-19 21:xx CET
+
+Revalidated open Draft PR #443 at head `ab91158f37a47d9f21129993b8531c6e5c70ae49` against current main `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+
+- Branch comparison: **15 ahead / 2 behind**; merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`. The diff against main remains limited to `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Exact-head Enterprise Compliance & Security Audit run [#50538469243](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538469243): **FAILURE**. The hard-fail step `5. Dependency Audit — Production Runtime (Hard-Fail High+)` failed; the Production Build step was skipped as a consequence. TypeScript, unit tests, compliance/security checks and Gitleaks passed in this audit job.
+- The audit log (Bun 1.4.5) reports `vite@8.3.5` as a direct dependency and through `@tailwindcss/vite`, `@vitejs/plugin-react`, and `vitest > @vitest/mocker`, with critical [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The full supply-chain audit also detects the same advisory; its result is reported separately as advisory by the workflow. Do not suppress either finding or weaken the hard-fail gate.
+- The current-main Vite remediation in PR #444 is not yet present in this PR branch because #443 remains two commits behind main. The missing main commits are the Vite 8.3.7 dependency/lockfile update (#444) and the complete Firebase auth middleware hardening (#445). Do not apply a duplicate Vite-only patch; review and reconcile both complete commits together after explicit approval.
+- Exact-head Klar Enterprise CI run [#50538469131](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538469131) was **IN PROGRESS** at observation time. The validate job had completed static gates, typecheck and Functions build; tests were still running, and subsequent build, production smoke and browser acceptance steps had not yet run. No CI pass is claimed.
+- These workflow results are evidence for `ab91158f37a47d9f21129993b8531c6e5c70ae49` only. This documentation update creates a new head; fresh exact-head checks will be required afterward. Keep #443 Draft and do not merge.
+
+Decision: first obtain explicit GO for controlled reconciliation of the two complete main commits into the existing PR branch; then review all incoming paths (especially auth middleware and tests), run frozen install and full CI/security validation, and update this record against the resulting exact SHA. No code, lockfile, cloud or production mutation was performed in this review. `productionApproved=false`; production **NO-GO**.
