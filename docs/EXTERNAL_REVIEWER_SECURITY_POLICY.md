@@ -113,7 +113,7 @@ For every proposed change:
 - Resolve every material review thread with a documented disposition.
 - Never enable auto-merge for this governance process.
 
-The current observed ruleset requires `validate` but has zero required approving reviews and does not require CODEOWNERS review or conversation resolution. Those are known governance gaps, not assumed protections. Any change to rulesets or repository security settings requires a separate owner-approved task; this documentation PR does not change settings.
+The current observed ruleset requires `validate` but has zero required approving reviews and does not require CODEOWNERS review or conversation resolution. Those are confirmed governance gaps, not assumed protections. See the dated read-only audit in Section 12. Any change to rulesets or repository security settings requires a separate owner-approved task; this documentation PR does not change settings.
 
 ## 7. Data protection and GDPR
 
@@ -194,7 +194,95 @@ At review completion:
 
 Do not mark a control complete based only on this policy. Attach evidence and the date of verification.
 
-## 12. References
+## 12. Repository control audit — 2026-12-19
+
+This section records a read-only inspection of the public GitHub repository at
+`main@92029937f76d5ba0de4fcb0f8f997fccc880087c`. It is an API-visible snapshot,
+not a penetration test, full account audit, or certification. See
+`docs/GITHUB_SECURITY_POSTURE_2026-12-19.md` for evidence, limitations and actions.
+
+### Confirmed controls
+
+- Repository visibility is public and forking is enabled. No license metadata was
+  returned by the repository API. Public visibility is not an open-source license.
+- Active ruleset `main – CI und PR-Pflicht` applies to `main` and
+  `release/*`, prevents deletion and non-fast-forward updates, and requires the
+  strict `validate` status check.
+- The ruleset currently requires **zero** approving reviews, does not require
+  CODEOWNERS approval and does not require review-thread resolution. No bypass
+  actors are listed; the connected identity cannot bypass the ruleset.
+- Root `CODEOWNERS` assigns technical ownership to the repository owner,
+  including `.github/`, critical application paths and security-sensitive files.
+  This is owner accountability, not independent review.
+- The normal CI workflow declares `contents: read`, checks out with
+  `persist-credentials: false`, and the inspected workflow action references
+  use full commit SHAs.
+- The Enterprise Compliance & Security workflow declares `contents: read`
+  at workflow level and `pull-requests: write` for its audit job to publish
+  truthful PR results. This write permission is a narrowly scoped exception
+  that must remain limited to the audit job.
+- The release workflow is tag-triggered, targets a GitHub Environment named
+  `production`, and requests job-level `packages: write`, `id-token: write`,
+  `attestations: write` and `artifact-metadata: write`. It publishes a
+  container image and release evidence. Environment protection, variables,
+  secrets and deployment restrictions were not accessible to this audit.
+- Dependabot configuration covers GitHub Actions, Bun, npm Functions and Docker
+  on a weekly schedule.
+
+### Confirmed gaps and limitations
+
+- The ruleset has no independent approval requirement and no required review
+  conversation resolution. This is a confirmed configuration gap.
+- The branch-protection detail endpoint returned HTTP 403. The branch response
+  reports a legacy protection object with enforcement disabled; the active
+  ruleset is the observed effective protection mechanism. Do not infer more.
+- Repository Actions permission endpoints, collaborator inventory, deploy-key
+  inventory and security-and-analysis settings were not accessible through the
+  available read-only integration. Secret Scanning, Push Protection, dependency
+  graph, Dependabot alerts, Code Scanning, Actions fork policy and Environment
+  reviewers therefore remain **unverified**.
+- A root `CODEOWNERS` file exists. It contains only the owner as code owner;
+  no independent reviewer or security specialist is configured.
+- The repository API returned `license: null`. A separate licensing decision
+  is required before accepting external contributions or asserting reuse rights.
+- The PR audit workflow uses `pull-requests: write` to post its audit comment.
+  Preserve job-level least privilege and verify fork behavior and workflow
+  trust boundaries before expanding its permissions.
+- The release workflow can publish a GHCR container on a version-tag push after
+  its approval gate. Production Environment protections and the approval
+  variable are not verified here. No tag, release, deployment or cloud mutation
+  was performed by this audit.
+
+### Required owner actions
+
+1. Inspect GitHub **Settings → Collaborators and teams**, Apps, deploy keys,
+   fine-grained tokens and access grants; remove unknown or unnecessary access.
+2. Inspect **Settings → Actions → General**. Set the default
+   `GITHUB_TOKEN` permission to read-only, restrict allowed actions, and
+   prevent workflows from approving PRs or creating PRs unless a documented
+   workflow requires it.
+3. Inspect **Settings → Code security and analysis**. Verify dependency graph,
+   Dependabot alerts/security updates, secret scanning and push protection;
+   enable eligible protections after checking availability and alert handling.
+4. Review the secret-scanning alert queue and scan current and historical Git
+   content. Any exposed credential must be revoked/rotated; deleting a file is
+   not remediation.
+5. Review **Settings → Environments → production**. Confirm required reviewers,
+   deployment branch/tag restrictions, environment secrets and variables.
+   Do not change or trigger production settings under this documentation task.
+6. Propose a separate, owner-approved ruleset change requiring at least one
+   independent approval for changes where an independent reviewer is available,
+   required conversation resolution, and CODEOWNERS review for sensitive paths.
+   If no independent reviewer is available, retain the explicit manual
+   owner-controlled exception and do not pretend CODEOWNERS is independent.
+7. Decide repository licensing and contribution IP terms before accepting
+   external code.
+
+No settings were changed during this audit. These actions remain open until
+verified by dated evidence. A public repository reviewer does not need write
+access for the initial findings-only review.
+
+## 13. References
 
 - GitHub, [Quickstart for securing your repository](https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository)
 - GitHub, [Protecting against security threats](https://docs.github.com/en/code-security/tutorials/secure-your-organization/protect-against-threats)
