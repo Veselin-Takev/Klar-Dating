@@ -159,7 +159,7 @@ private vulnerability reporting.
 | Code Scanning / CodeQL | Detects code and workflow weaknesses | Verify default setup or reviewed workflow; triage findings | Workflow/configuration and alert evidence |
 | Private vulnerability reporting | Enables coordinated disclosure without public exploit details | Verify enabled and test disclosure instructions without submitting a live vulnerability | Settings evidence and SECURITY.md contact route |
 | Dependency Review gate | Detects vulnerable dependency changes before merge | Assess compatibility with Bun/npm/Docker manifests; propose PR gate separately | Sample PR output and reviewed policy |
-| Workflow dependency lockfile | GitHub documents lockfiles as stronger than standalone action SHA pinning where supported | Evaluate supported lockfile feature and transitive action resolution; retain full SHA pins until migration is verified | Reproducible lockfile and CI proof |
+| Workflow dependency lockfile | Stronger than standalone SHA pins because it locks direct and transitive actions; GitHub's current setup guide lists GitHub Enterprise Cloud as the eligible product | Verify plan eligibility first. If unavailable, retain full-SHA pins and Dependabot; if eligible, pilot the generated lockfile on a dedicated branch and validate every workflow before adoption | Eligibility evidence, generated lockfile, CI proof and reviewed diff |
 | Production Environment protection | Prevents unreviewed publication | Verify required reviewers, allowed refs, secrets and deployment history | Environment configuration evidence |
 | Artifact provenance | Connects release artifacts to validated source | Verify SBOM, attestations, source SHA and identity; do not infer trust from artifact existence alone | Attestation verification and release evidence |
 
@@ -199,6 +199,8 @@ as draft guidance only and do not claim certification or conformance to it.
 - GitHub, [Secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
 - GitHub, [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 - GitHub, [Secure use reference for GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- GitHub, [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
+- GitHub, [Locking action dependencies in a repository's workflows](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies)
 - NIST, [SP 800-218 SSDF 1.1 — final](https://csrc.nist.gov/pubs/sp/800/218/final)
 - NIST, [SP 800-218 Rev. 1 / SSDF 1.2 — Initial Public Draft](https://csrc.nist.gov/pubs/sp/800/218/r1/ipd)
 
