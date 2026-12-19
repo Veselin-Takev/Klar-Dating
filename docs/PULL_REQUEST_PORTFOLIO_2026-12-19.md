@@ -107,3 +107,21 @@ The audit workflow's job-level default is `working-directory: phase2_work`; it i
 - The inspected `phase2_work/vite.config.ts` has `allowedHosts: true`, but no explicit `server.host` was found in that file and the inspected package scripts invoke Vite for builds, not with `--host`. This does not prove runtime isolation; validate actual dev-server launch and network binding before asserting the advisory's exploit precondition is absent.
 
 Recommended next action: update/reconcile #443 with current main in a controlled, isolated PR worktree, review all nine incoming paths, then run frozen install, complete CI and security audit on the resulting exact head. Preserve #443 as draft until all required checks pass. No code, lockfile, cloud or production mutation was performed in this documentation-only step.
+
+
+## Latest exact-head revalidation — 2026-12-19
+
+PR #443 was rechecked at head `b51911efcf1462b2cb6087db13e47aa3b0774d29` against current main `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+
+- PR state: open / draft; GitHub mergeable flag `true`, merge state `behind`. This is not merge approval.
+- Branch divergence: **13 ahead / 2 behind**; merge base remains `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`.
+- PR diff versus main remains documentation-only: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Exact-head Klar Enterprise CI run [#50538224167](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224167): **in progress** at observation time (job `validate`, Functions build step in progress).
+- Exact-head Enterprise Compliance & Security Audit run [#50538224147](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224147): production dependency audit step **failed**. The job log from Bun `1.4.5` reports `vite@8.3.5` as a direct dependency and via `@tailwindcss/vite` and `vitest > @vitest/mocker`, with critical [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). Both the hard-fail production audit and the full supply-chain audit report the finding. This is a confirmed audit failure on the exact PR head.
+- Main's two commits missing from #443 are identified:
+  - `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` — `fix(deps): bump vite to 8.3.7 (GHSA-p4f5-76q4-ffq7) (#444)`; updates the active `phase2_work/package.json` and `phase2_work/bun.lock`.
+  - `92029937f76d5ba0de4fcb0f8f997fccc880087c` — `refactor(auth): extract and harden Firebase auth middleware (#445)`; changes the authentication middleware, server wiring, tests and lockfile.
+- The Vite fix is already on main; do not make a duplicate one-file patch. Recommended controlled action is to reconcile #443 with current main and review both commits in full, including the #445 authentication changes. Preserve the draft state and run frozen install, complete CI and security audit on the resulting exact head.
+- No branch reconciliation or application-code/lockfile mutation was performed in this review. A documentation commit will change the PR head, so the two current run results remain evidence for the prior head only; fresh exact-head checks will be required after the documentation update.
+
+Decision: **do not merge #443**. Request explicit approval before reconciling code changes into the existing PR branch. `productionApproved=false`; production remains **NO-GO**.
