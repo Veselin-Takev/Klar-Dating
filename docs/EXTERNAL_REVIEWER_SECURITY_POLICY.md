@@ -282,14 +282,73 @@ No settings were changed during this audit. These actions remain open until
 verified by dated evidence. A public repository reviewer does not need write
 access for the initial findings-only review.
 
-## 13. References
+## 14. Current best-practice alignment — 2026-12-19
+
+This policy is aligned to the currently published GitHub repository and Actions
+security guidance and NIST SSDF. It is a practical control baseline, not a claim
+of certification or compliance.
+
+### Public-repository security baseline
+
+For this public repository, the owner should verify and enable, where available:
+- Dependency graph and Dependabot alerts;
+- Dependabot security updates, with a defined triage and merge SLA;
+- Secret Scanning and Push Protection;
+- Code Scanning / CodeQL, including workflow security analysis;
+- Private vulnerability reporting, so researchers can disclose findings without
+  publishing exploit details in public issues.
+
+A control is not considered implemented until its setting and operational
+evidence have been checked. Alert generation alone is insufficient: assign an
+owner, severity, due date, remediation PR and closure evidence.
+
+### GitHub Actions and release integrity
+
+- Keep workflow permissions minimal at workflow and job level; prefer read-only
+  `GITHUB_TOKEN` by default and grant write scopes only to the job that needs them.
+- Keep third-party Actions pinned to verified full-length commit SHAs. GitHub now
+  documents workflow dependency lockfiles as a stronger option where supported;
+  evaluate that capability separately before adoption. Do not replace verified
+  SHA pins with mutable tags.
+- Avoid privileged triggers such as `pull_request_target` and `workflow_run`
+  unless there is a specific, reviewed need. Never combine privileged context
+  with checkout or execution of untrusted fork code.
+- Protect production Environment secrets with required reviewers and deployment
+  ref restrictions. Verify that only intended tags/branches can publish.
+- Preserve artifact provenance: immutable build inputs, SBOM, build attestations,
+  exact source SHA, and evidence linking the published artifact to the validated
+  source revision. Verify attestation identity and provenance rather than
+  treating the mere existence of an attestation as proof of trustworthiness.
+
+### Independent review and solo-operator exception
+
+The ideal merge gate includes an independent approval and resolution of all
+review conversations. A solo operator may not have an independent approver
+available for every change. Do not create a fictitious approval or add an
+unqualified account merely to satisfy a numeric gate. For security-sensitive
+changes, obtain a qualified external review before merge where feasible. If that
+is not feasible, document the exception, the exact SHA, compensating automated
+checks, residual risk and owner acceptance. Keep production approval separate.
+
+### NIST status
+
+NIST SP 800-218 SSDF 1.1 remains the final published baseline identified in this
+review. NIST SP 800-218 Rev. 1 / SSDF 1.2 was published as an Initial Public
+Draft on 2025-12-17; it is not a final standard. Track it as draft guidance and
+do not represent Klar as certified or compliant with a draft publication.
+
+## 15. References
 
 - GitHub, [Quickstart for securing your repository](https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository)
 - GitHub, [Protecting against security threats](https://docs.github.com/en/code-security/tutorials/secure-your-organization/protect-against-threats)
 - GitHub, [About rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
 - GitHub, [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - GitHub, [Secure use reference for GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
-- NIST, [SP 800-218 Secure Software Development Framework (SSDF)](https://csrc.nist.gov/pubs/sp/800/218/final)
+- GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
+- GitHub, [Secure use reference for GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- GitHub, [Protecting against security threats](https://docs.github.com/en/code-security/tutorials/secure-your-organization/protect-against-threats)
+- NIST, [SP 800-218 SSDF 1.1 — final](https://csrc.nist.gov/pubs/sp/800/218/final)
+- NIST, [SP 800-218 Rev. 1 / SSDF 1.2 — Initial Public Draft](https://csrc.nist.gov/pubs/sp/800/218/r1/ipd)
 - OWASP, [Software Supply Chain Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html)
 
 This policy is risk-based guidance, not a certification or legal opinion. Review it after material changes to repository visibility, ownership, infrastructure, contributors or security posture.
