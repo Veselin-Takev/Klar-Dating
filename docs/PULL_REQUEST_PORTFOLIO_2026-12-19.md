@@ -139,3 +139,33 @@ Revalidated open Draft PR #443 at head `ab91158f37a47d9f21129993b8531c6e5c70ae49
 - These workflow results are evidence for `ab91158f37a47d9f21129993b8531c6e5c70ae49` only. This documentation update creates a new head; fresh exact-head checks will be required afterward. Keep #443 Draft and do not merge.
 
 Decision: first obtain explicit GO for controlled reconciliation of the two complete main commits into the existing PR branch; then review all incoming paths (especially auth middleware and tests), run frozen install and full CI/security validation, and update this record against the resulting exact SHA. No code, lockfile, cloud or production mutation was performed in this review. `productionApproved=false`; production **NO-GO**.
+
+
+## PR #443 — controlled reconciliation with current main — 2026-12-19
+
+**Reconciliation result (before this documentation follow-up):**
+
+- Main/base SHA: `92029937f76d5ba0de4fcb0f8f997fccc880087c`; tree `c8a620c54aea7f3e3f5445b699186c4c20d0abf0`.
+- PR head after guarded update-branch: `7b8f0cfc3741f42195d4c25e4741c36c7624d433`.
+- Branch comparison: **18 ahead / 0 behind**, merge base equals current main. PR remains open / Draft; no PR merge or auto-merge.
+- Diff versus main remains exactly three docs: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+
+**Incoming commits reviewed:**
+
+| Source | Complete change reviewed | Result |
+|---|---|---|
+| #444 `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` | `phase2_work/package.json`, `phase2_work/bun.lock` | Active phase2 Vite dependency and lock move from 8.3.5 to patched 8.3.7; retain the complete lock update. |
+| #445 `92029937f76d5ba0de4fcb0f8f997fccc880087c` | Seven paths: auth-boundary scripts, server wiring, extracted middleware, regression tests | Reviewed full patches. No lockfile change in #445. Auth boundary remains global for `/api`; revocation, deletion hold and UID-bound session validation are preserved/hardened. |
+
+Auth source-level review: the new middleware uses `verifyIdToken(idToken, true)`; distinguishes invalid token errors from technical Auth errors; fails closed with 503 on technical Auth/account-status lookup failures; checks deletion pending before setting `req.user` / `req.session`; validates the session UID against the verified Firebase UID; and calls `next()` only after those checks. Added tests cover invalid/revoked tokens, service errors, deletion pending, missing UID, unauthenticated/mismatched session and successful forwarding. Complete test execution and independent security review remain required.
+
+**SHA-bound workflow status at pre-documentation head** `7b8f0cfc3741f42195d4c25e4741c36c7624d433`:
+
+| Workflow | Run | Observed state | Notes |
+|---|---:|---|---|
+| Klar Enterprise CI | [#50539012439](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539012439) | In progress | Scope/regression preflights passed; dependency install was running. No overall pass. |
+| Enterprise Compliance & Security Audit Gate | [#50539012445](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539012445) | In progress | Frozen-lockfile install passed; TypeScript check was running. No overall pass. |
+
+This documentation follow-up creates a new PR head, so the two runs above are not final-head approval evidence. Fresh exact-head CI and audit runs are required; do not recursively amend docs just to chase their own run IDs.
+
+**Decision:** keep PR #443 Draft. No merge, no auto-merge, no local worktree mutation, no cloud/production mutation. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
