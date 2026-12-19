@@ -313,21 +313,18 @@ successful CI as independent review or release approval.
 ### PR #446 documentation validation
 
 PR #446 remains a Draft documentation-only PR with exactly four documentation
-paths; it contains no application/runtime code or tests. Its exact head is
-`c6e07ea9d5eafef3b1cf75b0d1101d6fe0ad1cfc`, base
-`92029937f76d5ba0de4fcb0f8f997fccc880087c`, 13 commits ahead and 0 behind
+paths; it contains no application/runtime code or tests. Its latest exact head
+is `09928b9f0d3b53d68940cf2670090b2560bfb4f1`, base
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`, 15 commits ahead and 0 behind
 at the time of this check.
 
-Both required workflows have now completed successfully on that exact head:
-- [Klar Enterprise CI #2461](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50551528681): success, including TypeScript, tests, build, production smoke and Browser Acceptance.
-- [Enterprise Compliance & Security Audit Gate #291](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50551528641): success.
+Latest exact-head workflow evidence:
+- [Enterprise Compliance & Security Audit Gate #292](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552394614): **success** (run ID `50552394614`).
+- [Klar Enterprise CI #2462](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552394567): **in progress** at the latest observation; Browser Acceptance was the active step. Do not mark the required CI as passed until the run completes successfully.
 
-The audit gate and CI are separate signals; both are required. The earlier
-accessibility failure on prior head `a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2`
-remains historical evidence and must not be erased from the record. PR #446
-has not been merged, and these documentation checks do not change production
-approval or close any P0 / Go-Live gate.
+The preceding exact head `c6e07ea9d5eafef3b1cf75b0d1101d6fe0ad1cfc` passed both Klar Enterprise CI #2461 and Enterprise Compliance & Security Audit Gate #291. The earlier accessibility failure on prior head `a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2` remains historical evidence and must not be erased from the record.
 
+The audit gate and CI are separate signals; both are required on the same exact head. PR #446 has not been merged. These documentation checks do not change production approval or close any P0 / Go-Live gate.
 ## 10. References
 
 - GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
