@@ -325,6 +325,34 @@ Latest exact-head workflow evidence:
 The preceding exact head `c6e07ea9d5eafef3b1cf75b0d1101d6fe0ad1cfc` passed both Klar Enterprise CI #2461 and Enterprise Compliance & Security Audit Gate #291. The earlier accessibility failure on prior head `a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2` remains historical evidence and must not be erased from the record.
 
 The audit gate and CI are separate signals; both are required on the same exact head. PR #446 has not been merged. These documentation checks do not change production approval or close any P0 / Go-Live gate.
+## 9.1 Final exact-head validation — 2026-12-20
+
+The previous subsection records an earlier observation and is superseded by this
+final poll. PR #446 head
+`adb890a5b2bd0583e853c42e455098d5bb9e6bc5` was checked directly:
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Klar Enterprise CI #2463 | [50552983632](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552983632) | **success** |
+| Enterprise Compliance & Security Audit Gate #293 | [50552983607](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552983607) | **success** |
+
+Both runs are associated with the same exact head SHA. This supersedes the
+earlier pending/in-progress status recorded for that SHA. Prior-head successes
+remain historical and are not used as substitutes.
+
+At this validation:
+- PR #446 is open, Draft, and not merged.
+- GitHub reports `mergeable=true`.
+- Base `main` is `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+- Compare reports 16 commits ahead and 0 behind.
+- Exactly four documentation paths are changed: `CONTRIBUTING.md`,
+  `SECURITY.md`, `docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md`, and
+  `docs/GITHUB_SECURITY_POSTURE_2026-12-19.md`.
+
+This is CI/audit validation only. It is not independent security review,
+production approval, or authorization to merge. The PR remains Draft pending
+owner review and any required governance decisions. Production remains NO-GO.
+
 ## 10. References
 
 - GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
