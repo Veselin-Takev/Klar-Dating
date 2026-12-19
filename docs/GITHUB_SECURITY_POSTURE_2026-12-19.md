@@ -101,8 +101,8 @@ The available integration did not permit verification of:
 - Installed GitHub Apps, deploy keys and fine-grained personal access tokens;
 - Actions general settings and default token permissions;
 - Fork pull-request workflow restrictions;
-- Secret Scanning and Push Protection;
-- Secret-scanning alert queue and historical secret exposure;
+- Secret-scanning alert inventory, enabled custom patterns and historical alert disposition. GitHub documents that secret scanning runs automatically for public repositories; this audit could not inspect the repository's alert queue or coverage details.
+- Push Protection status and bypass history;
 - Dependency graph, Dependabot alerts/security updates and dependency review;
 - Code Scanning / CodeQL configuration;
 - GitHub Environment `production` required reviewers, deployment branch restrictions, variables and secrets;
@@ -143,16 +143,19 @@ This audit:
 ## 9. Current best-practice delta and owner decisions
 
 GitHub's current repository guidance recommends, at minimum for public repositories,
-verifying Dependency Graph, Dependabot alerts, Secret Scanning, Push Protection
-and Code Scanning. GitHub also recommends `SECURITY.md` and private vulnerability
-reporting. The current audit could not verify the feature settings or alert queues;
-these controls remain **unverified**, not presumed enabled.
+Dependency Graph, Dependabot alerts, Secret Scanning, Push Protection and Code
+Scanning. GitHub documents that Secret Scanning runs automatically for public
+repositories. This audit could not inspect Klar's alert queue, pattern coverage or
+bypass history; those operational details remain **unverified**. Dependency Graph,
+Dependabot alerts, Push Protection and Code Scanning settings also remain
+**unverified**, not presumed enabled. GitHub also recommends `SECURITY.md` and
+private vulnerability reporting.
 
 | Control / improvement | Why it matters | Owner action | Evidence to retain |
 |---|---|---|---|
 | Dependency graph + Dependabot alerts | Identifies known vulnerable dependencies | Verify both settings; dependency graph is a prerequisite for Dependabot alerts | Settings snapshot and alert triage record |
 | Dependabot security updates | Turns relevant alerts into proposed remediation PRs | Verify enabled and establish response SLA | Settings evidence and sample alert/PR |
-| Secret Scanning + Push Protection | Detects existing leaked credentials and blocks supported new secret pushes | Verify settings and alert queue; inspect bypasses | Dated settings and redacted alert inventory |
+| Secret Scanning + Push Protection | Detects existing leaked credentials and blocks supported new secret pushes | Verify repository push-protection status and bypasses; review the secret-scanning alert queue and pattern coverage | Dated settings and redacted alert inventory |
 | Code Scanning / CodeQL | Detects code and workflow weaknesses | Verify default setup or reviewed workflow; triage findings | Workflow/configuration and alert evidence |
 | Private vulnerability reporting | Enables coordinated disclosure without public exploit details | Verify enabled and test disclosure instructions without submitting a live vulnerability | Settings evidence and SECURITY.md contact route |
 | Dependency Review gate | Detects vulnerable dependency changes before merge | Assess compatibility with Bun/npm/Docker manifests; propose PR gate separately | Sample PR output and reviewed policy |
