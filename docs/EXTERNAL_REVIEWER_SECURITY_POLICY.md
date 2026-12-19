@@ -298,9 +298,13 @@ For this public repository, the owner should verify and enable, where available:
 - Private vulnerability reporting, so researchers can disclose findings without
   publishing exploit details in public issues.
 
-A control is not considered implemented until its setting and operational
-evidence have been checked. Alert generation alone is insufficient: assign an
-owner, severity, due date, remediation PR and closure evidence.
+GitHub documents that Secret Scanning runs automatically for public repositories;
+verify alert coverage, supported/custom patterns and the alert queue rather than
+assuming operational triage is complete. Push Protection and the other listed
+settings still require an explicit settings check. A control is not considered
+operationally effective until its setting and evidence have been checked. Alert
+generation alone is insufficient: assign an owner, severity, due date, remediation
+PR and closure evidence.
 
 ### GitHub Actions and release integrity
 
