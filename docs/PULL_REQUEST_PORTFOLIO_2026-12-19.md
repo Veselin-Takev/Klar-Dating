@@ -45,7 +45,7 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 ### #443 — ChatGPT Library artifact inventory
 
 - Branch: `docs/library-artifact-intake-register-20261217`.
-- Current-main comparison: 4 commits ahead, 2 behind; changes are limited to `docs/HANDOVER_STATUS.md` and `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`.
+- Before this portfolio update, the branch was 4 commits ahead / 2 behind current main. This update added three documentation commits (portfolio report, handover link, and this final evidence correction); the resulting branch is 7 commits ahead / 2 behind current main. Changed paths are limited to `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md` and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
 - The PR description reports 137 inventory entries (91 ZIPs, 44 SHA-256 sidecars, 2 PNGs). It states 0/91 ZIP contents were readable/materializable, so ZIPs remain `PENDING`; sidecars are `CHECKSUM_CLAIM_ONLY`; PNGs are `REFERENCE_ONLY` pending provenance/licensing/consent checks.
 - No archive extraction, content hash verification, path comparison, or code/config adoption is evidenced. Do not treat filename/size similarity or sidecar claims as verified duplicate/hash evidence.
 - Exact final-head CI and audit results remain **[TO VERIFY]**. Rebase or recreate on current main, then validate the exact final head.
