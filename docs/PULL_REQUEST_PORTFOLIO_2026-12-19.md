@@ -45,7 +45,7 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 ### #443 — ChatGPT Library artifact inventory
 
 - Branch: `docs/library-artifact-intake-register-20261217`.
-- Before this portfolio update, the branch was 4 commits ahead / 2 behind current main. This update added three documentation commits (portfolio report, handover link, and this final evidence correction); the resulting branch is 7 commits ahead / 2 behind current main. Changed paths are limited to `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md` and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Before this portfolio update, the branch was 4 commits ahead / 2 behind current main. This update added three documentation commits (portfolio report, handover link, and this final evidence correction); the resulting branch is 9 commits ahead / 2 behind current main. Changed paths are limited to `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md` and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
 - The PR description reports 137 inventory entries (91 ZIPs, 44 SHA-256 sidecars, 2 PNGs). It states 0/91 ZIP contents were readable/materializable, so ZIPs remain `PENDING`; sidecars are `CHECKSUM_CLAIM_ONLY`; PNGs are `REFERENCE_ONLY` pending provenance/licensing/consent checks.
 - No archive extraction, content hash verification, path comparison, or code/config adoption is evidenced. Do not treat filename/size similarity or sidecar claims as verified duplicate/hash evidence.
 - Exact final-head CI and audit results remain **[TO VERIFY]**. Rebase or recreate on current main, then validate the exact final head.
@@ -72,7 +72,7 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 The portfolio branch currently resolves to the compare result below against main
 `92029937f76d5ba0de4fcb0f8f997fccc880087c`:
 
-- Branch comparison: **7 commits ahead / 2 behind**; merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`.
+- Branch comparison: **9 commits ahead / 2 behind**; merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`.
 - Changed paths: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
 - Latest observed Enterprise Compliance & Security Audit run [#50537503332](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503332): **FAILURE**. The failed job is `Enterprise Compliance & Security Audit`; the failed step is `5. Dependency Audit — Production Runtime (Hard-Fail High+)`. This is a hard security gate and must be investigated; do not merge or suppress advisories.
 - Latest observed Klar Enterprise CI run [#50537503295](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503295): **IN PROGRESS** at observation time. No pass is claimed.
@@ -80,3 +80,17 @@ The portfolio branch currently resolves to the compare result below against main
 - The CI and audit outcomes are separate: a running CI job does not offset a failed production dependency audit.
 
 Decision: keep PR #443 draft. Inspect the failed production dependency audit's package/advisory details, remediate through a separately scoped and reviewed dependency change if warranted, then rerun the complete audit on the final head. Do not change lockfiles or dependency versions as part of this documentation-only update.
+
+
+## Security audit detail — 2026-12-19 21:xx CET
+
+Revalidated PR #443 head `d4bc974f05b1b2842fa39f55a0367c7842c9c6e1` against main `92029937f76d5ba0de4fcb0f8f997fccc880087c`:
+
+- Comparison: **9 ahead / 2 behind**, merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`; changed paths remain documentation-only: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Enterprise Compliance & Security Audit Gate run [#50537814994](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814994): **FAILURE**, failed at `5. Dependency Audit — Production Runtime (Hard-Fail High+)`.
+- The job log reports `vite@8.3.5` and critical advisory [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The repository's `package.json` places `vite` in `devDependencies`, not `dependencies`. Nevertheless, the `bun audit --prod --audit-level=high` step reports it and exits non-zero. Treat this as a confirmed critical development-tool dependency finding and an unresolved classification discrepancy in the production-only gate; do not describe it as a confirmed production runtime dependency.
+- The advisory states that the affected condition requires the Vite dev server to be explicitly network-exposed (for example via `--host` / `server.host`). Exposure in Klar's actual configurations has **not yet been verified**. The advisory lists Vite `8.3.7` as patched for the 8.3 line. Any upgrade must be a separately scoped dependency/lockfile change with compatibility and full regression validation; it is not part of this docs-only PR.
+- Klar Enterprise CI run [#50537814961](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814961) was **IN PROGRESS** at observation time. No pass is claimed.
+- These results apply to the observed head only. The documentation commit that records them will have a new SHA and must receive fresh exact-head CI and security runs.
+
+Decision: keep #443 draft and do not merge. Investigate Vite dev-server exposure and the audit classification, then handle any dependency remediation in a separate reviewed PR. Do not suppress the advisory, weaken the hard-fail gate, or modify lockfiles in this documentation-only PR. Production remains `productionApproved=false` / **NO-GO**.
