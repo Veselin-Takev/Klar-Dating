@@ -65,3 +65,18 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 - P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN unless explicitly changed.
 - No live cloud/IAM/Firebase/Firestore/Storage/Rules/TTL/bucket/scheduler/secret/token/deployment mutation is authorized by this report.
 - This document is a point-in-time evidence snapshot, not a live status page. Refresh it before any merge decision.
+
+
+## Revalidation update — 2026-12-19 21:xx CET
+
+The portfolio branch currently resolves to the compare result below against main
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`:
+
+- Branch comparison: **7 commits ahead / 2 behind**; merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`.
+- Changed paths: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Latest observed Enterprise Compliance & Security Audit run [#50537503332](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503332): **FAILURE**. The failed job is `Enterprise Compliance & Security Audit`; the failed step is `5. Dependency Audit — Production Runtime (Hard-Fail High+)`. This is a hard security gate and must be investigated; do not merge or suppress advisories.
+- Latest observed Klar Enterprise CI run [#50537503295](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503295): **IN PROGRESS** at observation time. No pass is claimed.
+- The observed run records were returned for commit `d652f445608f0cfa38bb7096e33e343fa3b91e67`. Because this documentation update creates a new head, these runs are historical for the preceding head and must not be used as approval for the new head. The final head requires fresh exact-SHA CI and security runs.
+- The CI and audit outcomes are separate: a running CI job does not offset a failed production dependency audit.
+
+Decision: keep PR #443 draft. Inspect the failed production dependency audit's package/advisory details, remediate through a separately scoped and reviewed dependency change if warranted, then rerun the complete audit on the final head. Do not change lockfiles or dependency versions as part of this documentation-only update.
