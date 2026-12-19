@@ -721,3 +721,8 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 - Required hosted evidence: frozen `bun ci`; enterprise static gates including the tar compatibility test; full Auth/Firestore/Storage Emulator-backed `bun run test:ci`; typecheck; Functions Build; application Build; Production Smoke (CI-local emulator only); Playwright Browser Acceptance; full production and development dependency audits; Gitleaks over the complete PR range. The full supply-chain audit must no longer report the affected tar advisories. No advisory suppression or exclusion is permitted.
 - Automated outcomes for this branch's final head: **[TO VERIFY]** until the exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit workflows complete. Record exact Run IDs and `head_sha` in the PR/final handover; do not make a recursive docs-only commit to chase its own SHA.
 - This change does not establish production readiness or resolve unrelated P0 items. `productionApproved=false`; production **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, scheduler, secret or deployment mutation is part of this work.
+
+
+## PR portfolio snapshot — 2026-12-19
+
+The current point-in-time PR inventory and SHA-bound CI/security evidence are recorded in [PULL_REQUEST_PORTFOLIO_2026-12-19.md](PULL_REQUEST_PORTFOLIO_2026-12-19.md). The portfolio records three open PRs (#438, #439, #443), their current-main divergence, exact-head workflow evidence where available, and required reconciliation steps. Treat checks from prior heads as historical; exact final-head checks are required before merge. This snapshot does not approve production or close any P0/Go-Live gate. `productionApproved=false`; production remains **NO-GO**.
