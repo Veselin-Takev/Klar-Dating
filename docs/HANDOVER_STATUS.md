@@ -751,3 +751,16 @@ Current main `92029937f76d5ba0de4fcb0f8f997fccc880087c` already contains Vite `8
 The audit log shows that `bun audit --prod` still reports the Vite devDependency. Confirm Bun 1.4.5 flag semantics and policy before any gate redesign; do not suppress or weaken the hard-fail check. The inspected phase2 Vite config contains `allowedHosts: true` but no explicit `server.host`; inspected scripts invoke Vite for builds, not with `--host`. Actual runtime binding remains **[TO VERIFY]**.
 
 The preceding audit run [#50537814994](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814994) is a failure on the old PR head, not evidence for current main. CI run [#50537814961](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814961) was in progress at observation time. After any branch update, only fresh checks whose `head_sha` exactly equals the final PR head may be used for merge approval. PR #443 remains draft; `productionApproved=false`, production **NO-GO**.
+
+
+### PR #443 — latest exact-head audit and required reconciliation
+
+At PR head `b51911efcf1462b2cb6087db13e47aa3b0774d29`, exact-head Enterprise Compliance & Security Audit run [#50538224147](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224147) failed at the hard-fail production dependency audit. Bun 1.4.5 reports `vite@8.3.5` as a direct dependency and via `@tailwindcss/vite` and `vitest > @vitest/mocker`, with critical advisory GHSA-p4f5-76q4-ffq7. This confirms the previous finding on this head; it is not merely a dev-only transitive dependency report. Klar Enterprise CI run [#50538224167](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224167) was still in progress at observation time.
+
+The two missing main commits are:
+- `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` — PR #444 already upgrades active `phase2_work/package.json` and `phase2_work/bun.lock` to Vite `8.3.7`, the patched release.
+- `92029937f76d5ba0de4fcb0f8f997fccc880087c` — PR #445 extracts and hardens Firebase auth middleware and updates related server wiring/tests and lockfile.
+
+Therefore do not create a duplicate Vite-only fix. The next controlled step is to reconcile #443 with current main and review both complete commits, especially the authentication boundary/test changes. Then run frozen install, full CI and the Enterprise Security Audit on the exact resulting head. #443 remains draft and must not merge while behind or while required checks are failing/incomplete.
+
+No application-code or lockfile change was made during this review. Any branch reconciliation requires explicit approval under the plan-before-code rule. Documentation was updated on the existing PR branch only; fresh exact-head checks are required for its new head. `productionApproved=false`; production **NO-GO**.
