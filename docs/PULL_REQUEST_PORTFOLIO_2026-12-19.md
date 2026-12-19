@@ -1,0 +1,67 @@
+# Pull Request Portfolio — 2026-12-19 (21:42 CET)
+
+Repository: `Veselin-Takev/Klar-Dating`  
+Verified default branch: `main`  
+Current main SHA: `92029937f76d5ba0de4fcb0f8f997fccc880087c`  
+Current main commit time: 2026-12-19 18:23:21 UTC
+
+## Executive status
+
+There are three open pull requests: #438, #439 and #443. The exact-head CI and security results below are tied to the SHA shown; results from an older head are historical and do not authorize merging a newer head.
+
+| PR | Branch | Draft | Relation to current main | Exact-head checks | Decision |
+|---|---|---:|---|---|---|
+| [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | `dependabot/github_actions/github-actions-9683b5feef` | No | 1 ahead / 3 behind | CI failed; Security Audit failed on `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | Do not merge unchanged; reconcile workflow pins and stale config on current main |
+| [#439](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | `test/wcag22aa-agegate-navigation` | Yes | 10 ahead / 3 behind | CI success; Security Audit success on `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | Rebase/merge current main in an isolated branch, rerun exact-head gates, then complete manual WCAG checks |
+| [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443) | `docs/library-artifact-intake-register-20261217` | Yes | 4 ahead / 2 behind | Exact-head run IDs/SHA not available from this read-only snapshot; **[TO VERIFY]** | Reconcile against current main, preserve inventory provenance/limitations, then rerun exact-head checks |
+
+## Current main baseline
+
+- Klar Enterprise CI: run [#50523157371](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50523157371), completed `success`, exact head `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+- Enterprise Compliance & Security Audit Gate: run [#50523157305](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50523157305), completed `success`, exact same head.
+- These results establish a green CI/security baseline for this main SHA only. They do not establish production approval.
+
+## PR-specific evidence and action
+
+### #438 — Dependabot GitHub Actions group
+
+- Head: `cb0834699475edcf3dc9b7dfbd4f6816c839da86`.
+- Current-main comparison: 1 commit ahead, 3 behind; six workflow files changed.
+- Klar Enterprise CI run [#47926566813](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/47926566813): `failure`.
+- Enterprise Compliance & Security Audit Gate run [#47926566758](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/47926566758): `failure`.
+- Prior evidence identifies a setup-node immutable-SHA policy mismatch and a stale-workflow configuration concern. Treat these as diagnostics for the recorded head, not as proof of the current branch's exact failure details without inspecting the job logs.
+- Do not merge unchanged. Reconcile all action references against the repository's approved full-SHA policy; verify release tags, commit signatures, runtime compatibility, and supported action inputs. Re-run workflow syntax, action-pin policy, CI and security audit on the final head.
+
+### #439 — WCAG 2.2 AA age gate and navigation
+
+- Head: `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d`; validated against old base `702d92b21ae9340b51d69765f3b0202594446969`.
+- Current-main comparison: 10 commits ahead, 3 behind. The PR's earlier claim of 0 behind was accurate only at its recorded validation point.
+- Klar Enterprise CI run [#49026485160](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49026485160): `success`.
+- Enterprise Compliance & Security Audit Gate run [#49026485115](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49026485115): `success`.
+- The PR description records 1,926 tests, 60 Browser Acceptance tests, 31 WCAG browser tests and 8 component tests on that exact head. These remain historical exact-head evidence.
+- Manual 200%/400% zoom, NVDA/VoiceOver, keyboard-only, reduced-motion, forced-colors and touch-device validation remain required before any WCAG conformance claim.
+- Reconcile the three newer main commits and resolve the workflow/documentation overlaps; rerun all exact-head checks.
+
+### #443 — ChatGPT Library artifact inventory
+
+- Branch: `docs/library-artifact-intake-register-20261217`.
+- Current-main comparison: 4 commits ahead, 2 behind; changes are limited to `docs/HANDOVER_STATUS.md` and `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`.
+- The PR description reports 137 inventory entries (91 ZIPs, 44 SHA-256 sidecars, 2 PNGs). It states 0/91 ZIP contents were readable/materializable, so ZIPs remain `PENDING`; sidecars are `CHECKSUM_CLAIM_ONLY`; PNGs are `REFERENCE_ONLY` pending provenance/licensing/consent checks.
+- No archive extraction, content hash verification, path comparison, or code/config adoption is evidenced. Do not treat filename/size similarity or sidecar claims as verified duplicate/hash evidence.
+- Exact final-head CI and audit results remain **[TO VERIFY]**. Rebase or recreate on current main, then validate the exact final head.
+
+## Integration sequence
+
+1. Preserve all three PRs; no automatic closure, merge, or branch rewrite.
+2. Resolve #438's CI/action-pin policy and supported stale-workflow inputs first because it touches shared workflows.
+3. Reconcile #439 with current main and complete the manual accessibility acceptance checklist.
+4. Reconcile #443 with current main and keep the artifact evidence classification fail-closed.
+5. For each final head, record full head SHA, base SHA, merge-base/ahead/behind, CI run IDs, audit run IDs, check conclusions, review threads, and mergeability. Never reuse a green result from an earlier SHA.
+6. Merge only after required approvals, no unresolved threads, exact-head green required checks, zero unexpected conflicts, and repository branch protections are satisfied.
+
+## Governance
+
+- `productionApproved=false`; production remains **NO-GO**.
+- P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN unless explicitly changed.
+- No live cloud/IAM/Firebase/Firestore/Storage/Rules/TTL/bucket/scheduler/secret/token/deployment mutation is authorized by this report.
+- This document is a point-in-time evidence snapshot, not a live status page. Refresh it before any merge decision.
