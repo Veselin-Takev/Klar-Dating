@@ -726,3 +726,8 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 ## PR portfolio snapshot — 2026-12-19
 
 The current point-in-time PR inventory and SHA-bound CI/security evidence are recorded in [PULL_REQUEST_PORTFOLIO_2026-12-19.md](PULL_REQUEST_PORTFOLIO_2026-12-19.md). The portfolio records three open PRs (#438, #439, #443), their current-main divergence, exact-head workflow evidence where available, and required reconciliation steps. Treat checks from prior heads as historical; exact final-head checks are required before merge. This snapshot does not approve production or close any P0/Go-Live gate. `productionApproved=false`; production remains **NO-GO**.
+
+
+### PR #443 security-gate revalidation — 2026-12-19
+
+The latest observed audit for the preceding documentation head `d652f445608f0cfa38bb7096e33e343fa3b91e67` failed at production dependency audit step `5. Dependency Audit — Production Runtime (Hard-Fail High+)` (run [#50537503332](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503332)). Klar Enterprise CI run [#50537503295](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503295) was still in progress at observation time. Neither result authorizes merging the newer documentation head. Keep this PR draft and fail closed until the production dependency finding is identified and remediated, and fresh exact-head CI plus security audit both pass. No advisory suppression, lockfile change, or dependency mutation is part of this documentation-only update. `productionApproved=false`; production remains **NO-GO**.
