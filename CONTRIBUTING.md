@@ -75,8 +75,10 @@ Do not assume third-party reuse or accept contributions without resolving the
 applicable licensing and rights questions.
 
 Follow [docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md](docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md)
-for the current access model, observed GitHub controls, owner-side security
-checklist, review evidence requirements and offboarding procedure.
+for the current access model, reviewer boundaries and owner-side checklist. The
+[dated GitHub security posture audit](docs/GITHUB_SECURITY_POSTURE_2026-12-19.md)
+records the actual ruleset/workflow findings and explicitly identifies controls
+that remain unverified. Do not treat unverified settings as enabled.
 
 ## Cleanup cadence
 
