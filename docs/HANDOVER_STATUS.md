@@ -842,3 +842,18 @@ Decision: keep Draft pending independent review and governance approval. No PR m
 **Decision / guardrails:** keep PR #443 Draft; no merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependencies or lockfiles, local working copies/worktrees, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, tokens, deployment or production state was changed.
 
 **Next gate:** independent review of the documentation and artifact-adoption evidence, followed by exact-head validation and explicit governance approval.
+
+### PR #443 — final pre-documentation exact-head validation — 2026-12-19
+
+Validated PR head: `57463ceaea26bc537c46256c9f1d2560cc0acdb8`; base/main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+
+| Workflow | Run | Exact-head result | Verified job-level evidence |
+|---|---:|---|---|
+| Klar Enterprise CI | [#50543531286](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50543531286) | **SUCCESS** | Run API confirms `event=pull_request` and the exact validated head SHA above. The `validate` job passed scope/adoption preflights, frozen dependency-lock preflight, dependency installation, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Browser Acceptance. |
+| Enterprise Compliance & Security Audit Gate | [#50543531313](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50543531313) | **SUCCESS** | Run API confirms the same exact head SHA and pull-request event. Audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. |
+
+At this observation PR #443 was open / Draft; **24 ahead / 0 behind**, merge base equals main, and the diff against main contains exactly the three documentation files in scope. GitHub reported `mergeable=true` / `mergeable_state=clean`. Submitted reviews and inline review comments: **0 / 0**. Two top-level comments are automation status comments, not human approvals. Branch protection settings were not independently readable (GitHub API 403); verify required-review/check enforcement in repository settings before any merge decision.
+
+**SHA boundary:** this entry is a documentation change and therefore creates a new PR head. Runs #50543531286 and #50543531313 are authoritative only for `57463ceaea26bc537c46256c9f1d2560cc0acdb8`, not for the resulting documentation commit. Fresh exact-head CI and audit are required for the resulting head. In accordance with the anti-SHA-chasing rule, do not create another docs-only commit merely to record those subsequent run IDs; report their exact-SHA evidence in the handover.
+
+**Decision / guardrails:** retain PR #443 as Draft / Open / Unmerged pending independent review and explicit governance approval. No merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime, dependency/lockfile, local working-copy/worktree, Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed.
