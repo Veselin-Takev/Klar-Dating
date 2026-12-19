@@ -807,3 +807,21 @@ The audit workflow's posted result explicitly identifies audited head `668d1bc91
 At this observation, PR #443 remains open / Draft; branch comparison against main `92029937f76d5ba0de4fcb0f8f997fccc880087c` is **19 ahead / 0 behind**, merge base equals main, and the PR diff against main is exactly the three documentation files in scope. GitHub reports mergeable=true, but no human review has been submitted (reviews: 0; review threads: 0). Automated CI success is not a substitute for independent review or merge approval.
 
 Decision: keep Draft pending independent review and governance approval. No PR merge, auto-merge, local working-copy mutation, cloud/IAM/Firebase/Firestore/Storage/Rules/TTL/scheduler/secret/token mutation, or production deployment. `productionApproved=false`; production **NO-GO**. All P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
+
+
+## PR #443 — exact-head CI and security validation confirmed — 2026-12-19
+
+**Validated PR head:** `43f9a7842d6c5e0de40ba024c2225638358d9782`; base/main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+
+| Workflow | Run | Exact-head result | Job evidence |
+|---|---:|---|---|
+| Klar Enterprise CI | [#50541231396](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50541231396) | **SUCCESS** | Run API confirms `head_sha=43f9a7842d6c5e0de40ba024c2225638358d9782`, event `pull_request`, PR #443. The single `validate` job passed scope/regression preflights, frozen dependency installation, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Playwright Browser Acceptance. |
+| Enterprise Compliance & Security Audit Gate | [#50541231361](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50541231361) | **SUCCESS** | Run API confirms the same exact `head_sha`, event `pull_request`, PR #443. The audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. The PR audit bot comment independently reports the audited head and all required checks PASS. |
+
+**Current PR state at this observation:** open / Draft; 20 commits ahead / 0 behind current main; merge base equals main; diff against main is exactly the three documentation files in this PR. GitHub reports mergeable=true / merge state clean. Reviews: 0; review comments/threads: 0. Automated checks do not replace independent human review. Keep Draft; do not merge or enable auto-merge.
+
+**Documentation SHA boundary:** this documentation follow-up creates a new PR head. The successful runs above are evidence for `43f9a7842d6c5e0de40ba024c2225638358d9782` only. Fresh exact-head CI and audit runs are required for the resulting documentation commit. Do not create another docs-only commit merely to record those subsequent run IDs; report the final exact-SHA evidence in the handover instead.
+
+**Governance:** `productionApproved=false`; production remains **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependency or lockfile, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed. No local working copy or separate worktree was touched.
+
+**Follow-up:** obtain independent review of the documentation and evidence register; resolve all review feedback; revalidate the final head; only then consider a separately authorized merge decision.
