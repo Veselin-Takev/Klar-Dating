@@ -285,6 +285,49 @@ Disposition:
 - This documentation PR contains no application/test changes. Its own exact-head
   CI must pass before any merge decision.
 
+## 9. External code-review baseline and exact-head validation — 2026-12-20
+
+### Selected code-review target
+
+The reviewer request to skip prose/documentation is mapped to the actual
+application-code change in [PR #445](https://github.com/Veselin-Takev/Klar-Dating/pull/445),
+not documentation-only PR #446.
+
+| Evidence | Exact value |
+|---|---|
+| Current `main` / merge commit | `92029937f76d5ba0de4fcb0f8f997fccc880087c` |
+| PR #445 head before merge | `0ce8074366d51cb4a67227b87f2f8622464a4127` |
+| PR #445 base | `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` |
+| PR #445 scope | 7 files; Firebase auth middleware extraction/hardening and focused tests/scripts |
+| Dependency / lockfile changes | None |
+| PR #445 exact-head CI | Klar Enterprise CI #2429: success; Enterprise Compliance & Security Audit Gate #259: success |
+| Review mode | Public-source, read-only, findings-only; no collaborator invitation required |
+
+Review the PR #445 code diff only. Prioritize token revocation and error
+classification, account-deletion fail-closed behavior, verified Firebase UID /
+session UID binding, global API auth-boundary wiring and exemptions, safe
+logging, negative-path coverage, and any authorization or tenant-isolation
+regression. Findings must cite the exact SHA and file/line. Do not treat
+successful CI as independent review or release approval.
+
+### PR #446 documentation validation
+
+PR #446 remains a Draft documentation-only PR with exactly four documentation
+paths; it contains no application/runtime code or tests. Its exact head is
+`c6e07ea9d5eafef3b1cf75b0d1101d6fe0ad1cfc`, base
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`, 13 commits ahead and 0 behind
+at the time of this check.
+
+Both required workflows have now completed successfully on that exact head:
+- [Klar Enterprise CI #2461](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50551528681): success, including TypeScript, tests, build, production smoke and Browser Acceptance.
+- [Enterprise Compliance & Security Audit Gate #291](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50551528641): success.
+
+The audit gate and CI are separate signals; both are required. The earlier
+accessibility failure on prior head `a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2`
+remains historical evidence and must not be erased from the record. PR #446
+has not been merged, and these documentation checks do not change production
+approval or close any P0 / Go-Live gate.
+
 ## 10. References
 
 - GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
