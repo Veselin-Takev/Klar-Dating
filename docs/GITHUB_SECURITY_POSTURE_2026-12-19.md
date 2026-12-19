@@ -99,8 +99,8 @@ This is a positive baseline. It does not prove Dependabot alerts, dependency gra
 The available integration did not permit verification of:
 - Repository collaborators and teams;
 - Installed GitHub Apps, deploy keys and fine-grained personal access tokens;
-- Actions general settings and default token permissions;
-- Fork pull-request workflow restrictions;
+- Actions general settings, inherited organization/enterprise Actions policies, allowed-actions policy, required-workflow policy and default token permissions;
+- Fork pull-request workflow restrictions and approval policy;
 - Secret-scanning alert inventory, enabled custom patterns and historical alert disposition. GitHub documents that secret scanning runs automatically for public repositories; this audit could not inspect the repository's alert queue or coverage details.
 - Push Protection status and bypass history;
 - Dependency graph, Dependabot alerts/security updates and dependency review;
@@ -115,10 +115,12 @@ Do not infer a secure state from unavailable endpoints. An owner-side Settings r
 | Priority | Action | Required evidence | Status |
 |---|---|---|---|
 | P0 | Review collaborators, teams, Apps, deploy keys and tokens | Dated access inventory | Open / unverified |
-| P0 | Inspect Actions default token permissions and allowed actions | Settings evidence | Open / unverified |
+| P0 | Inspect Actions policies, default token permissions, allowed actions and required workflows | Repository + inherited org/enterprise settings evidence | Open / unverified |
+| P0 | Verify fork-PR workflow approval policy and ensure untrusted code receives no secrets/write token | Settings evidence + workflow threat review | Open / unverified |
 | P0 | Verify Secret Scanning and Push Protection | Security settings + alert review | Open / unverified |
 | P0 | Scan current tree and Git history for secrets | Redacted scan report; rotate any exposed credentials | Open / unverified |
-| P0 | Verify production Environment protection and release gate variables | Environment settings evidence | Open / unverified |
+| P0 | Verify production Environment required reviewers, deployment branch/tag restrictions, environment secrets/variables and protection rules | Environment settings evidence | Open / unverified |
+| P0 | Verify cloud OIDC trust policy for release job (audience, subject, repository/ref/environment scope and issuer); no cloud-side verification performed | Redacted trust-policy evidence and exact workflow identity | Open / unverified |
 | P1 | Propose independent approval and review-thread resolution rules | Reviewed ruleset proposal and post-change evidence | Confirmed gap; no mutation |
 | P1 | Keep CODEOWNERS review requirement distinct from independent review | Policy + ruleset evidence | Open |
 | P1 | Verify dependency graph, Dependabot alerts and security updates | Settings and alert inventory | Open / unverified |
@@ -166,14 +168,30 @@ private vulnerability reporting.
 ### Workflow hardening notes
 
 - Keep `GITHUB_TOKEN` read-only by default and add write permissions only to the
-  job that needs them.
+  job that needs them. Actions can access the token through the `github.token`
+  context even when it is not explicitly passed as an input; review every action
+  and minimize token permissions at workflow and job level.
+- Inspect repository-level and inherited organization/enterprise Actions Policies:
+  allowed actions, required workflows, event restrictions and workflow execution
+  protections. Treat an unavailable settings endpoint as **unverified**, not as
+  evidence that default protections are active.
+- For public-repository fork PRs, verify the approval policy for outside
+  contributors. Keep untrusted PR execution on `pull_request` with read-only
+  token/no secrets; do not check out or execute fork-controlled code in a
+  privileged `pull_request_target` or `workflow_run` context.
 - Avoid privileged `pull_request_target` and `workflow_run` triggers unless
   specifically justified. Never execute untrusted fork code with privileged
   credentials.
 - Continue full-SHA pinning until a tested workflow dependency-lockfile process
   is adopted. Do not downgrade to mutable tags.
 - Confirm release Environment approval and deployment ref restrictions before
-  any production release. This audit did not change or trigger release settings.
+  any production release. Environment secrets must remain inaccessible until
+  approval where required; verify the actual plan/visibility support and settings.
+- The release job requests `id-token: write`. Before any use of cloud federation,
+  verify the cloud-side OIDC trust relationship independently: pin the expected
+  issuer and audience and tightly scope subject/repository/ref/environment (and
+  reusable-workflow identity where supported). Prefer short-lived OIDC credentials
+  over long-lived cloud secrets. No cloud/IAM trust policy was read or changed.
 
 ### Solo-operator review control
 
@@ -191,6 +209,82 @@ SP 800-218 Rev. 1 / SSDF 1.2 was published as an Initial Public Draft on
 2025-12-17, with comments due 2026-01-30; it is not a final standard. Track it
 as draft guidance only and do not claim certification or conformance to it.
 
+
+## 8. Actions policy, fork trust boundaries and release identity — 2026-12-20
+
+This section adds a control-level review based on current GitHub Actions security
+guidance. It does **not** assert that inaccessible repository or account settings
+are enabled.
+
+### Actions policies and token boundaries
+
+The available GitHub read-only integration did not expose the repository Actions
+settings or inherited organization/enterprise policy. Therefore the following
+remain **unverified**:
+- allowed-actions policy (including whether actions are restricted to selected
+  creators or immutable references);
+- required workflows and organization/enterprise policy inheritance;
+- event/workflow execution restrictions and fork-PR approval policy;
+- repository default GITHUB_TOKEN permissions and whether Actions may create
+  or approve pull requests.
+
+The source review of workflow YAML is not a substitute for these settings.
+GitHub documents that actions can access GITHUB_TOKEN through the github.token
+context even if the workflow does not explicitly pass the token to the action.
+Consequently, least privilege must be enforced in workflow/job permissions and
+action code must be treated as trusted executable code.
+
+For public-repository fork PRs, verify the outside-contributor approval policy.
+Keep untrusted PR workflows on the restricted pull_request model; do not
+execute fork-controlled code in a privileged pull_request_target or
+workflow_run context. The targeted source review found no such trigger in
+.github/workflows/ci.yml; this is not a complete audit of every workflow or
+the repository's Actions settings.
+
+### Production Environment and OIDC
+
+The release workflow targets Environment production and requests
+id-token: write. The Environment's required reviewers, deployment branch/tag
+restrictions, secrets, variables and protection rules remain **unverified**.
+The cloud-side OIDC trust relationship is also **unverified** because this audit
+is not authorized to inspect or change cloud/IAM resources.
+
+Before any release is considered, an owner-side evidence review must confirm:
+- Environment required reviewers and allowed deployment refs are configured
+  consistently with the production approval policy;
+- environment secrets are only exposed to approved deployment jobs;
+- OIDC trust pins the expected issuer and audience and restricts the subject to
+  the intended repository and deployment ref/environment; include reusable
+  workflow identity constraints where supported by the cloud provider;
+- short-lived OIDC credentials are used instead of long-lived cloud keys.
+
+No settings were changed, no OIDC token was requested, and no cloud/IAM resource
+was accessed.
+
+### Exact-head CI evidence — 2026-12-19
+
+Both workflow runs below reported the same PR head
+a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2:
+- Enterprise Compliance & Security Audit Gate #290: **success**.
+- Klar Enterprise CI #2460: **failure** in Browser Acceptance.
+
+The CI failure is a real accessibility regression signal, not a documentation
+or runner setup failure. Browser Acceptance reported 34 passed and 1 failed
+Playwright test: tests/e2e/cuj-accessibility.spec.ts, CUJ 5 (onboarding age/
+consent and dashboard views). axe reported serious WCAG A/AA color-contrast
+violations, including observed contrast ratios of 1.01:1 and 1.06:1 against
+the expected 4.5:1 for normal text. The job uploaded diagnostic artifact
+browser-diagnostics-50550206133-1 (artifact ID 17335420593).
+
+Disposition:
+- Do not waive, skip or weaken the accessibility assertion.
+- Do not treat the successful audit gate as overriding the failed main CI.
+- Create a separate, narrowly scoped accessibility remediation workstream;
+  identify the affected UI states and color tokens, fix contrast while preserving
+  the design system, then rerun the focused test and full required CI.
+- This documentation PR contains no application/test changes. Its own exact-head
+  CI must pass before any merge decision.
+
 ## 10. References
 
 - GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
@@ -199,6 +293,9 @@ as draft guidance only and do not claim certification or conformance to it.
 - GitHub, [Secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
 - GitHub, [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 - GitHub, [Secure use reference for GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- GitHub, [Managing GitHub Actions settings for a repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)
+- GitHub, [Securely using pull_request_target](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
+- GitHub, [OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc)
 - GitHub, [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
 - GitHub, [Locking action dependencies in a repository's workflows](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies)
 - NIST, [SP 800-218 SSDF 1.1 — final](https://csrc.nist.gov/pubs/sp/800/218/final)
