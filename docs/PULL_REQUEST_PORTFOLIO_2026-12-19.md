@@ -94,3 +94,16 @@ Revalidated PR #443 head `d4bc974f05b1b2842fa39f55a0367c7842c9c6e1` against main
 - These results apply to the observed head only. The documentation commit that records them will have a new SHA and must receive fresh exact-head CI and security runs.
 
 Decision: keep #443 draft and do not merge. Investigate Vite dev-server exposure and the audit classification, then handle any dependency remediation in a separate reviewed PR. Do not suppress the advisory, weaken the hard-fail gate, or modify lockfiles in this documentation-only PR. Production remains `productionApproved=false` / **NO-GO**.
+
+
+## Repository-tree reconciliation — clarification
+
+The audit workflow's job-level default is `working-directory: phase2_work`; it installs `phase2_work/bun.lock` and runs both audit commands there. Therefore the finding must be interpreted against the PR head's `phase2_work/package.json` and `phase2_work/bun.lock`, not the root manifest.
+
+- At PR head `d4bc974f05b1b2842fa39f55a0367c7842c9c6e1`, the active `phase2_work/package.json` and lock both resolve Vite to `8.3.5`, listed in `devDependencies`. This matches the audit log.
+- On current main `92029937f76d5ba0de4fcb0f8f997fccc880087c`, `phase2_work/package.json` and `phase2_work/bun.lock` already contain Vite `8.3.7`, the patched release for this advisory. The root manifest is a separate tree and still records `8.3.5`; it is not the working directory used by this audit workflow.
+- The two commits by which #443 is behind main change nine paths, including `phase2_work/package.json`, `phase2_work/bun.lock`, and authentication-boundary implementation/tests. This is not a dependency-only delta. Reconcile and review all incoming main changes; do not cherry-pick only the version bump or silently edit either lockfile.
+- The workflow's `bun audit --prod` output reports the devDependency Vite finding and fails. Record the observed behavior; confirm Bun 1.4.5's `--prod` semantics and audit policy before changing gate classification. Do not weaken the gate.
+- The inspected `phase2_work/vite.config.ts` has `allowedHosts: true`, but no explicit `server.host` was found in that file and the inspected package scripts invoke Vite for builds, not with `--host`. This does not prove runtime isolation; validate actual dev-server launch and network binding before asserting the advisory's exploit precondition is absent.
+
+Recommended next action: update/reconcile #443 with current main in a controlled, isolated PR worktree, review all nine incoming paths, then run frozen install, complete CI and security audit on the resulting exact head. Preserve #443 as draft until all required checks pass. No code, lockfile, cloud or production mutation was performed in this documentation-only step.
