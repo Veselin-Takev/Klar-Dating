@@ -857,3 +857,21 @@ At this observation PR #443 was open / Draft; **24 ahead / 0 behind**, merge bas
 **SHA boundary:** this entry is a documentation change and therefore creates a new PR head. Runs #50543531286 and #50543531313 are authoritative only for `57463ceaea26bc537c46256c9f1d2560cc0acdb8`, not for the resulting documentation commit. Fresh exact-head CI and audit are required for the resulting head. In accordance with the anti-SHA-chasing rule, do not create another docs-only commit merely to record those subsequent run IDs; report their exact-SHA evidence in the handover.
 
 **Decision / guardrails:** retain PR #443 as Draft / Open / Unmerged pending independent review and explicit governance approval. No merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime, dependency/lockfile, local working-copy/worktree, Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed.
+
+
+## PR #443 — exact-head validation and branch-governance observation — 2026-12-19 (23:05 CET)
+
+**Validated PR head:** `0a9224c6369479cdc4a5853850551ff77e642087`; base/current main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+
+| Workflow | Run | Conclusion | Verified job-level evidence |
+|---|---:|---|---|
+| Klar Enterprise CI | [#50544614654](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50544614654) | **SUCCESS** | Run API confirms the exact `head_sha`, `pull_request` event and PR #443. The `validate` job passed scope/regression preflights, adoption evidence consistency, timeout/runtime/release policy preflights, dependency lock preflight, dependency install, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Playwright Browser Acceptance. |
+| Enterprise Compliance & Security Audit Gate | [#50544614675](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50544614675) | **SUCCESS** | Run API confirms the same exact `head_sha`, `pull_request` event and PR #443. The audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks regression, Gitleaks scan/SARIF upload, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. |
+
+**PR state at this observation:** open / Draft / unmerged; **26 ahead / 0 behind**; merge base equals main; diff against main is exactly three documentation files: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`. GitHub reports `mergeable=true` / `mergeable_state=clean`. Submitted reviews: **0**; inline review comments: **0**. Two top-level comments are not human approvals.
+
+**Branch-governance finding (read-only):** the GitHub branch endpoint returned `protected=true`, but its embedded protection summary reported `enabled=false`, with required status-check enforcement `off` and an empty contexts/checks list. This does **not** establish effective required-review or required-check enforcement. Treat branch protection as **NOT VERIFIED / CONTROL GAP** until the repository ruleset/branch-protection configuration is independently confirmed in GitHub settings by an authorized administrator. Do not change settings as part of this task.
+
+**SHA boundary:** this documentation entry advances the PR head. Runs #50544614654 and #50544614675 are evidence for `0a9224c6369479cdc4a5853850551ff77e642087` only. Fresh exact-head checks are required for the resulting documentation commit. Avoid recursive docs-only commits to chase those run IDs; report the resulting exact-head run IDs in the handover/conversation without another docs-only commit.
+
+**Decision / guardrails:** retain PR #443 as Draft / Open / Unmerged pending independent review, branch-governance verification and explicit approval. No merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependencies/lockfiles, local working copies/worktrees, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, tokens, deployment or production state was changed.
