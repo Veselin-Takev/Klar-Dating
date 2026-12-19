@@ -140,12 +140,63 @@ This audit:
 
 `productionApproved=false`; production remains **NO-GO**. All existing P0 and Go-Live issues remain OPEN unless separately changed by the owner.
 
-## 8. References
+## 9. Current best-practice delta and owner decisions
 
+GitHub's current repository guidance recommends, at minimum for public repositories,
+verifying Dependency Graph, Dependabot alerts, Secret Scanning, Push Protection
+and Code Scanning. GitHub also recommends `SECURITY.md` and private vulnerability
+reporting. The current audit could not verify the feature settings or alert queues;
+these controls remain **unverified**, not presumed enabled.
+
+| Control / improvement | Why it matters | Owner action | Evidence to retain |
+|---|---|---|---|
+| Dependency graph + Dependabot alerts | Identifies known vulnerable dependencies | Verify both settings; dependency graph is a prerequisite for Dependabot alerts | Settings snapshot and alert triage record |
+| Dependabot security updates | Turns relevant alerts into proposed remediation PRs | Verify enabled and establish response SLA | Settings evidence and sample alert/PR |
+| Secret Scanning + Push Protection | Detects existing leaked credentials and blocks supported new secret pushes | Verify settings and alert queue; inspect bypasses | Dated settings and redacted alert inventory |
+| Code Scanning / CodeQL | Detects code and workflow weaknesses | Verify default setup or reviewed workflow; triage findings | Workflow/configuration and alert evidence |
+| Private vulnerability reporting | Enables coordinated disclosure without public exploit details | Verify enabled and test disclosure instructions without submitting a live vulnerability | Settings evidence and SECURITY.md contact route |
+| Dependency Review gate | Detects vulnerable dependency changes before merge | Assess compatibility with Bun/npm/Docker manifests; propose PR gate separately | Sample PR output and reviewed policy |
+| Workflow dependency lockfile | GitHub documents lockfiles as stronger than standalone action SHA pinning where supported | Evaluate supported lockfile feature and transitive action resolution; retain full SHA pins until migration is verified | Reproducible lockfile and CI proof |
+| Production Environment protection | Prevents unreviewed publication | Verify required reviewers, allowed refs, secrets and deployment history | Environment configuration evidence |
+| Artifact provenance | Connects release artifacts to validated source | Verify SBOM, attestations, source SHA and identity; do not infer trust from artifact existence alone | Attestation verification and release evidence |
+
+### Workflow hardening notes
+
+- Keep `GITHUB_TOKEN` read-only by default and add write permissions only to the
+  job that needs them.
+- Avoid privileged `pull_request_target` and `workflow_run` triggers unless
+  specifically justified. Never execute untrusted fork code with privileged
+  credentials.
+- Continue full-SHA pinning until a tested workflow dependency-lockfile process
+  is adopted. Do not downgrade to mutable tags.
+- Confirm release Environment approval and deployment ref restrictions before
+  any production release. This audit did not change or trigger release settings.
+
+### Solo-operator review control
+
+A single-owner repository may not have an independent approver available for
+every change. Do not manufacture an approval or treat the owner's own CODEOWNER
+approval as independent. For security-sensitive changes, obtain qualified
+external review where feasible. If an exception is unavoidable, document exact
+SHA, compensating tests/scans, residual risk and owner acceptance. This does not
+grant production approval.
+
+### NIST publication status
+
+NIST SP 800-218 SSDF 1.1 remains the final baseline referenced here. NIST
+SP 800-218 Rev. 1 / SSDF 1.2 was published as an Initial Public Draft on
+2025-12-17, with comments due 2026-01-30; it is not a final standard. Track it
+as draft guidance only and do not claim certification or conformance to it.
+
+## 10. References
+
+- GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
 - GitHub, [Protecting against security threats](https://docs.github.com/en/code-security/tutorials/secure-your-organization/protect-against-threats)
 - GitHub, [Managing security and analysis settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-security-and-analysis-settings-for-your-repository)
-- GitHub, [Quickstart for securing your repository](https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository)
+- GitHub, [Secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
+- GitHub, [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 - GitHub, [Secure use reference for GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use)
-- NIST, [SP 800-218 Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
+- NIST, [SP 800-218 SSDF 1.1 — final](https://csrc.nist.gov/pubs/sp/800/218/final)
+- NIST, [SP 800-218 Rev. 1 / SSDF 1.2 — Initial Public Draft](https://csrc.nist.gov/pubs/sp/800/218/r1/ipd)
 
 This is a read-only configuration and source inspection. It is not a penetration test, legal opinion, security certification or proof that inaccessible controls are disabled.
