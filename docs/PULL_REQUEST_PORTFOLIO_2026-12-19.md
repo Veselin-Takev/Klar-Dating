@@ -13,7 +13,7 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 |---|---|---:|---|---|---|
 | [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | `dependabot/github_actions/github-actions-9683b5feef` | No | 1 ahead / 3 behind | CI failed; Security Audit failed on `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | Do not merge unchanged; reconcile workflow pins and stale config on current main |
 | [#439](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | `test/wcag22aa-agegate-navigation` | Yes | 10 ahead / 3 behind | CI success; Security Audit success on `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | Rebase/merge current main in an isolated branch, rerun exact-head gates, then complete manual WCAG checks |
-| [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443) | `docs/library-artifact-intake-register-20261217` | Yes | 27 ahead / 0 behind (pre-review update) | CI and Audit succeeded on pre-review head; new documentation head requires fresh checks | Keep Draft pending independent review and fresh exact-head checks; prefer squash merge only after approval |
+| [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443) | `docs/library-artifact-intake-register-20261217` | Yes | 28 ahead / 0 behind | Klar Enterprise CI and Enterprise Compliance & Security Audit Gate succeeded on exact head `355450ae4bc3ea7a491bb36ebe36e9f686c7b992` | Keep Draft pending SHA-bound independent review and explicit owner approval; prefer squash merge only after approval |
 
 ## Current main baseline
 
@@ -45,21 +45,20 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 ### #443 — ChatGPT Library artifact inventory
 
 - Branch: `docs/library-artifact-intake-register-20261217`; PR remains
-  Open / Draft / Unmerged. Before this review update, the branch was 27 ahead
-  / 0 behind current main and the diff was exactly the three documentation
-  paths in this PR.
+  Open / Draft / Unmerged. Current comparison is 28 ahead / 0 behind current
+  main; the diff remains exactly the three documentation paths in this PR.
 - Inventory: 137 entries (91 ZIP archives, 44 SHA-256 sidecars, 2 PNGs).
   ZIP bytes were unavailable for inspection: 0/91 content-inspected;
   sidecars remain `CHECKSUM_CLAIM_ONLY`; PNGs remain `REFERENCE_ONLY`.
   No archive extraction, malware/secret scan, hash recomputation, path-level
   comparison or code/config adoption is evidenced.
 - Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit
-  Gate both succeeded on pre-review head
-  `8a53b59b479740df31a45e4a97057da72e56c3d5`. This is not validation of the
-  documentation follow-up head; rerun both workflows after the changes.
+  Gate both completed successfully on current head
+  `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`. Full workflow Run IDs and job
+  evidence are retained in the PR description. These results validate this
+  SHA only; any later commit requires new exact-head checks.
 - The independent review found excessive evidence-commit churn, missing
-  malware/secret scanning and archive data-lifecycle controls, four
-  `21:xx CET` placeholders, a solo-CODEOWNER limitation, an inherited broken
+  malware/secret scanning and archive data-lifecycle controls, four incomplete time placeholders, a solo-CODEOWNER limitation, an inherited broken
   inventory link, and an informational Vite dev-server configuration concern.
   The detailed consolidated disposition follows below.
 
@@ -103,7 +102,7 @@ change.
 | Finding | Disposition |
 |---|---|
 | High — evidence-commit churn | Consolidate source documentation; preserve immutable GitHub commit/workflow history; no more Run-ID-only commits; recommend squash merge at final integration. |
-| Medium — four `21:xx CET` placeholders | Removed from the handover and portfolio headings; date-only headings are used where exact times are not evidenced. |
+| Medium — four incomplete time placeholders | Removed from the handover and portfolio headings; date-only headings are used where exact times are not evidenced. |
 | Medium — malware/secret scanning, encryption, retention and deletion | Added mandatory quarantine, archive-safety, malware and Gitleaks scanning, secret revocation/rotation, encrypted storage/transport, data minimization, retention approval and verified deletion requirements to the adoption register. |
 | Medium — owner-only CODEOWNERS | Explicitly document that CODEOWNERS is technical ownership, not independent approval. Obtain qualified external findings-only review; if enforceable GitHub approval is needed, a separately approved collaborator-permission/ruleset decision is required. Do not fabricate a second account or independent approval. |
 | Low — broken 2026-11-19 inventory link | Confirmed target absent from both current main and the PR branch. The handover now identifies this as an inherited missing artifact; recreation of the historical inventory remains a separate task. |

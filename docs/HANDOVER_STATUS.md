@@ -765,9 +765,10 @@ GitHub workflow records. Exact-head results never transfer to a later SHA.
   Vite 8.3.5 / GHSA-p4f5-76q4-ffq7. The branch was subsequently reconciled
   with current main, including the patched phase2 Vite 8.3.7 dependency and
   Firebase auth middleware changes. Exact-head CI and security audit passed
-  on the pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5`.
-  The documentation changes in this follow-up create a new head; fresh exact-
-  head CI and audit results are required before any merge decision.
+  on the pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5` and again
+  on current documentation head `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`.
+  Full Run IDs remain in the PR description. Any later commit requires fresh
+  exact-head validation.
 - **Independent review feedback received:** the reviewer identity and exact
   reviewed SHA were not supplied in the repository evidence. Treat the
   feedback as actionable review input, not as a SHA-bound formal approval
