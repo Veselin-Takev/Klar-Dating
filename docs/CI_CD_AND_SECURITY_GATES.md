@@ -1,3 +1,28 @@
+## Current CI/CD and PR gate snapshot — 2026-12-20
+
+**Verified main SHA:** `3fc206ad69022ec8dfede3372021377621c51e18`  
+**Exact-SHA checks:** Klar Enterprise CI #50612899093 SUCCESS; Enterprise Compliance & Security Audit Gate #50612899114 SUCCESS. These results validate only the stated main SHA and do not authorize production.
+
+### Active PR gate disposition
+
+| PR | Exact head | CI | Security audit | Base drift | Gate decision |
+|---|---|---|---|---|---|
+| #446 | `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c` | #50608121439 SUCCESS | #50608121471 SUCCESS | 29 ahead / 1 behind | Draft; independent review and current-main reconciliation required |
+| #439 | `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | #49026485160 SUCCESS | #49026485115 SUCCESS | 10 ahead / 4 behind | Draft; manual accessibility evidence, current-main reconciliation and exact-head rerun required |
+| #438 | `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | #47926566813 FAILURE | #47926566758 FAILURE | 1 ahead / 4 behind | Blocked; pin-policy and development dependency findings must be resolved |
+
+### Failure interpretation and controls
+
+- PR #438 CI failed because the toolchain pin gate rejected the `actions/setup-node` SHA in five workflows as not matching the approved immutable revision.
+- PR #438 Enterprise Audit failed in Compliance & Security Checks; the full development/supply-chain audit reported 22 High advisories, including `node-tar` advisories. The production-runtime dependency audit was skipped in that run; do not classify these 22 as production-runtime findings.
+- A green Vercel deployment status is informational and does not replace required CI/security checks.
+- Any Action update must retain a verified 40-character commit SHA and an accurate version comment, and must pass the repository's executable pin-policy check. Do not change the approved pin policy merely to make a proposed revision pass.
+- Dependency remediation must be scoped and evidence-led. Do not use blanket `bun audit fix --latest`; inspect direct/transitive paths, fixed versions, lockfile impact and runtime scope.
+- For #439, historical green results cannot be transferred to a new head after branch update. Re-run the complete required checks and attach manual keyboard, screen-reader, zoom/reflow, contrast/forced-colors and reduced-motion evidence.
+- For #446, the dated 2026-12-19 GitHub posture snapshot remains historical; current ruleset/security settings must be re-verified before claiming enforcement.
+
+Full exact-head comparisons, run links, review state and actions are recorded in [PR_PORTFOLIO_AUDIT_2026-12-20.md](PR_PORTFOLIO_AUDIT_2026-12-20.md).
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
