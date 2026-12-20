@@ -13,7 +13,7 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 |---|---|---:|---|---|---|
 | [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | `dependabot/github_actions/github-actions-9683b5feef` | No | 1 ahead / 3 behind | CI failed; Security Audit failed on `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | Do not merge unchanged; reconcile workflow pins and stale config on current main |
 | [#439](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | `test/wcag22aa-agegate-navigation` | Yes | 10 ahead / 3 behind | CI success; Security Audit success on `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | Rebase/merge current main in an isolated branch, rerun exact-head gates, then complete manual WCAG checks |
-| [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443) | `docs/library-artifact-intake-register-20261217` | Yes | 29 ahead / 0 behind | Klar Enterprise CI #2478 and Enterprise Compliance & Security Audit Gate #308 succeeded on exact head `0ab0bc3c28a837c86f22ad7032b4737578d03e10` | Keep Draft pending SHA-bound independent review and explicit owner approval; prefer squash merge only after approval |
+| [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443) | `docs/library-artifact-intake-register-20261217` | Yes | 30 ahead / 0 behind | Klar Enterprise CI #2478 and Enterprise Compliance & Security Audit Gate #308 succeeded on previous head `0ab0bc3c28a837c86f22ad7032b4737578d03e10`; current head checks pending | Keep Draft pending exact-head checks, SHA-bound independent review and explicit owner approval; prefer squash merge only after approval |
 
 ## Current main baseline
 
@@ -45,18 +45,20 @@ There are three open pull requests: #438, #439 and #443. The exact-head CI and s
 ### #443 — ChatGPT Library artifact inventory
 
 - Branch: `docs/library-artifact-intake-register-20261217`; PR remains
-  Open / Draft / Unmerged. Current comparison is 28 ahead / 0 behind current
+  Open / Draft / Unmerged. Current comparison is 30 ahead / 0 behind current
   main; the diff remains exactly the three documentation paths in this PR.
 - Inventory: 137 entries (91 ZIP archives, 44 SHA-256 sidecars, 2 PNGs).
   ZIP bytes were unavailable for inspection: 0/91 content-inspected;
   sidecars remain `CHECKSUM_CLAIM_ONLY`; PNGs remain `REFERENCE_ONLY`.
   No archive extraction, malware/secret scan, hash recomputation, path-level
   comparison or code/config adoption is evidenced.
-- Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit
-  Gate both completed successfully on current head
-  `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`. Full workflow Run IDs and job
-  evidence are retained in the PR description. These results validate this
-  SHA only; any later commit requires new exact-head checks.
+- Latest completed exact-head checks before this portfolio update were
+  Klar Enterprise CI #2478 (run `50610393167`) and Enterprise Compliance &
+  Security Audit Gate #308 (run `50610393080`), both successful on
+  `0ab0bc3c28a837c86f22ad7032b4737578d03e10`. Current documentation head is
+  `b32c3f73a0f31b2a00d91add780de4275514f8d2`; fresh exact-head checks are
+  pending and must succeed before any merge decision. Historical results do
+  not transfer to the new SHA.
 - The independent review found excessive evidence-commit churn, missing
   malware/secret scanning and archive data-lifecycle controls, four incomplete time placeholders, a solo-CODEOWNER limitation, an inherited broken
   inventory link, and an informational Vite dev-server configuration concern.
