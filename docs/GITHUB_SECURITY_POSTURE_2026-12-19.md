@@ -394,3 +394,67 @@ newer SHA.
 - NIST, [SP 800-218 Rev. 1 / SSDF 1.2 — Initial Public Draft](https://csrc.nist.gov/pubs/sp/800/218/r1/ipd)
 
 This is a read-only configuration and source inspection. It is not a penetration test, legal opinion, security certification or proof that inaccessible controls are disabled.
+
+
+## 9.3 Exact-head validation and Browser Acceptance failure — 2026-12-20
+
+The latest PR #446 validation was completed against head
+`49ec388fdba15496883897cd6b1da37aa620dcd8`, base
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`. The pull-request workflow
+checked out GitHub's synthetic merge commit
+`ede01bdc7dd6b12fc787d3cc1c23b50344705328` (head merged with the recorded
+base) for execution. The run records are associated with the exact PR head
+above.
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Enterprise Compliance & Security Audit Gate #295 | [50590587821](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50590587821) | **success** |
+| Klar Enterprise CI #2465 | [50590587812](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50590587812) | **failure** — Browser Acceptance |
+
+Audit Gate #295 completed all listed steps successfully, including TypeScript,
+unit tests, compliance/security checks, full-range Gitleaks, production-runtime
+dependency audit (hard-fail High+), full supply-chain audit (advisory) and
+production build. This success does not override the failed required CI.
+
+Klar Enterprise CI #2465 completed its static gates, typecheck, Functions build,
+test suite, build and production smoke steps successfully. Browser Acceptance
+then reported **34 passed / 1 failed**. The failing test was:
+
+- `phase2_work/tests/e2e/onboarding.spec.ts:17`
+- Test: `identity, onboarding, music, age and consent — registered account
+  persists music preferences and completes first run`
+- Failed assertion at line 45: expected the accessible navigation landmark
+  `getByRole('navigation', { name: 'Hauptnavigation' })` to become visible
+  within 15 seconds after the onboarding submission; the locator was not found.
+- The test comments state that navigation is exposed only after the
+  server-confirmed profile update. The evidence therefore identifies a failed
+  end-to-end onboarding completion/navigation expectation; it does not, by
+  itself, establish whether the cause is application behavior, test setup,
+  timing, or emulator state.
+
+Diagnostic artifact:
+- `browser-diagnostics-50590587812-1`, artifact ID `17350979088`
+- SHA-256: `6ae7f34d1284e9ca07f75697596451718d0cde4ccad0a1e860390d1f43836b66`
+- Retention expiry reported by GitHub: 2026-12-27 06:27:43 UTC.
+- The artifact includes Playwright report/test-result diagnostics; treat it as
+  potentially sensitive operational evidence and restrict distribution.
+
+Required disposition:
+1. Keep PR #446 Draft and do not merge. A failed required CI is a hard stop.
+2. Do not retry merely to obtain a green result, waive the assertion, increase
+   the timeout without diagnosis, or weaken the test.
+3. In a separate owner-approved investigation, inspect the trace and
+   `error-context.md` from the artifact, reproduce with synthetic/emulator
+   data, and determine whether the failure is a real onboarding regression,
+   test isolation/setup issue, or nondeterministic behavior.
+4. If product behavior is defective, fix it in a narrowly scoped application
+   PR with regression coverage. If the test harness is defective, correct the
+   setup/assertion only after evidence demonstrates the test defect. Keep
+   accessibility checks intact.
+5. Rerun both required workflows on the resulting exact PR head. Preserve this
+   failure in the audit history; do not overwrite it with a later pass.
+
+No application code, test, workflow, dependency or lockfile was changed by
+this documentation update. No reviewer was invited, no repository settings
+were changed, and no production/cloud operation was performed. PR #446 remains
+Draft and unmerged. `productionApproved=false`; production remains **NO-GO**.
