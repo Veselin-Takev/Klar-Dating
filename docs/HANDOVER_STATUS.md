@@ -830,3 +830,8 @@ scheduler, secret, token, deployment or production state was changed.
 
 PR #438 is Draft/Open. Dependabot rebase was requested; at the last verification the branch was still `cb0834699475edcf3dc9b7dfbd4f6816c839da86`, 1 ahead / 4 behind current main `3fc206ad69022ec8dfede3372021377621c51e18`, with the bot's rebase-in-progress notice. No manual branch edits were made during the rebase. The prior audit's 22 High findings were full supply-chain/development audit advisories, not the hard-fail cause; the old Compliance & Security Audit identifies the compliance/security check as failed and Gitleaks, production dependency audit and build as skipped. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md) for the correction and next gates. No production changes; `productionApproved=false`.
 
+
+## PR #438 implementation update — 2026-12-20
+
+Dependabot rebase completed. PR #438 remediation head is `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18`, 4 ahead / 0 behind current main `3fc206ad69022ec8dfede3372021377621c51e18`. The central setup-node policy now approves verified v7.2.0 SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`; a 40-hex immutable-SHA regression assertion was added, and setup-java v6.3.0 has `problem-matcher: true` to preserve compiler annotations. Exact-head CI run 50673481979 and Audit run 50673482005 were IN_PROGRESS at last check; Vercel was SUCCESS. Keep Draft; no merge until all exact-head hard gates and independent review pass. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md). Production remains NO-GO.
+
