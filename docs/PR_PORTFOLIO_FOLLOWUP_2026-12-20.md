@@ -1,0 +1,84 @@
+# PR Portfolio Follow-up — 2026-12-20
+
+**Repository:** `Veselin-Takev/Klar-Dating`  
+**Revalidation date:** 2026-12-20 (MEZ)  
+**Main baseline:** `main@3fc206ad69022ec8dfede3372021377621c51e18`  
+**Method:** Read-only GitHub REST inspection of PR metadata, exact-head check runs, commit comparisons and the active repository ruleset.  
+**Change scope:** Documentation only on the existing Draft PR #447 branch.  
+**Production:** `productionApproved=false`; production remains **NO-GO**.
+
+## 1. Executive decision
+
+- PR #447 documentation follow-up is still Draft/Open. Its final observed head is `cec5db164765a3339ab6584869b3bf5dc9811d20`, based on the exact current main SHA above.
+- PR #447 comparison: **3 ahead / 0 behind**, merge base equals current main; GitHub reports `mergeable=true`, `mergeable_state=clean`.
+- All three PR #447 checks completed successfully on that exact head:
+  - [validate — Run 50667676179](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50667676179/job/156344380552) — SUCCESS.
+  - [Enterprise Compliance & Security Audit — Run 50667676180](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50667676180/job/156344380992) — SUCCESS.
+  - [Vercel Preview Comments](https://github.com/Veselin-Takev/Klar-Dating/runs/156344436226) — SUCCESS.
+- No merge, approval, Ready-for-review transition, repository setting change, source/workflow/dependency change or production action was performed.
+
+## 2. Current PR portfolio — exact comparisons against main
+
+| PR | State | Head SHA | Ahead / behind | Current exact-head checks | Current disposition |
+|---|---|---|---:|---|---|
+| [#447 Documentation portfolio audit](https://github.com/Veselin-Takev/Klar-Dating/pull/447) | Draft / Open | `cec5db164765a3339ab6584869b3bf5dc9811d20` | 3 / 0 | validate SUCCESS; Audit SUCCESS; Vercel SUCCESS | Keep Draft pending independent review; docs-only PR is not self-approved |
+| [#446 External Reviewer & Project Protection Policy](https://github.com/Veselin-Takev/Klar-Dating/pull/446) | Draft / Open | `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c` | 29 / 1 | validate SUCCESS; Audit SUCCESS; Vercel SUCCESS | Keep Draft; refresh against main and obtain independent review |
+| [#439 WCAG 2.2 AA regression](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | Draft / Open | `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | 10 / 4 | validate SUCCESS; WCAG 2.2 AA SUCCESS; Audit SUCCESS; Vercel SUCCESS | GitHub reports `mergeable=false`, `mergeable_state=dirty`; resolve conflicts, refresh and rerun all checks; manual accessibility evidence still required |
+| [#438 GitHub Actions dependency updates](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | Open / not Draft | `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | 1 / 4 | validate FAILURE; Audit FAILURE; Vercel SUCCESS | Do not merge; return to Draft during remediation; resolve immutable setup-node pin gate and triage 22 High development/supply-chain advisories |
+
+The #439 and #438 historical check results remain attached to their exact old heads. Their green Vercel checks do not override the merge blockers or failed required checks.
+
+## 3. Active main ruleset — verified configuration
+
+Read-only inspection of repository ruleset **25756841**, `main – CI und PR-Pflicht`, returned:
+
+- Enforcement: **active**; targets `refs/heads/main` and `refs/heads/release/*`.
+- Deletion and non-fast-forward restrictions: enabled.
+- Required status check: `validate`, strict up-to-date policy enabled, expected integration ID `15368`.
+- Pull-request rule: enabled, but `required_approving_review_count=0`.
+- `require_code_owner_review=false`.
+- `dismiss_stale_reviews_on_push=false`.
+- `require_last_push_approval=false`.
+- `required_review_thread_resolution=false`.
+- `require_extra_approval_for_unattributed_changes=true`.
+- Allowed merge methods: merge, squash and rebase.
+- No bypass actors; current connected identity reports `current_user_can_bypass=never`.
+
+**Control assessment:** the ruleset enforces PR use and the strict `validate` check, but does not currently enforce an independent human approval, code-owner approval, stale-approval dismissal, approval of the most recent push or review-thread resolution. The “extra approval for unattributed changes” setting does not replace a general independent approval requirement.
+
+**Recommendation (not executed):** establish a second authorized reviewer before relying on a required-approval rule; then consider requiring at least one independent approval, dismissing stale approvals on changed diffs, requiring approval of the latest reviewable push, requiring resolution of review threads, and using CODEOWNERS for security-sensitive workflow/governance paths. Verify that the policy is operationally satisfiable for this owner-operated repository before enforcement. Do not configure a self-approval exception.
+
+## 4. Best-practice implications
+
+1. **Exact-head evidence:** treat each check as valid only for the SHA it reports. Re-run after any commit or base refresh.
+2. **Strict branch freshness:** preserve the active strict required-status-check policy; a behind branch must not be treated as merge-ready.
+3. **Independent review:** a successful build is not a review. PRs authored by the repository owner need a separate authorized reviewer if approval is required.
+4. **Workflow supply chain:** keep full immutable action SHAs and verify upstream repository identity, version/release provenance and the repository's approved pin policy. PR #438's pin checker must be reconciled against the authoritative approved revision; do not weaken the gate to make the PR green.
+5. **Workflow lockfiles:** GitHub now documents `.github/workflows/actions.lock` as a stronger option because it can pin transitive action dependencies and source repository identity. This is a separate adoption project: first verify plan eligibility, supported workflows, reusable-workflow coverage, Dependabot integration, CODEOWNERS review and CI verification. Do not mix lockfile adoption into PR #438 or assume it is available/enforced for this repository.
+6. **Dependency advisories:** classify each reported development/supply-chain advisory by package path, direct/transitive status, affected range, exploitability and fixed version. Do not run blanket latest upgrades or suppress findings without evidence.
+7. **Accessibility:** automated WCAG checks do not replace documented manual keyboard, screen-reader, zoom/reflow, contrast/forced-colors and reduced-motion checks.
+
+## 5. Prioritized next actions
+
+1. **PR #438:** keep unmerged; move to Draft while remediating. Verify the approved `actions/setup-node` full SHA and pin-policy source, then triage all 22 High development/supply-chain findings. Re-run CI and Audit on the final exact head.
+2. **PR #439:** inspect the four commits on main, reconcile the branch and resolve the merge conflict. Re-run full CI/WCAG/security gates and attach manual accessibility evidence before independent review.
+3. **PR #446:** preserve the dated 2026-12-19 posture document as historical evidence; reconcile its one-commit divergence with current main and review all four changed files. Obtain independent review.
+4. **PR #447:** all exact-head checks are green and branch is current; keep Draft until an independent reviewer examines the documentation and the verified ruleset-control gap. Do not merge automatically.
+5. **Repository governance:** arrange a second authorized reviewer and prepare a separately approved ruleset/CODEOWNERS hardening proposal. No settings mutation is included here.
+
+## 6. Scope and non-actions
+
+This follow-up did not alter PR lifecycle, merge any PR, change rulesets/branch protection/permissions, add or modify CODEOWNERS, modify application code, tests, workflows, dependencies or lockfiles, run package installation, or perform any Cloud/Firebase/IAM/Firestore/Storage/TTL/scheduler/deployment/production operation. Standing P0 and Go-Live issues remain OPEN. `productionApproved=false`.
+
+## 7. Sources
+
+- [Current main commit](https://github.com/Veselin-Takev/Klar-Dating/commit/3fc206ad69022ec8dfede3372021377621c51e18)
+- [Active repository ruleset 25756841](https://github.com/Veselin-Takev/Klar-Dating/rules/25756841)
+- [PR #447](https://github.com/Veselin-Takev/Klar-Dating/pull/447) · [validate](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50667676179) · [Audit](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50667676180)
+- [PR #446](https://github.com/Veselin-Takev/Klar-Dating/pull/446)
+- [PR #439](https://github.com/Veselin-Takev/Klar-Dating/pull/439)
+- [PR #438](https://github.com/Veselin-Takev/Klar-Dating/pull/438)
+- [GitHub ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+- [GitHub secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- [GitHub workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
+- [GitHub enforcing workflow lockfiles](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles)
