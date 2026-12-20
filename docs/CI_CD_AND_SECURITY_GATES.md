@@ -1,3 +1,9 @@
+## Current PR and ruleset evidence — 2026-12-20
+
+See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md) for exact SHAs, run links and dispositions. PR #447 (`cec5db164765a3339ab6584869b3bf5dc9811d20`) has `validate` and Enterprise Compliance & Security Audit SUCCESS, plus Vercel SUCCESS, all on the exact head; branch comparison is 3 ahead / 0 behind. PR #446 checks are green on its exact head but it is 1 behind main. PR #439's historical exact-head CI/WCAG/Audit checks are green, but it is 4 behind and GitHub reports `mergeable_state=dirty`; refresh and rerun. PR #438 remains blocked by failed CI and Audit checks; its Vercel success does not override them.
+
+The active ruleset (ID 25756841) requires strict `validate`, but requires 0 approvals and does not require CODEOWNERS approval, stale-review dismissal, latest-push approval or review-thread resolution. Treat independent human review as a process requirement until the repository ruleset is separately hardened. No ruleset change was performed. For Actions supply-chain hardening, full immutable SHAs remain the immediate requirement; evaluate GitHub workflow dependency lockfiles only as a separate, plan-eligible rollout with transitive/reusable workflow coverage and verification automation.
+
 ## Current CI/CD and PR gate snapshot — 2026-12-20
 
 **Verified main SHA:** `3fc206ad69022ec8dfede3372021377621c51e18`  
