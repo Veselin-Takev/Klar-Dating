@@ -122,3 +122,11 @@ Dependabot completed the requested rebase. The refreshed PR #438 branch was then
 ### Remaining gates
 
 Keep PR #438 Draft. Await exact-head CI and Audit completion. Inspect the full run outcomes and logs; require actual success for validate, compliance/security, Gitleaks, production dependency audit and build. The full supply-chain audit remains separately advisory but all findings should be triaged. Obtain independent review after the final SHA is stable. No merge or production action is authorized by these results.
+
+## Additional PR #438 gate reconciliation — 2026-12-20
+
+The first CI run on remediation head `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18` passed the updated toolchain pin checks and the new 40-hex regression test, but failed later in `check-release-workflow.mjs`: the release workflow had advanced `actions/attest` to `8328c6e79c9e5a3aad215ba0398509307198c365`, while the central release-workflow guard still required the old `b60c2628ab941b449db82e38ba8d500980ce8a54`.
+
+The central guard in `phase2_work/scripts/check-release-workflow.mjs` was updated to the same verified immutable SHA. The latest PR #438 head is now `0cd86350449a0abc0e32565f75973ec780fb8438`, still 5 ahead / 0 behind main. New exact-head CI run [50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704) was **IN_PROGRESS** and Audit run [50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705) was **PENDING** at the last observation. Vercel Preview Comments was **SUCCESS**. The previous run's failure is not evidence that the new head passed; wait for its own results.
+
+Keep PR #438 Draft. The updated release guard is a source-policy change within the same scoped action-update PR; it does not change release permissions, trigger behavior, deployment settings or production approval.
