@@ -719,7 +719,7 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 - `tar@8.1.7` declares Node `>=22`; Klar pins Node `22.23.3` in CI and requires `>=22.23.3` in its root manifest. Its package metadata has no runtime dependencies. The override crosses the upstream Firebase CLI `^7.5.21` range and must therefore remain subject to the compatibility gates below.
 - Added `scripts/firebase-tools-tar-compat.test.mjs`, which resolves `tar` from the Firebase CLI package context, asserts version `8.1.7`, exercises the Firebase CLI's Gzip `create` API, validates entries with tar v8 `listSync()`, and performs a temporary local archive extraction round trip. `npm run check:firebase-tools-tar` is part of `npm run check:enterprise`.
 - Required hosted evidence: frozen `bun ci`; enterprise static gates including the tar compatibility test; full Auth/Firestore/Storage Emulator-backed `bun run test:ci`; typecheck; Functions Build; application Build; Production Smoke (CI-local emulator only); Playwright Browser Acceptance; full production and development dependency audits; Gitleaks over the complete PR range. The full supply-chain audit must no longer report the affected tar advisories. No advisory suppression or exclusion is permitted.
-- Automated outcomes for this branch's final head: **[TO VERIFY]** until the exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit workflows complete. Record exact Run IDs and `head_sha` in the PR/final handover; do not make a recursive docs-only commit to chase its own SHA.
+- Automated outcomes for pre-review head `0ab0bc3c28a837c86f22ad7032b4737578d03e10`: Klar Enterprise CI #2478 (run `50610393167`) and Enterprise Compliance & Security Audit Gate #308 (run `50610393080`) both completed successfully on that exact SHA. These are historical results once a later commit exists; do not create a recursive docs-only commit merely to copy the active PR's own Run IDs.
 - This change does not establish production readiness or resolve unrelated P0 items. `productionApproved=false`; production **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, scheduler, secret or deployment mutation is part of this work.
 
 
@@ -739,9 +739,9 @@ GitHub workflow records. Exact-head results never transfer to a later SHA.
   Scope remains exactly three documentation paths:
   `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`
   and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
-- Current comparison before this review update: 27 commits ahead / 0 behind
+- Current comparison at this handover snapshot: 29 commits ahead / 0 behind
   `main@92029937f76d5ba0de4fcb0f8f997fccc880087c`; merge base equals main.
-  PR was Open / Draft / Unmerged and reported mergeable. Mergeability is not
+  PR is Open / Draft / Unmerged and reports mergeable. Mergeability is not
   review approval.
 - The 137-item inventory remains fail-closed: 91 ZIP contents were not
   readable/materializable, 44 SHA-256 sidecars remain claims only, and 2 PNGs
@@ -765,10 +765,10 @@ GitHub workflow records. Exact-head results never transfer to a later SHA.
   Vite 8.3.5 / GHSA-p4f5-76q4-ffq7. The branch was subsequently reconciled
   with current main, including the patched phase2 Vite 8.3.7 dependency and
   Firebase auth middleware changes. Exact-head CI and security audit passed
-  on the pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5` and again
-  on current documentation head `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`.
-  Full Run IDs remain in the PR description. Any later commit requires fresh
-  exact-head validation.
+  on pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5`, documentation
+  head `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`, and current head
+  `0ab0bc3c28a837c86f22ad7032b4737578d03e10` (CI run `50610393167`; Audit
+  run `50610393080`). Any later commit requires fresh exact-head validation.
 - **Independent review feedback received:** the reviewer identity and exact
   reviewed SHA were not supplied in the repository evidence. Treat the
   feedback as actionable review input, not as a SHA-bound formal approval
