@@ -130,3 +130,18 @@ The first CI run on remediation head `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18` 
 The central guard in `phase2_work/scripts/check-release-workflow.mjs` was updated to the same verified immutable SHA. The latest PR #438 head is now `0cd86350449a0abc0e32565f75973ec780fb8438`, still 5 ahead / 0 behind main. New exact-head CI run [50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704) was **IN_PROGRESS** and Audit run [50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705) was **PENDING** at the last observation. Vercel Preview Comments was **SUCCESS**. The previous run's failure is not evidence that the new head passed; wait for its own results.
 
 Keep PR #438 Draft. The updated release guard is a source-policy change within the same scoped action-update PR; it does not change release permissions, trigger behavior, deployment settings or production approval.
+
+
+## Final exact-head verification — PR #438 and documentation follow-up — 2026-12-20
+
+This section supersedes the earlier in-progress status above:
+
+- PR [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) remains **Draft / Open / Unmerged** at `0cd86350449a0abc0e32565f75973ec780fb8438`. Compared with `main@3fc206ad69022ec8dfede3372021377621c51e18`: **5 ahead / 0 behind**, merge base equals main; GitHub reports mergeable. This is not review approval.
+- Klar Enterprise CI [run 50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704): **SUCCESS** on the exact head; validate job completed successfully.
+- Enterprise Compliance & Security Audit Gate [run 50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705): **SUCCESS** on the exact same head; audit job completed successfully.
+- The remediation aligns the central setup-node policy with immutable SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, adds a 40-hex action-SHA regression assertion, preserves Java compiler annotations with `problem-matcher: true`, and aligns the release-workflow guard with immutable `actions/attest` SHA `8328c6e79c9e5a3aad215ba0398509307198c365`. Bun SHA and Node/Bun versions were unchanged.
+- The prior 22 High findings were advisory full supply-chain/development-dependency findings, not 22 production-runtime vulnerabilities or the original hard-fail cause. Old Gitleaks/production dependency/build checks were skipped, not passed; the new exact-head Audit run is SUCCESS.
+- PR [#447](https://github.com/Veselin-Takev/Klar-Dating/pull/447) at pre-update head `b4269ed72a9859d507ee70c4f2a415900902f61c` was Draft/Open/Unmerged, 15 ahead / 0 behind the same main baseline, mergeable. Its exact-head CI [50673662292](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673662292) and Audit [50673662569](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673662569) both completed SUCCESS. This consolidated docs update advances #447; verify its new-head checks separately and do not chase their own Run IDs with another docs-only commit.
+- No independent reviewer approval is evidenced. Keep both PRs Draft pending independent review and explicit owner authorization. No merge or auto-merge is authorized.
+
+Governance remains unchanged: `productionApproved=false`; production **NO-GO**; P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain **OPEN**. No live Cloud/IAM/Firebase/Firestore/Storage/Rules/TTL/scheduler/secret/token/deployment or production mutation was performed.

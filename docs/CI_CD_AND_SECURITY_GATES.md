@@ -791,3 +791,13 @@ After Dependabot rebased PR #438 to current main, the branch was updated with th
 
 After toolchain-pin checks passed on the first remediation head, CI found a second stale exact-SHA assertion in `phase2_work/scripts/check-release-workflow.mjs`: it expected the prior actions/attest commit while `.github/workflows/release.yml` used verified immutable SHA `8328c6e79c9e5a3aad215ba0398509307198c365`. The guard was updated to match the verified workflow reference. New head `0cd86350449a0abc0e32565f75973ec780fb8438`; CI run 50673613704 IN_PROGRESS and Audit run 50673613705 PENDING at last observation. No success is claimed until these exact-head runs complete successfully. Keep Draft. 
 
+
+
+## PR #438 — final remediation gate evidence (2026-12-20)
+
+- Exact PR head: `0cd86350449a0abc0e32565f75973ec780fb8438`; comparison against `main@3fc206ad69022ec8dfede3372021377621c51e18`: 5 ahead / 0 behind; merge base equals main.
+- Klar Enterprise CI [run 50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704): **SUCCESS** on the exact PR head; validate job completed successfully.
+- Enterprise Compliance & Security Audit Gate [run 50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705): **SUCCESS** on the exact same head; audit job completed successfully.
+- Automated gates are green for this SHA only. This does not substitute for independent review, required repository approval policy or explicit merge authorization. Keep Draft until those are evidenced.
+- PR #447 was green at pre-update head `b4269ed72a9859d507ee70c4f2a415900902f61c` (CI 50673662292 SUCCESS; Audit 50673662569 SUCCESS). This docs update advances #447; verify the new-head checks once and do not chase its own Run IDs with further evidence-only commits.
+- Exact-head results do not transfer to later commits. No production approval is implied; `productionApproved=false`, production **NO-GO**.
