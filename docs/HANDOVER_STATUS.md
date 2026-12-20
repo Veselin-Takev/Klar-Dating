@@ -835,3 +835,8 @@ PR #438 is Draft/Open. Dependabot rebase was requested; at the last verification
 
 Dependabot rebase completed. PR #438 remediation head is `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18`, 4 ahead / 0 behind current main `3fc206ad69022ec8dfede3372021377621c51e18`. The central setup-node policy now approves verified v7.2.0 SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`; a 40-hex immutable-SHA regression assertion was added, and setup-java v6.3.0 has `problem-matcher: true` to preserve compiler annotations. Exact-head CI run 50673481979 and Audit run 50673482005 were IN_PROGRESS at last check; Vercel was SUCCESS. Keep Draft; no merge until all exact-head hard gates and independent review pass. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md). Production remains NO-GO.
 
+
+## PR #438 latest CI gate update — 2026-12-20
+
+The first CI run after setup-node/toolchain remediation passed the pin checks but exposed a second stale assertion: `check-release-workflow.mjs` still required the old actions/attest SHA. That guard now expects the verified workflow SHA `8328c6e79c9e5a3aad215ba0398509307198c365`. Current PR #438 head: `0cd86350449a0abc0e32565f75973ec780fb8438`, 5 ahead / 0 behind main. CI run 50673613704 was IN_PROGRESS; Audit run 50673613705 PENDING; Vercel SUCCESS at last check. Keep Draft pending exact-head hard-gate success and independent review. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md).
+
