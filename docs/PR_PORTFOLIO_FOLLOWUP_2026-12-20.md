@@ -106,3 +106,19 @@ This section supersedes any earlier shorthand that described the 22 High finding
 ### Scope and safety
 
 No workflow, policy, dependency, lockfile, cloud or production changes were made to PR #438 during this follow-up. The only PR #438 mutations were Draft conversion and the Dependabot rebase request. `productionApproved=false`; production remains NO-GO.
+
+## PR #438 implementation update — 2026-12-20
+
+Dependabot completed the requested rebase. The refreshed PR #438 branch was then updated with the narrow policy and workflow compatibility changes below.
+
+- Refreshed PR head before remediation: `dcd85dcd33eb21bd64785309eb0fd7ebf7285187`; exact main comparison: 1 ahead / 0 behind.
+- Current remediation head: `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18`; exact main comparison: 4 ahead / 0 behind; GitHub reported mergeable but blocked pending checks.
+- Updated `phase2_work/scripts/toolchainPinPolicy.mjs`: `APPROVED_SETUP_NODE` now equals the verified v7.2.0 commit `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. Bun SHA and Node/Bun versions remain unchanged.
+- Updated `phase2_work/scripts/toolchain-pin-policy-check.mjs` with a regression assertion that approved action pins are 40-character lowercase hexadecimal commit SHAs.
+- Updated `.github/workflows/ci.yml` to set `problem-matcher: true` for `actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880`, preserving Java compiler annotations after the v6.3.0 behavior change.
+- Revalidated the exact action commit objects in their official repositories: setup-node `8fccf151...`, setup-java `d1374f8...`, attest `8328c6e7...`, stale `4391f3da...`. All are full 40-character immutable commit references.
+- Current exact-head checks: [Klar Enterprise CI run 50673481979](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673481979) and [Enterprise Compliance & Security Audit Gate run 50673482005](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673482005) were **IN_PROGRESS** at the last observation; Vercel Preview Comments was **SUCCESS** on the exact head. No CI or Audit success is claimed yet.
+
+### Remaining gates
+
+Keep PR #438 Draft. Await exact-head CI and Audit completion. Inspect the full run outcomes and logs; require actual success for validate, compliance/security, Gitleaks, production dependency audit and build. The full supply-chain audit remains separately advisory but all findings should be triaged. Obtain independent review after the final SHA is stable. No merge or production action is authorized by these results.
