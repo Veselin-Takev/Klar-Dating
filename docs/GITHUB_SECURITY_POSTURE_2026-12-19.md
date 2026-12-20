@@ -899,3 +899,97 @@ The documentation commit recording this validation creates a new PR head.
 Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
+
+
+## 10. Follow-up read-only control verification — 2026-12-20
+
+### Scope and evidence boundary
+
+A follow-up read-only check was performed against the public GitHub repository
+and the active repository ruleset. No repository setting, rule, permission,
+collaborator, secret, workflow, branch or cloud resource was changed.
+
+The repository metadata endpoint reconfirmed:
+- visibility is public and `allow_forking=true`;
+- `license=null` (no GitHub license metadata);
+- default branch is `main`;
+- repository ID is `1407030335`.
+
+The `main` branch endpoint returned head
+`92029937f76d5ba0de4fcb0f8f997fccc880087c` and
+`protected=true`. Its nested legacy branch-protection object reported
+`enabled=false` and required-status enforcement off. This must not be
+misread as absence of branch controls: the independently readable repository
+ruleset below is active and is the observed enforcement mechanism. The
+dedicated legacy branch-protection endpoint returned HTTP 403
+(`Resource not accessible by integration`), so no further legacy protection
+details were available.
+
+### Active ruleset — directly re-read
+
+Repository ruleset `25756841` (`main – CI und PR-Pflicht`) was fetched
+directly and remains `active`. Its include patterns are
+`refs/heads/main` and `refs/heads/release/*`. It enforces:
+- deletion and non-fast-forward restrictions;
+- strict required status check `validate`;
+- pull-request review policy with
+  `required_approving_review_count=0`,
+  `require_code_owner_review=false`,
+  `required_review_thread_resolution=false`,
+  `required_reviewers=[]`;
+- no bypass actors; `current_user_can_bypass=never` for the connected
+  identity.
+
+**Confirmed governance gap remains:** the ruleset does not require an
+approving review, CODEOWNERS approval or review-thread resolution. The
+presence of a pull-request rule is not evidence of a mandatory independent
+review. The empty bypass list and `never` response are positive evidence for
+the connected identity only; do not generalize this into an audit of every
+possible administrative or organization-level path.
+
+### Settings endpoints unavailable through this read-only integration
+
+The following read attempts were rejected by the connector's endpoint
+allowlist (HTTP 400, not a GitHub setting value):
+- repository Actions permissions and workflow permissions;
+- repository Environments;
+- vulnerability alerts and automated security fixes;
+- Code Scanning default setup;
+- Secret Scanning alert inventory;
+- Dependabot alert inventory.
+
+The legacy branch-protection detail endpoint returned HTTP 403 as noted
+above. These outcomes mean **not inspectable through this integration**;
+they do not mean disabled, empty, or insecure. The previous unverified status
+for collaborator/team inventory, Apps, deploy keys, fine-grained PATs,
+Actions policies/default token permissions, fork-PR approval policy,
+security-alert queues, Push Protection/bypass history, Dependency Graph,
+Dependabot settings, Code Scanning and production Environment protections
+therefore remains unchanged.
+
+### Owner-side evidence required before any governance closure
+
+1. Capture a dated, redacted owner-side review of collaborators, teams,
+   installed Apps, deploy keys and fine-grained PATs; remove stale access only
+   through a separately approved change.
+2. Review repository and inherited organization/enterprise Actions policies,
+   default token permissions, allowed actions, required workflows, fork-PR
+   approval policy and ability to create/approve PRs.
+3. Inspect Secret Scanning and Push Protection status, bypass history and
+   alert triage; inspect Dependency Graph, Dependabot alerts/security updates,
+   Code Scanning/CodeQL and private vulnerability reporting.
+4. Inspect the `production` Environment's required reviewers, deployment
+   ref restrictions, protection rules, variables/secrets metadata and
+   deployment history. Verify cloud OIDC trust independently only under a
+   separately authorized cloud/IAM read-only scope.
+5. Decide whether to require at least one approval, CODEOWNERS review and
+   review-thread resolution. For a solo-operated project, obtain qualified
+   external review for security-sensitive changes where feasible; do not
+   fabricate independence or count the owner's own approval as independent.
+   Record any exception with exact SHA, compensating evidence and accepted
+   residual risk.
+
+No setting changes are authorized by this audit. Do not treat this list as
+permission to make them. PR #446 remains a documentation-only Draft until
+explicit owner decision. `productionApproved=false`; production remains
+**NO-GO**. All P0 and Go-Live gates remain OPEN.
