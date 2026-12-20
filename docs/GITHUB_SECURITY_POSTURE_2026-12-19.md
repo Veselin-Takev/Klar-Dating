@@ -458,3 +458,36 @@ No application code, test, workflow, dependency or lockfile was changed by
 this documentation update. No reviewer was invited, no repository settings
 were changed, and no production/cloud operation was performed. PR #446 remains
 Draft and unmerged. `productionApproved=false`; production remains **NO-GO**.
+
+
+## 9.4 Exact-head validation — 2026-12-20
+
+Both required workflows completed successfully on the exact PR #446 head
+`621cf32b96928e698ecbfadca51e9f67ed8dcd0a`:
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Klar Enterprise CI #2466 | [50591302740](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50591302740) | **success** |
+| Enterprise Compliance & Security Audit Gate #296 | [50591302783](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50591302783) | **success** |
+
+Klar Enterprise CI completed all listed validation steps successfully,
+including enterprise static gates, typecheck, Functions build, tests, build,
+production smoke and Browser Acceptance. The Browser Acceptance step succeeded
+on this documentation-PR head. Audit Gate #296 completed TypeScript, unit
+tests, compliance/security checks, full-range Gitleaks, production-runtime
+dependency audit (hard-fail High+), full supply-chain audit (advisory) and
+production build successfully.
+
+**Scope qualification:** these are successful checks for the documentation
+branch head. They do not prove that the separate onboarding Browser Acceptance
+failure recorded in section 9.3 has been fixed in application code. The earlier
+failure on head `49ec388fdba15496883897cd6b1da37aa620dcd8` remains in the audit
+history and its cause remains undetermined. A successful later run on a
+different documentation head is not evidence of an application fix.
+
+At the time of this update, PR #446 remained open and Draft, with base
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`. This documentation update creates
+a new head, so both required workflows must be checked again against that
+resulting exact SHA. No merge, reviewer invitation, repository setting change,
+cloud operation or production mutation is authorized by these successful
+checks. `productionApproved=false`; production remains **NO-GO**.
