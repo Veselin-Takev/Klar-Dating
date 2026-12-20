@@ -353,6 +353,30 @@ This is CI/audit validation only. It is not independent security review,
 production approval, or authorization to merge. The PR remains Draft pending
 owner review and any required governance decisions. Production remains NO-GO.
 
+## 9.2 Final exact-head validation — 2026-12-20
+
+A follow-up poll confirms both required workflows completed successfully on
+the exact PR #446 head
+`ffc0c29eaee90032508d33bc70a18bcfc090893b`:
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Klar Enterprise CI #2464 | [50554325941](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50554325941) | **success** |
+| Enterprise Compliance & Security Audit Gate #294 | [50554325966](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50554325966) | **success** |
+
+Both results belong to the same exact head SHA. This supersedes the queued
+status recorded immediately after the documentation update in the PR
+description. It does not replace independent security review or establish
+production approval.
+
+PR #446 remained open and Draft at the time of this validation. The branch
+was 17 commits ahead and 0 behind the base `main` at
+`92029937f76d5ba0de4fcb0f8f997fccc880087c`, with exactly four documentation
+paths changed. The follow-up documentation update itself creates a new head;
+its required workflows must be validated independently before any merge
+decision. Prior-head successes must never be represented as validation of a
+newer SHA.
+
 ## 10. References
 
 - GitHub, [Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)
