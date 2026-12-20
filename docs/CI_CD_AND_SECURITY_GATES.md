@@ -786,3 +786,8 @@ PR #438 is Draft/Open and a Dependabot rebase has been requested. Its old exact-
 
 After Dependabot rebased PR #438 to current main, the branch was updated with the verified `actions/setup-node` v7.2.0 immutable SHA in `phase2_work/scripts/toolchainPinPolicy.mjs`, a 40-hex pin regression assertion, and `problem-matcher: true` for `actions/setup-java` v6.3.0. Bun SHA and Node/Bun versions remain unchanged. The current head `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18` is 4 ahead / 0 behind main. CI run 50673481979 and Audit run 50673482005 were still in progress at last observation; do not mark the gates green until exact-head conclusions are SUCCESS. Keep PR Draft and require independent review. The previous full supply-chain High findings were advisory; the old hard-fail was Compliance & Security, while Gitleaks, production audit and build were skipped. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md).
 
+
+## PR #438 release-policy follow-up — 2026-12-20
+
+After toolchain-pin checks passed on the first remediation head, CI found a second stale exact-SHA assertion in `phase2_work/scripts/check-release-workflow.mjs`: it expected the prior actions/attest commit while `.github/workflows/release.yml` used verified immutable SHA `8328c6e79c9e5a3aad215ba0398509307198c365`. The guard was updated to match the verified workflow reference. New head `0cd86350449a0abc0e32565f75973ec780fb8438`; CI run 50673613704 IN_PROGRESS and Audit run 50673613705 PENDING at last observation. No success is claimed until these exact-head runs complete successfully. Keep Draft. 
+
