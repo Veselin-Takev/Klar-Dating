@@ -534,3 +534,54 @@ Keep PR #446 Draft pending explicit owner decision on merge and reviewer
 process. Do not invite a reviewer or change repository settings as part of
 this documentation update. `productionApproved=false`; production remains
 **NO-GO**. No P0 or Go-Live gate is closed.
+
+
+## 9.6 Final exact-head validation — 2026-12-20
+
+A fresh poll of the pull-request workflow runs confirms that both required
+workflows completed successfully on the same PR #446 head
+`125a52ce57a85a8c6e1b5cd00c7380e0901264ac`:
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Klar Enterprise CI #2468 | [50594856199](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50594856199) | **success** |
+| Enterprise Compliance & Security Audit Gate #298 | [50594856205](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50594856205) | **success** |
+
+Klar Enterprise CI's `validate` job completed successfully, including
+enterprise static gates, typecheck, Functions build, tests, production build,
+production smoke and Browser Acceptance. The browser-failure diagnostics
+upload was skipped because Browser Acceptance succeeded.
+
+Audit Gate #298 completed successfully, including frozen-lockfile dependency
+installation, TypeScript, unit tests, compliance/security checks, full-range
+Gitleaks regression and scan, production-runtime dependency audit (hard-fail
+High+), full supply-chain dependency audit (advisory), production build and
+publication of the audit result to the PR.
+
+**Historical-failure qualification:** the Browser Acceptance failure recorded
+in section 9.3 remains part of the audit history. The successful run on this
+later documentation-only head does not establish the root cause of that
+earlier onboarding failure or prove an application-code fix. No failure was
+waived, retried solely to obtain a green result, or removed from the record.
+
+At this validation:
+- PR #446 was open, Draft, unmerged and reported mergeable.
+- Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+- Head was `125a52ce57a85a8c6e1b5cd00c7380e0901264ac`.
+- Compare reported 21 commits ahead and 0 behind.
+- Exactly four documentation paths were changed:
+  `CONTRIBUTING.md`, `SECURITY.md`,
+  `docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md` and
+  `docs/GITHUB_SECURITY_POSTURE_2026-12-19.md`.
+
+**Decision:** both required workflow signals are green on this exact head.
+This is CI/audit evidence only; it is not independent security review,
+owner approval, licensing/legal approval, or production authorization.
+Keep PR #446 Draft pending explicit owner decision. Do not invite reviewers,
+change repository settings, or merge based solely on CI. No cloud or
+production operation was performed. `productionApproved=false`; production
+remains **NO-GO**. No P0 or Go-Live gate is closed.
+
+This subsection records the completed validation for the prior head. The
+documentation commit that adds this evidence creates a new head; both required
+workflows must therefore be checked again against that resulting exact SHA.
