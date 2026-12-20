@@ -295,7 +295,7 @@ Use a feature branch; never commit directly to `main`. Use the isolated `demo-*`
 
 ## Live PR state and dependency order
 
-GitHub reported **198 open PRs: 196 Draft and 2 non-Draft**. The full inventory contains exact PR number, branch, Draft state, HEAD SHA and latest observed PR-triggered CI conclusion: [Open PR Inventory (2026-11-19)](OPEN_PR_INVENTORY_2026-11-19.md). CI values not found in the inspected workflow-run window are marked `[TO VERIFY]`.
+GitHub reported **198 open PRs: 196 Draft and 2 non-Draft**. The full inventory contains exact PR number, branch, Draft state, HEAD SHA and latest observed PR-triggered CI conclusion: historical Open PR inventory (2026-11-19; its referenced file is absent from the current repository tree and requires a separate recreation or link-repair task). CI values not found in the inspected workflow-run window are marked `[TO VERIFY]`.
 
 **No PR is presently authorized for merge.** The two non-Draft PRs have latest observed `Klar Enterprise CI` failures:
 - [#361](https://github.com/Veselin-Takev/Klar-Dating/pull/361), base `main`, HEAD `b80c29a2b6d210b20af5e537a8433223c17f2dc4`, run [43963492671](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/43963492671): **failure**.
@@ -725,153 +725,87 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 
 ## PR portfolio snapshot — 2026-12-19
 
-The current point-in-time PR inventory and SHA-bound CI/security evidence are recorded in [PULL_REQUEST_PORTFOLIO_2026-12-19.md](PULL_REQUEST_PORTFOLIO_2026-12-19.md). The portfolio records three open PRs (#438, #439, #443), their current-main divergence, exact-head workflow evidence where available, and required reconciliation steps. Treat checks from prior heads as historical; exact final-head checks are required before merge. This snapshot does not approve production or close any P0/Go-Live gate. `productionApproved=false`; production remains **NO-GO**.
-
-
-### PR #443 security-gate revalidation — 2026-12-19
-
-The latest observed audit for the preceding documentation head `d652f445608f0cfa38bb7096e33e343fa3b91e67` failed at production dependency audit step `5. Dependency Audit — Production Runtime (Hard-Fail High+)` (run [#50537503332](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503332)). Klar Enterprise CI run [#50537503295](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537503295) was still in progress at observation time. Neither result authorizes merging the newer documentation head. Keep this PR draft and fail closed until the production dependency finding is identified and remediated, and fresh exact-head CI plus security audit both pass. No advisory suppression, lockfile change, or dependency mutation is part of this documentation-only update. `productionApproved=false`; production remains **NO-GO**.
-
-
-### PR #443 — corrected Vite audit evidence — 2026-12-19
-
-A second exact-head audit inspection found the specific cause of the hard failure: `vite@8.3.5`, flagged critical by [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The repository manifest places Vite under `devDependencies`; however, the workflow's `bun audit --prod --audit-level=high` command still reports it and fails. Record this as a confirmed critical development-tool dependency plus an unresolved production-audit classification discrepancy—not as proof that Vite is a production runtime dependency.
-
-The advisory identifies network-exposed Vite dev servers as the affected condition and lists `8.3.7` as patched for the 8.3 line. Klar's actual `--host` / `server.host` exposure has not yet been verified. Keep PR #443 draft; do not suppress the finding or change dependencies/lockfiles in this docs-only PR. Any remediation belongs in a separately scoped dependency PR with lockfile review and full validation.
-
-At the observed PR #443 head `d4bc974f05b1b2842fa39f55a0367c7842c9c6e1`, the branch was 9 ahead / 2 behind main `92029937f76d5ba0de4fcb0f8f997fccc880087c` (merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`). Audit run [#50537814994](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814994) failed at the hard-fail dependency step; CI run [#50537814961](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814961) was still in progress at observation time. These results are historical after this documentation commit; fresh exact-head runs are required. `productionApproved=false`; production remains **NO-GO**.
-
-
-### Klar #443 — active CI tree reconciled against current main
-
-Correction/precision for the Vite finding: the audit workflow sets `working-directory: phase2_work`, installs `phase2_work/bun.lock`, and runs `bun audit --prod` there. At #443's audited head `d4bc974f05b1b2842fa39f55a0367c7842c9c6e1`, that active manifest and lock resolve Vite `8.3.5` in `devDependencies`, which matches the critical audit output. The root manifest is a separate tree and is not the working directory for this workflow.
-
-Current main `92029937f76d5ba0de4fcb0f8f997fccc880087c` already contains Vite `8.3.7` in both `phase2_work/package.json` and `phase2_work/bun.lock`, the patched version listed by GHSA-p4f5-76q4-ffq7. #443 is two commits behind main; those incoming commits affect nine paths, including the dependency manifest/lock and authentication-boundary implementation/tests. Therefore the appropriate next step is controlled reconciliation with current main and review of all incoming changes—not a one-file dependency patch or a lockfile edit on #443.
-
-The audit log shows that `bun audit --prod` still reports the Vite devDependency. Confirm Bun 1.4.5 flag semantics and policy before any gate redesign; do not suppress or weaken the hard-fail check. The inspected phase2 Vite config contains `allowedHosts: true` but no explicit `server.host`; inspected scripts invoke Vite for builds, not with `--host`. Actual runtime binding remains **[TO VERIFY]**.
-
-The preceding audit run [#50537814994](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814994) is a failure on the old PR head, not evidence for current main. CI run [#50537814961](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50537814961) was in progress at observation time. After any branch update, only fresh checks whose `head_sha` exactly equals the final PR head may be used for merge approval. PR #443 remains draft; `productionApproved=false`, production **NO-GO**.
-
-
-### PR #443 — latest exact-head audit and required reconciliation
-
-At PR head `b51911efcf1462b2cb6087db13e47aa3b0774d29`, exact-head Enterprise Compliance & Security Audit run [#50538224147](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224147) failed at the hard-fail production dependency audit. Bun 1.4.5 reports `vite@8.3.5` as a direct dependency and via `@tailwindcss/vite` and `vitest > @vitest/mocker`, with critical advisory GHSA-p4f5-76q4-ffq7. This confirms the previous finding on this head; it is not merely a dev-only transitive dependency report. Klar Enterprise CI run [#50538224167](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538224167) was still in progress at observation time.
-
-The two missing main commits are:
-- `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` — PR #444 already upgrades active `phase2_work/package.json` and `phase2_work/bun.lock` to Vite `8.3.7`, the patched release.
-- `92029937f76d5ba0de4fcb0f8f997fccc880087c` — PR #445 extracts and hardens Firebase auth middleware and updates related server wiring/tests and lockfile.
-
-Therefore do not create a duplicate Vite-only fix. The next controlled step is to reconcile #443 with current main and review both complete commits, especially the authentication boundary/test changes. Then run frozen install, full CI and the Enterprise Security Audit on the exact resulting head. #443 remains draft and must not merge while behind or while required checks are failing/incomplete.
-
-No application-code or lockfile change was made during this review. Any branch reconciliation requires explicit approval under the plan-before-code rule. Documentation was updated on the existing PR branch only; fresh exact-head checks are required for its new head. `productionApproved=false`; production **NO-GO**.
-
-
-## PR #443 — exact-head revalidation and current blocker — 2026-12-19 21:xx CET
-
-Revalidated open Draft PR #443 at head `ab91158f37a47d9f21129993b8531c6e5c70ae49` against current main `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
-
-- Branch comparison: **15 ahead / 2 behind**; merge base `5a2734496f843acb7b05b40d1f21c8a101d7b2c8`. The diff against main remains limited to `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
-- Exact-head Enterprise Compliance & Security Audit run [#50538469243](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538469243): **FAILURE**. The hard-fail step `5. Dependency Audit — Production Runtime (Hard-Fail High+)` failed; the Production Build step was skipped as a consequence. TypeScript, unit tests, compliance/security checks and Gitleaks passed in this audit job.
-- The audit log (Bun 1.4.5) reports `vite@8.3.5` as a direct dependency and through `@tailwindcss/vite`, `@vitejs/plugin-react`, and `vitest > @vitest/mocker`, with critical [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The full supply-chain audit also detects the same advisory; its result is reported separately as advisory by the workflow. Do not suppress either finding or weaken the hard-fail gate.
-- The current-main Vite remediation in PR #444 is not yet present in this PR branch because #443 remains two commits behind main. The missing main commits are the Vite 8.3.7 dependency/lockfile update (#444) and the complete Firebase auth middleware hardening (#445). Do not apply a duplicate Vite-only patch; review and reconcile both complete commits together after explicit approval.
-- Exact-head Klar Enterprise CI run [#50538469131](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50538469131) was **IN PROGRESS** at observation time. The validate job had completed static gates, typecheck and Functions build; tests were still running, and subsequent build, production smoke and browser acceptance steps had not yet run. No CI pass is claimed.
-- These workflow results are evidence for `ab91158f37a47d9f21129993b8531c6e5c70ae49` only. This documentation update creates a new head; fresh exact-head checks will be required afterward. Keep #443 Draft and do not merge.
-
-Decision: first obtain explicit GO for controlled reconciliation of the two complete main commits into the existing PR branch; then review all incoming paths (especially auth middleware and tests), run frozen install and full CI/security validation, and update this record against the resulting exact SHA. No code, lockfile, cloud or production mutation was performed in this review. `productionApproved=false`; production **NO-GO**.
-
-
-## PR #443 — current-main reconciliation completed — 2026-12-19
-
-- Explicit operator approval was received to reconcile the existing draft branch with current `main`. GitHub's guarded update-branch operation completed; no PR merge was performed.
-- Current `main`: `92029937f76d5ba0de4fcb0f8f997fccc880087c` (tree `c8a620c54aea7f3e3f5445b699186c4c20d0abf0`). PR branch immediately after reconciliation: `7b8f0cfc3741f42195d4c25e4741c36c7624d433`.
-- Compare against current main: **18 ahead / 0 behind**, merge base equals current main. PR remains open / Draft. Compare diff against main contains exactly the three documentation paths already scoped by this PR: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
-- Incoming main changes were reviewed in full: #444 updates `phase2_work/package.json` and `phase2_work/bun.lock` to Vite `8.3.7`; #445 updates seven paths (auth boundary scripts/tests, `phase2_work/server.ts`, new `src/server/middleware/requireAuth.ts`, and auth regression tests). #445's seven-file patch does not change a lockfile. No selective cherry-pick or duplicate Vite-only patch was made.
-- Auth review confirms the extracted middleware verifies Firebase ID-token revocation, checks account-deletion hold before assigning identity, validates authenticated session UID equality, returns 503 for technical Auth/account-status failures, and is wired at the existing global `/api` auth boundary. Regression tests cover invalid/revoked tokens, technical failures, deletion holds, missing UID, session mismatch and successful forwarding. These are source-level review observations, not a substitute for complete CI, independent security review or runtime validation.
-- Exact-head workflows started on pre-documentation reconciliation head `7b8f0cfc3741f42195d4c25e4741c36c7624d433`: Klar Enterprise CI [run #50539012439](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539012439) and Enterprise Compliance & Security Audit Gate [run #50539012445](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539012445). At documentation time both were in progress; frozen-lockfile install passed in the audit job, and typecheck was running. These runs are historical for this pre-doc SHA after this documentation commit; fresh checks on the final documentation head are required. Do not claim a pass from incomplete runs.
-- No local working copy, PR #445 worktree, production branch, cloud service, Firebase/IAM/Firestore/Storage/Rules/TTL/scheduler/secret/token or production deployment was changed. PR #443 remains Draft; no merge or auto-merge was enabled. `productionApproved=false`; production **NO-GO**. All P0 and Go-Live gates remain OPEN.
-
-
-## PR #443 — final-head enterprise validation passed — 2026-12-19
-
-**Audited/validated PR head:** `668d1bc917fd3d432db7c34f49786686d78a993a` (both workflow run objects independently confirm this exact `head_sha`; event `pull_request`).
-
-| Workflow | Run | Conclusion | Verified job-level evidence |
-|---|---:|---|---|
-| Klar Enterprise CI | [#50539182843](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539182843) (#2443) | **SUCCESS** | Single `validate` job succeeded: dependency install, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke, Playwright Chromium install and Browser Acceptance all succeeded. Browser failure diagnostics were correctly skipped because no failure occurred. |
-| Enterprise Compliance & Security Audit Gate | [#50539182846](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50539182846) (#273) | **SUCCESS** | Single audit job succeeded: frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit (including dev dependencies), and Production Build all succeeded. |
-
-The audit workflow's posted result explicitly identifies audited head `668d1bc917fd3d432db7c34f49786686d78a993a` and reports the hard-fail gate PASS. This closes the previously recorded Vite 8.3.5 hard-fail finding for this exact branch head after integrating main's #444 Vite 8.3.7 update. It does not justify suppressing advisories or changing audit policy.
-
-**Important SHA boundary:** this documentation entry itself creates a subsequent documentation commit. The two successful runs above are authoritative for the exact pre-documentation head stated above, not automatically for the next head. Fresh exact-head CI and audit are triggered/required after this documentation commit. Do not treat old runs as final-head evidence or create further docs-only commits after the final verification.
-
-At this observation, PR #443 remains open / Draft; branch comparison against main `92029937f76d5ba0de4fcb0f8f997fccc880087c` is **19 ahead / 0 behind**, merge base equals main, and the PR diff against main is exactly the three documentation files in scope. GitHub reports mergeable=true, but no human review has been submitted (reviews: 0; review threads: 0). Automated CI success is not a substitute for independent review or merge approval.
-
-Decision: keep Draft pending independent review and governance approval. No PR merge, auto-merge, local working-copy mutation, cloud/IAM/Firebase/Firestore/Storage/Rules/TTL/scheduler/secret/token mutation, or production deployment. `productionApproved=false`; production **NO-GO**. All P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
-
-
-## PR #443 — exact-head CI and security validation confirmed — 2026-12-19
-
-**Validated PR head:** `43f9a7842d6c5e0de40ba024c2225638358d9782`; base/main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
-
-| Workflow | Run | Exact-head result | Job evidence |
-|---|---:|---|---|
-| Klar Enterprise CI | [#50541231396](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50541231396) | **SUCCESS** | Run API confirms `head_sha=43f9a7842d6c5e0de40ba024c2225638358d9782`, event `pull_request`, PR #443. The single `validate` job passed scope/regression preflights, frozen dependency installation, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Playwright Browser Acceptance. |
-| Enterprise Compliance & Security Audit Gate | [#50541231361](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50541231361) | **SUCCESS** | Run API confirms the same exact `head_sha`, event `pull_request`, PR #443. The audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. The PR audit bot comment independently reports the audited head and all required checks PASS. |
-
-**Current PR state at this observation:** open / Draft; 20 commits ahead / 0 behind current main; merge base equals main; diff against main is exactly the three documentation files in this PR. GitHub reports mergeable=true / merge state clean. Reviews: 0; review comments/threads: 0. Automated checks do not replace independent human review. Keep Draft; do not merge or enable auto-merge.
-
-**Documentation SHA boundary:** this documentation follow-up creates a new PR head. The successful runs above are evidence for `43f9a7842d6c5e0de40ba024c2225638358d9782` only. Fresh exact-head CI and audit runs are required for the resulting documentation commit. Do not create another docs-only commit merely to record those subsequent run IDs; report the final exact-SHA evidence in the handover instead.
-
-**Governance:** `productionApproved=false`; production remains **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependency or lockfile, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed. No local working copy or separate worktree was touched.
-
-**Follow-up:** obtain independent review of the documentation and evidence register; resolve all review feedback; revalidate the final head; only then consider a separately authorized merge decision.
-
-## PR #443 — exact-head enterprise validation passed — 2026-12-19 (22:00 CET observation)
-
-**Validated PR head:** `48a5dc49db421ebc93d23b2e0ff1d283edc4dcbf`; base/current main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
-
-| Workflow | Run | Exact-head result | Verified job-level evidence |
-|---|---:|---|---|
-| Klar Enterprise CI | [#50542396864](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50542396864) | **SUCCESS** | Run API confirms `head_sha=48a5dc49db421ebc93d23b2e0ff1d283edc4dcbf`, event `pull_request`. The `validate` job completed successfully, including scope/regression preflights, dependency installation, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Playwright Browser Acceptance. |
-| Enterprise Compliance & Security Audit Gate | [#50542396852](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50542396852) | **SUCCESS** | Run API confirms the same exact `head_sha` and `pull_request` event. Audit job completed successfully: frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. |
-
-**PR governance snapshot:** open / Draft; **22 ahead / 0 behind**; merge base equals current main; diff against main contains exactly the three documentation files already scoped in this PR. GitHub reports `mergeable=true` and `mergeable_state=clean`. Reviews: 0; review comments/threads: 0. Branch protection configuration could not be independently retrieved by this integration (GitHub API 403); verify required-review/check enforcement in repository settings before any merge decision. Green CI and a clean mergeability state do not replace independent human review.
-
-**Documentation SHA boundary:** this entry creates a new PR head. Runs #50542396864 and #50542396852 are authoritative only for `48a5dc49db421ebc93d23b2e0ff1d283edc4dcbf`. Fresh exact-head CI and audit are required for the resulting documentation commit. Avoid recursive docs-only commits merely to record the next runs; report subsequent exact-SHA evidence in the handover instead.
-
-**Decision / guardrails:** keep PR #443 Draft; no merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependencies or lockfiles, local working copies/worktrees, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, tokens, deployment or production state was changed.
-
-**Next gate:** independent review of the documentation and artifact-adoption evidence, followed by exact-head validation and explicit governance approval.
-
-### PR #443 — final pre-documentation exact-head validation — 2026-12-19
-
-Validated PR head: `57463ceaea26bc537c46256c9f1d2560cc0acdb8`; base/main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
-
-| Workflow | Run | Exact-head result | Verified job-level evidence |
-|---|---:|---|---|
-| Klar Enterprise CI | [#50543531286](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50543531286) | **SUCCESS** | Run API confirms `event=pull_request` and the exact validated head SHA above. The `validate` job passed scope/adoption preflights, frozen dependency-lock preflight, dependency installation, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Browser Acceptance. |
-| Enterprise Compliance & Security Audit Gate | [#50543531313](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50543531313) | **SUCCESS** | Run API confirms the same exact head SHA and pull-request event. Audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. |
-
-At this observation PR #443 was open / Draft; **24 ahead / 0 behind**, merge base equals main, and the diff against main contains exactly the three documentation files in scope. GitHub reported `mergeable=true` / `mergeable_state=clean`. Submitted reviews and inline review comments: **0 / 0**. Two top-level comments are automation status comments, not human approvals. Branch protection settings were not independently readable (GitHub API 403); verify required-review/check enforcement in repository settings before any merge decision.
-
-**SHA boundary:** this entry is a documentation change and therefore creates a new PR head. Runs #50543531286 and #50543531313 are authoritative only for `57463ceaea26bc537c46256c9f1d2560cc0acdb8`, not for the resulting documentation commit. Fresh exact-head CI and audit are required for the resulting head. In accordance with the anti-SHA-chasing rule, do not create another docs-only commit merely to record those subsequent run IDs; report their exact-SHA evidence in the handover.
-
-**Decision / guardrails:** retain PR #443 as Draft / Open / Unmerged pending independent review and explicit governance approval. No merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime, dependency/lockfile, local working-copy/worktree, Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed.
-
-
-## PR #443 — exact-head validation and branch-governance observation — 2026-12-19 (23:05 CET)
-
-**Validated PR head:** `0a9224c6369479cdc4a5853850551ff77e642087`; base/current main: `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
-
-| Workflow | Run | Conclusion | Verified job-level evidence |
-|---|---:|---|---|
-| Klar Enterprise CI | [#50544614654](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50544614654) | **SUCCESS** | Run API confirms the exact `head_sha`, `pull_request` event and PR #443. The `validate` job passed scope/regression preflights, adoption evidence consistency, timeout/runtime/release policy preflights, dependency lock preflight, dependency install, enterprise static gates, typecheck, Functions build, tests, application build, Production Smoke and Playwright Browser Acceptance. |
-| Enterprise Compliance & Security Audit Gate | [#50544614675](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50544614675) | **SUCCESS** | Run API confirms the same exact `head_sha`, `pull_request` event and PR #443. The audit job passed frozen-lockfile install, TypeScript, unit tests, compliance/security checks, full-range Gitleaks regression, Gitleaks scan/SARIF upload, hard-fail production dependency audit, full supply-chain audit including dev dependencies, and Production Build. |
-
-**PR state at this observation:** open / Draft / unmerged; **26 ahead / 0 behind**; merge base equals main; diff against main is exactly three documentation files: `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`, and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`. GitHub reports `mergeable=true` / `mergeable_state=clean`. Submitted reviews: **0**; inline review comments: **0**. Two top-level comments are not human approvals.
-
-**Branch-governance finding (read-only):** the GitHub branch endpoint returned `protected=true`, but its embedded protection summary reported `enabled=false`, with required status-check enforcement `off` and an empty contexts/checks list. This does **not** establish effective required-review or required-check enforcement. Treat branch protection as **NOT VERIFIED / CONTROL GAP** until the repository ruleset/branch-protection configuration is independently confirmed in GitHub settings by an authorized administrator. Do not change settings as part of this task.
-
-**SHA boundary:** this documentation entry advances the PR head. Runs #50544614654 and #50544614675 are evidence for `0a9224c6369479cdc4a5853850551ff77e642087` only. Fresh exact-head checks are required for the resulting documentation commit. Avoid recursive docs-only commits to chase those run IDs; report the resulting exact-head run IDs in the handover/conversation without another docs-only commit.
-
-**Decision / guardrails:** retain PR #443 as Draft / Open / Unmerged pending independent review, branch-governance verification and explicit approval. No merge or auto-merge. `productionApproved=false`; production **NO-GO**. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No application/runtime code, dependencies/lockfiles, local working copies/worktrees, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, tokens, deployment or production state was changed.
+The current point-in-time portfolio is recorded in
+[PULL_REQUEST_PORTFOLIO_2026-12-19.md](PULL_REQUEST_PORTFOLIO_2026-12-19.md).
+Historical PR #443 run IDs and repeated per-head reconciliation notes are kept
+in the PR description, not duplicated in this handover. This avoids recursive
+evidence-only documentation commits while preserving the authoritative
+GitHub workflow records. Exact-head results never transfer to a later SHA.
+
+## PR #443 — consolidated Library intake and governance status — 2026-12-20
+
+- PR: [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443);
+  branch: `docs/library-artifact-intake-register-20261217`; target: `main`.
+  Scope remains exactly three documentation paths:
+  `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`
+  and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Current comparison before this review update: 27 commits ahead / 0 behind
+  `main@92029937f76d5ba0de4fcb0f8f997fccc880087c`; merge base equals main.
+  PR was Open / Draft / Unmerged and reported mergeable. Mergeability is not
+  review approval.
+- The 137-item inventory remains fail-closed: 91 ZIP contents were not
+  readable/materializable, 44 SHA-256 sidecars remain claims only, and 2 PNGs
+  remain reference-only pending rights/provenance. No archive content has been
+  adopted; no ZIP hash or file-level comparison is claimed.
+- **Commit hygiene finding:** GitHub's PR commit list showed 27 commits, 23
+  dated 2026-12-19, and 21 commit subjects explicitly using record/reconcile
+  evidence language. This is excessive documentation churn and a process
+  improvement opportunity. It is not, by itself, proof of violating
+  `AGENTS.md` anti-SHA-chasing rule 3, which specifically prohibits recursive
+  commits solely to embed the active PR's own Run IDs. Do not add further
+  evidence-only commits. Consolidate PR #443 status in this single handover
+  entry; keep detailed workflow Run IDs in the PR description only.
+- **Merge strategy:** once independent review, final-head checks and owner
+  approval are complete, prefer a GitHub **Squash and merge** disposition to
+  avoid carrying the evidence-commit sequence into main. This is a future
+  merge recommendation, not authorization to rewrite the existing branch,
+  mark ready, merge or enable auto-merge. Preserve the PR's full commit and
+  workflow history in GitHub as audit evidence.
+- **Historical Vite audit:** earlier PR heads failed the hard-fail audit on
+  Vite 8.3.5 / GHSA-p4f5-76q4-ffq7. The branch was subsequently reconciled
+  with current main, including the patched phase2 Vite 8.3.7 dependency and
+  Firebase auth middleware changes. Exact-head CI and security audit passed
+  on the pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5`.
+  The documentation changes in this follow-up create a new head; fresh exact-
+  head CI and audit results are required before any merge decision.
+- **Independent review feedback received:** the reviewer identity and exact
+  reviewed SHA were not supplied in the repository evidence. Treat the
+  feedback as actionable review input, not as a SHA-bound formal approval
+  until that provenance is recorded in the PR. The six findings and their
+  dispositions are:
+  1. High process: reduce repeated evidence narration and use squash merge
+     only at final integration; do not rewrite published history.
+  2. Medium documentation: replace all four `21:xx CET` placeholders with
+     date-only headings because the exact times were not verified.
+  3. Medium intake security/privacy: add quarantine, malware and secret
+     scanning, encryption, retention and deletion controls to the register.
+  4. Medium governance: root CODEOWNERS remains owner-only. An independent
+     reviewer is a compensating human control, not a technically enforced
+     second approval. Do not create a fictitious second account or claim
+     independence from CODEOWNERS alone.
+  5. Low inherited documentation defect: the 2026-11-19 inventory link target
+     is absent from the current tree on both the PR branch and main. The stale
+     link is replaced here with an explicit note; recreation of that historical
+     inventory remains a separate task.
+  6. Informational/out of scope: `phase2_work/vite.config.ts` sets
+     `server.allowedHosts: true`. The reviewer believes production starts
+     `node dist/server.cjs`, but did not verify runtime behavior. No runtime
+     conclusion is drawn here; track a separate issue for configuration and
+     actual runtime-binding verification. No issue or code change is created
+     by this documentation update.
+- The independent reviewer may perform a public, findings-only review without
+  collaborator write access. If an enforceable GitHub approval gate is later
+  required, verify reviewer identity and grant only the minimum permission
+  that supports approval through a separately authorized access change. If no
+  independent approver is available, document an owner-approved exception,
+  exact SHA, compensating checks and residual risk; never represent the
+  owner's own approval as independent.
+- `docs/CI_CD_AND_SECURITY_GATES.md` was reviewed and remains unchanged:
+  this follow-up changes intake documentation and evidence presentation, not
+  CI/CD commands, workflow behavior or release-gate logic.
+
+`productionApproved=false`; production remains **NO-GO**. All P0
+#47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
+No application code, dependency or lockfile, workflow, repository setting,
+collaborator permission, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL,
+scheduler, secret, token, deployment or production state was changed.

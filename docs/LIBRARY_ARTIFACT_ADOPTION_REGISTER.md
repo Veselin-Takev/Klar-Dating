@@ -220,6 +220,79 @@ Do not ship these assets in the product or marketing materials until source owne
 
 ## 5. Mandatory adoption gate (fail-closed)
 
+### Secure archive intake, malware/secret scanning and retention
+
+Treat every original archive and every extracted member as untrusted input.
+The current 137-item inventory has not passed these controls; all 91 ZIPs
+therefore remain `PENDING`. These are mandatory prerequisites for a future,
+separately authorized byte-level intake:
+
+1. **Quarantine before inspection:** acquire original bytes through an
+   authorized source into a dedicated, access-restricted quarantine area.
+   Preserve the original read-only. Do not extract into a repository worktree,
+   execute scripts, install packages, run binaries, open active documents or
+   invoke project tooling from the archive.
+2. **Safe archive inspection:** enumerate entries before extraction. Reject or
+   keep quarantined archives with absolute paths, traversal, symlink/hardlink
+   escapes, duplicate normalized paths, special device files, unexpected
+   executables, excessive nesting, excessive member counts, oversized
+   decompressed size or suspicious compression ratios. Enforce limits on
+   both compressed and expanded bytes. Extract only in a disposable,
+   isolated environment with least privilege and no unnecessary network access.
+3. **Malware scanning:** scan the original archive and, where supported, every
+   extracted member with an approved, maintained anti-malware engine using
+   current signatures. Record engine/version, signature timestamp, scan time,
+   scope and result. Quarantine detections and unscannable/unsupported files;
+   do not import them. Do not upload potentially confidential or personal
+   archives to public scanning services without an explicit data-protection
+   assessment and approval.
+4. **Secret scanning:** run the repository-approved, checksum-verified
+   Gitleaks version against the extracted staging tree, including hidden files
+   and relevant history where history is imported. Add a manual review for
+   credentials and sensitive configuration that automated patterns may miss.
+   Never put detected values in logs, tickets or PR text. On any suspected
+   secret exposure, stop intake, treat the credential as compromised, revoke
+   and rotate it at the issuing system, assess access/use and downstream
+   dependencies, and record redacted evidence. History rewriting or removal
+   from retained clones is a separate approved incident-remediation action;
+   deleting the visible file alone is insufficient.
+5. **Encrypted storage and transport:** encrypt original archives, quarantine
+   copies, extracted staging data and any retained review bundle at rest using
+   an approved storage encryption control; use authenticated TLS for transfer.
+   Keep keys separate from the archive, restrict decryption to named reviewers
+   and the intake owner, log access, and prohibit public links or broad sharing.
+   Password-protected/encrypted archives that cannot be inspected and scanned
+   remain `PENDING`; obtain passwords only through an approved secure channel.
+6. **Personal-data minimization:** do not ingest real user data, messages,
+   profile images, identity/KYC documents or production logs for ordinary
+   code adoption. If an archive may contain personal data, pause and classify
+   it before extraction or external review. Record purpose, data categories,
+   lawful-basis/DPO assessment, access roles, transfer conditions, retention
+   trigger and deletion method before processing. Pseudonymized data remains
+   personal data where re-identification is possible.
+7. **Retention and deletion:** define an approved retention period and owner
+   before retaining any intake copy; do not invent a universal duration or
+   retain archives indefinitely. Delete disposable extraction trees, scanner
+   working copies and reviewer copies when the review purpose ends, subject
+   only to a documented legal hold or approved investigation need. Verify
+   deletion from active storage and scheduled backups according to the
+   provider's documented lifecycle, and record the deletion date, scope and
+   verification evidence. Retain only the minimum non-sensitive audit record
+   needed to evidence provenance, verified digest, scan result, decision and
+   reviewer approval. Any personal-data retention period and Art. 17 handling
+   require the appropriate controller/DPO/legal decision.
+8. **Fail-closed disposition:** a malware detection, secret finding,
+   unscannable member, missing encryption, unverified provenance, unresolved
+   personal-data concern or incomplete deletion evidence blocks adoption.
+   Keep the item `PENDING` or `REJECT`; do not waive the gate for schedule
+   pressure.
+
+References: [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html),
+[OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html),
+[GDPR Article 32](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng#d1e3020-1-1)
+and [GDPR Article 5](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng#d1e1887-1-1).
+
+
 A future ZIP or extracted member may move from `PENDING` to `ADOPT` / `PARTIAL_ADOPT` only after all applicable steps below are evidenced:
 
 1. **Authorized byte intake:** obtain the exact original file bytes through a permitted source; preserve original filename, Library file ID, retrieval time and source reference. Never use a reconstructed or re-exported archive as if it were the original.
