@@ -1,3 +1,7 @@
+## Current PR portfolio revalidation — 2026-12-20
+
+Follow-up evidence is recorded in [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md). Current main remains `3fc206ad69022ec8dfede3372021377621c51e18`. PR #447 head `cec5db164765a3339ab6584869b3bf5dc9811d20` is 3 ahead / 0 behind and all exact-head checks are SUCCESS; keep Draft pending independent review. PR #446 remains Draft and 1 behind; #439 is 10 ahead / 4 behind and GitHub reports a dirty merge state; #438 is 1 ahead / 4 behind with CI and Audit FAILURE. The active main ruleset requires strict `validate` but currently requires zero approving reviews, no CODEOWNERS review and no review-thread resolution. This is a verified control gap, not an implemented remediation. No ruleset or production changes were made. `productionApproved=false`; NO-GO.
+
 ## Current PR portfolio audit — 2026-12-20
 
 - Current observed `main`: `3fc206ad69022ec8dfede3372021377621c51e18`; exact-main Klar Enterprise CI #50612899093 and Enterprise Compliance & Security Audit Gate #50612899114 both SUCCESS on this SHA. This is a development/integration baseline only, not production approval.
