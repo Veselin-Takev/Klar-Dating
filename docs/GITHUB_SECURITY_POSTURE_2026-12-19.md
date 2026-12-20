@@ -637,3 +637,50 @@ The documentation commit recording this validation creates a new PR head.
 Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
+
+## 9.8 Final exact-head validation — 2026-12-20
+
+Both required pull-request workflows completed successfully on the same
+PR #446 head `8f621f2ff77696b66f1518f1df6695dcc27e37c2`:
+
+| Required workflow | Run | Exact-head result |
+|---|---:|---|
+| Klar Enterprise CI #2470 | [50598675301](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50598675301) | **success** |
+| Enterprise Compliance & Security Audit Gate #300 | [50598675324](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50598675324) | **success** |
+
+Klar Enterprise CI's `validate` job completed successfully. The recorded
+Browser Acceptance step also completed successfully; the full workflow
+conclusion is success.
+
+The Enterprise Compliance & Security Audit job completed successfully.
+The recorded Gitleaks scan, production-runtime dependency audit
+(hard-fail High+), and full supply-chain dependency audit (advisory) all
+completed successfully, alongside the other audit-job steps.
+
+This evidence applies only to the exact SHA above. The historical Browser
+Acceptance failure remains preserved in section 9.3; a later successful
+documentation-only run does not establish that failure's root cause or prove
+an application-code fix. No failure was waived or suppressed.
+
+At this validation:
+- PR #446 was open, Draft, unmerged and reported mergeable.
+- Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
+- Head was `8f621f2ff77696b66f1518f1df6695dcc27e37c2`.
+- Compare reported 23 commits ahead and 0 behind.
+- Exactly four documentation paths were changed:
+  `CONTRIBUTING.md`, `SECURITY.md`,
+  `docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md` and
+  `docs/GITHUB_SECURITY_POSTURE_2026-12-19.md`.
+
+**Decision:** exact-head CI and audit signals are green. They do not constitute
+independent security review, owner approval, legal/licensing approval or
+production authorization. Keep PR #446 Draft pending explicit owner decision.
+Do not invite reviewers, change repository settings or merge based solely on
+CI. No cloud or production operation was performed.
+`productionApproved=false`; production remains **NO-GO**. No P0 or Go-Live
+gate is closed.
+
+The documentation commit recording this validation creates a new PR head.
+Both required workflows must be checked again against that resulting exact
+SHA; the successful runs above are not substitutes for validation of the
+new head.
