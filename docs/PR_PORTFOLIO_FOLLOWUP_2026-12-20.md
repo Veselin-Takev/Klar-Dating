@@ -82,3 +82,27 @@ This follow-up did not alter PR lifecycle, merge any PR, change rulesets/branch 
 - [GitHub secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use)
 - [GitHub workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
 - [GitHub enforcing workflow lockfiles](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles)
+
+## PR #438 remediation follow-up — 2026-12-20
+
+This section supersedes any earlier shorthand that described the 22 High findings as the hard-fail cause.
+
+### Verified current state
+
+- PR #438 is **Draft / Open**. It was converted back to Draft as a containment measure.
+- A maintainer requested `@dependabot rebase` so the bot can refresh the grouped action update against current main. GitHub subsequently showed the Dependabot rebase-in-progress notice. At the last read, the branch head was still `cb0834699475edcf3dc9b7dfbd4f6816c839da86`, base SHA `702d92b21ae9340b51d69765f3b0202594446969`, and comparison to current main `3fc206ad69022ec8dfede3372021377621c51e18` remained 1 ahead / 4 behind. No manual edit was made to the Dependabot branch while its rebase was in progress.
+- The six workflow-only changes are disjoint from the four main-side commits since the merge base. Main's four commits include dependency/runtime/auth and documentation changes; the PR changes only six `.github/workflows/*.yml` files.
+- The failed Compliance & Security Audit comment on the old PR head explicitly classifies the Full Supply-Chain Audit (including development dependencies) as **ADVISORY**. The hard-fail gate failed at **Compliance & security**. Gitleaks, Production dependency audit and Build were **SKIPPED**, not passed.
+- Therefore, the earlier 22 High development/supply-chain findings must not be presented as the hard-fail cause or as 22 production-runtime vulnerabilities. Their detailed package/advisory inventory still needs fresh post-rebase confirmation.
+
+### Immediate remediation
+
+1. Allow Dependabot to complete the rebase; verify the new PR head and exact comparison against main before making further changes.
+2. Update the central policy constant `APPROVED_SETUP_NODE` in `phase2_work/scripts/toolchainPinPolicy.mjs` to the verified v7.2.0 commit `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. Keep Bun SHA and Node/Bun versions unchanged. Extend/retain the regression test in `phase2_work/scripts/toolchain-pin-policy-check.mjs`; do not weaken the checker.
+3. Review the `actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880` v6.3.0 behavior change: its Java problem matcher is opt-in. If the repository intends to preserve compiler annotations, explicitly set `problem-matcher: true` in the CI workflow and test/verify it.
+4. Re-run the complete CI and compliance/security gate on the final exact PR head. Confirm Gitleaks, production dependency audit and build actually execute and pass; separately triage the full supply-chain advisory report. Do not equate skipped checks with success.
+5. Keep PR Draft until branch freshness, all required checks, independent review and merge-readiness evidence are satisfied.
+
+### Scope and safety
+
+No workflow, policy, dependency, lockfile, cloud or production changes were made to PR #438 during this follow-up. The only PR #438 mutations were Draft conversion and the Dependabot rebase request. `productionApproved=false`; production remains NO-GO.
