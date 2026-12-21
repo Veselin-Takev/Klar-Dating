@@ -90,6 +90,7 @@ jobs:
         if: steps.scope.outputs.full == 'true'
         run: bun run lint
       - name: Markdown documentation lint
+        if: ${{ !cancelled() }}
         run: bun run docs:lint
       - name: Enterprise static gates
         if: steps.scope.outputs.full == 'true'
