@@ -88,8 +88,8 @@ describe.skipIf(!emulatorEnabled)('profile write confirmation (Firestore Emulato
     auth = getAuth(app);
     connectAuthEmulator(auth, `http://${authEmulatorHost}`, { disableWarnings: true });
     db = getFirestore(app);
-    const firestoreHost = firestoreHostMatch![1];
-    const firestorePort = Number(firestoreHostMatch![2]);
+    const firestoreHost = firestoreHostMatch![1]!;
+    const firestorePort = Number(firestoreHostMatch![2]!);
     connectFirestoreEmulator(db, firestoreHost, firestorePort);
 
     const email = `profile-confirmation-${suffix}@example.invalid`;
