@@ -4,6 +4,7 @@ import {
   buildGitDiffArgs,
   classifyChangedPaths,
   findNewDiagnostics,
+  markdownDiagnosticKey,
   parseGitPathOutput,
 } from "./lint-changed-files.mjs";
 
@@ -57,6 +58,40 @@ test("changed paths are classified deterministically and vendored Markdown is ex
     "phase2_work/tests/lint-changed-files.test.mjs",
   ]);
   assert.deepEqual(classified.markdown, ["README.md", "docs/HANDOVER_STATUS.md"]);
+});
+
+test("MD041 ratchet counts the file-level first-line finding despite a changed title", () => {
+  const baseline = markdownDiagnosticKey({
+    ruleNames: ["MD041/first-line-heading/first-line-h1"],
+    ruleDescription: "First line in a file should be a top-level heading",
+    errorContext: "## Previous status section",
+    lineNumber: 1,
+  }, "## Previous status section");
+  const current = markdownDiagnosticKey({
+    ruleNames: ["MD041/first-line-heading/first-line-h1"],
+    ruleDescription: "First line in a file should be a top-level heading",
+    errorContext: "## Issue 450 ratchet",
+    lineNumber: 1,
+  }, "## Issue 450 ratchet");
+
+  assert.equal(current, baseline);
+});
+
+test("non-file-level Markdown findings retain line-content context", () => {
+  const baseline = markdownDiagnosticKey({
+    ruleNames: ["MD022/blanks-around-headings"],
+    ruleDescription: "Headings should be surrounded by blank lines",
+    errorContext: "## Old section",
+    lineNumber: 4,
+  }, "## Old section");
+  const current = markdownDiagnosticKey({
+    ruleNames: ["MD022/blanks-around-headings"],
+    ruleDescription: "Headings should be surrounded by blank lines",
+    errorContext: "## New section",
+    lineNumber: 4,
+  }, "## New section");
+
+  assert.notEqual(current, baseline);
 });
 
 test("baseline findings are allowed only up to their previous multiplicity", () => {

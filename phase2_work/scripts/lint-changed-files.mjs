@@ -61,10 +61,19 @@ export function eslintDiagnosticKey(diagnostic, source) {
 }
 
 export function markdownDiagnosticKey(diagnostic, source) {
-  return JSON.stringify([
-    (diagnostic.ruleNames && diagnostic.ruleNames[0]) || diagnostic.ruleName || "unknown",
+  const ruleName = (diagnostic.ruleNames && diagnostic.ruleNames[0]) || diagnostic.ruleName || "unknown";
+  const stableFields = [
+    ruleName,
     diagnostic.ruleDescription || "",
     diagnostic.errorDetail || "",
+  ];
+  if (ruleName.startsWith("MD041/")) {
+    // MD041 is a file-level first-line rule. Its finding count is stable even when
+    // the changed title text differs between base and head.
+    return JSON.stringify(stableFields);
+  }
+  return JSON.stringify([
+    ...stableFields,
     diagnostic.errorContext || "",
     getSourceLine(source, diagnostic.lineNumber),
   ]);
