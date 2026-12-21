@@ -15,6 +15,7 @@ export interface LlmProvider<Request, Response extends { text?: string | null }>
   supports?(request: Request): boolean;
   generate(request: Request, signal: AbortSignal): Promise<Response>;
 }
+export const DEFAULT_LLM_TIMEOUT_MS = 15_000;
 export interface LlmFallbackConfig { enabled: boolean; apiKey?: string; model?: string; timeoutMs: number }
 export interface LlmRouteOptions {
   enabled: boolean;
@@ -74,7 +75,7 @@ export function readLlmFallbackConfig(environment: NodeJS.ProcessEnv = process.e
   if (rawEnabled !== undefined && rawEnabled !== '' && rawEnabled !== 'true' && rawEnabled !== 'false') throw new Error('LLM_FALLBACK_ENABLED_INVALID');
   const enabled = rawEnabled === 'true';
   const rawTimeout = environment.LLM_TIMEOUT_MS?.trim();
-  const timeoutMs = rawTimeout ? Number(rawTimeout) : 10_000;
+  const timeoutMs = rawTimeout ? Number(rawTimeout) : DEFAULT_LLM_TIMEOUT_MS;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 250 || timeoutMs > 60_000) throw new Error('LLM_TIMEOUT_MS_INVALID');
   if (!enabled) return { enabled: false, timeoutMs };
   const apiKey = environment.OPENAI_API_KEY?.trim();

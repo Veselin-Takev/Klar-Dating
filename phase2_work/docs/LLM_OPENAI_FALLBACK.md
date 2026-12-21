@@ -29,7 +29,7 @@ The OpenAI adapter currently supports only text-only Gemini contents with user/m
 | LLM_FALLBACK_ENABLED | No | false; only literal true enables OpenAI routing. |
 | OPENAI_API_KEY | Only when enabled | Runtime environment secret / Secret Manager; never commit or expose. |
 | OPENAI_FALLBACK_MODEL | Only when enabled | Explicit Chat Completions-compatible model identifier; no application-side model default. |
-| LLM_TIMEOUT_MS | No | 10000; accepted range 250–60000 ms per provider attempt. |
+| LLM_TIMEOUT_MS | No | 15000; accepted range 250–60000 ms per provider attempt. |
 
 When the feature flag is false, neither OpenAI credential nor model configuration is required. Invalid timeout or feature-flag values are rejected. No .env.local, secret value, package dependency or lockfile change is required.
 
@@ -61,7 +61,7 @@ Run from phase2_work using the pinned toolchain and committed bun.lock:
     npm run check:ai-provider-boundary
     npm run check:ai-prompt-security
 
-The new provider tests use injected/mocked fetch and provider callbacks. They make no real API calls. CI results must be evaluated on the exact Draft-PR head; a local result from another SHA is not transferable evidence.
+The new provider tests use injected/mocked fetch and provider callbacks. They make no real API calls. The `npm run lint` script currently runs only `tsc --noEmit`; it is not an ESLint invocation. The current CI workflow does not execute ESLint, so ESLint remains a separate CI gap and no ESLint PASS is claimed. CI results must be evaluated on the exact Draft-PR head; a local result from another SHA is not transferable evidence.
 
 ## Official references
 
@@ -74,7 +74,7 @@ The new provider tests use injected/mocked fetch and provider callbacks. They ma
 The Draft PR is not eligible for promotion until all applicable GitHub Actions checks complete successfully on the exact current PR head. Review the Enterprise CI and Compliance/Security Gate separately; a Vercel preview success is not a substitute for either. TypeScript, unit tests, compliance/static gates, Gitleaks, production dependency audit and build outcomes must be recorded with the head SHA they actually tested. A check from a prior head is not transferable evidence.
 
 Before requesting approval:
-- Confirm `npm run typecheck`, `npm run lint`, the two focused provider test files and `npm run check:enterprise` pass in the pinned app toolchain.
+- Confirm `npm run typecheck`, the two focused provider test files and `npm run check:enterprise` pass in the pinned app toolchain. Treat `npm run lint` only as the configured `tsc --noEmit` check; it does not close the separate ESLint-CI gap.
 - Confirm the existing Gemini observability, OpenTelemetry provider boundary and the established `check-ai-provider-boundary.mjs` / `check-ai-prompt-security.mjs` gates remain intact.
 - Review the full diff and generated CI evidence. Do not waive, weaken or delete existing gates to obtain a pass.
 - Keep the flag false through development, review and deployment preparation. Enabling it requires a separately approved change and all privacy/legal Go-Live prerequisites above.

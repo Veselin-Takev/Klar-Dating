@@ -24,7 +24,7 @@ function options(enabled = true, timeoutMs = 100) {
 
 describe('OpenAI fallback configuration', () => {
   it('defaults to disabled and does not require credentials', () => {
-    expect(readLlmFallbackConfig({} as NodeJS.ProcessEnv)).toEqual({ enabled: false, timeoutMs: 10_000 });
+    expect(readLlmFallbackConfig({} as NodeJS.ProcessEnv)).toEqual({ enabled: false, timeoutMs: 15_000 });
     expect(readLlmFallbackConfig({ LLM_FALLBACK_ENABLED: 'false' } as NodeJS.ProcessEnv).enabled).toBe(false);
   });
   it('requires key and explicitly configured model only when enabled', () => {
@@ -36,7 +36,9 @@ describe('OpenAI fallback configuration', () => {
   });
   it('rejects invalid flags and timeout values', () => {
     expect(() => readLlmFallbackConfig({ LLM_FALLBACK_ENABLED: 'yes' } as NodeJS.ProcessEnv)).toThrow('LLM_FALLBACK_ENABLED_INVALID');
+    expect(readLlmFallbackConfig({ LLM_TIMEOUT_MS: '23000' } as NodeJS.ProcessEnv).timeoutMs).toBe(23_000);
     expect(() => readLlmFallbackConfig({ LLM_TIMEOUT_MS: '0' } as NodeJS.ProcessEnv)).toThrow('LLM_TIMEOUT_MS_INVALID');
+    expect(() => readLlmFallbackConfig({ LLM_TIMEOUT_MS: '60001' } as NodeJS.ProcessEnv)).toThrow('LLM_TIMEOUT_MS_INVALID');
   });
 });
 

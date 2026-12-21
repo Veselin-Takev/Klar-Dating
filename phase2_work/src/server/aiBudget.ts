@@ -6,7 +6,7 @@ import { getDb } from './db';
 import { sanitizeAiPayload } from './platform/aiPiiSanitizer';
 import { observeGeminiCall } from './observability';
 import { buildSystemInstruction, wrapUntrustedInput } from './platform/aiPromptSecurity';
-import { assertGeminiResponseNotSafetyBlocked, executeLlmWithFallback, readLlmFallbackConfig, validateLlmJsonOutput, type LlmProvider } from './llmFallback';
+import { assertGeminiResponseNotSafetyBlocked, DEFAULT_LLM_TIMEOUT_MS, executeLlmWithFallback, readLlmFallbackConfig, validateLlmJsonOutput, type LlmProvider } from './llmFallback';
 import { requestOpenAiFallback, supportsOpenAiFallbackContents } from './openAiFallback';
 
 export const aiRequest = new AsyncLocalStorage<{ uid: string; endpoint: string; guest: boolean; signal: AbortSignal }>();
@@ -35,7 +35,7 @@ export async function reserveAiBudget(db: Firestore, uid: string, units: number,
     return { remaining: limits.user - userUsed - units };
   });
 }
-export function boundedGeneration(parameters: GenerateContentParameters, endpoint: string, signal: AbortSignal, timeoutMs = 10_000): { parameters: GenerateContentParameters; units: number } {
+export function boundedGeneration(parameters: GenerateContentParameters, endpoint: string, signal: AbortSignal, timeoutMs = DEFAULT_LLM_TIMEOUT_MS): { parameters: GenerateContentParameters; units: number } {
   // Sanitize the exact provider-bound copy. Local/source data remains unchanged.
   // Inline media data is deliberately excluded from textual PII replacement.
   const sanitized = sanitizeAiPayload(parameters);
