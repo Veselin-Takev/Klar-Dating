@@ -1,5 +1,7 @@
 # PR Portfolio Follow-up — 2026-12-20
 
+> Historischer Stichtags-Snapshot (2026-12-20) – für den aktuellen Stand siehe GitHub PRs/Issues und docs/PR_PORTFOLIO_REVALIDATION_2026-12-21.md.
+
 **Repository:** `Veselin-Takev/Klar-Dating`  
 **Revalidation date:** 2026-12-20 (MEZ)  
 **Main baseline:** `main@3fc206ad69022ec8dfede3372021377621c51e18`  

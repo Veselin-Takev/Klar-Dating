@@ -1,5 +1,7 @@
 # Enterprise PR Portfolio Audit — 2026-12-20
 
+> Historischer Stichtags-Snapshot (2026-12-20) – für den aktuellen Stand siehe GitHub PRs/Issues und docs/PR_PORTFOLIO_REVALIDATION_2026-12-21.md.
+
 **Repository:** `Veselin-Takev/Klar-Dating`  
 **Audit timestamp:** 2026-12-20 (MEZ)  
 **Method:** Read-only GitHub REST/GraphQL inspection of PR metadata, commit comparisons, check runs, workflow jobs/logs, reviews and review threads.  

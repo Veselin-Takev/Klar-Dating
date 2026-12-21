@@ -1,23 +1,36 @@
-## Latest PR portfolio revalidation — 2026-12-21
+# PR Portfolio Revalidation — 2026-12-21 (status refresh)
 
-This dated snapshot supersedes the earlier PR-status summaries in this document. It was obtained by read-only GitHub inspection on 2026-12-21. The comparison baseline is `main@3fc206ad69022ec8dfede3372021377621c51e18`.
+**Repository:** `Veselin-Takev/Klar-Dating`  
+**Revalidation date:** 2026-12-21  
+**Method:** Read-only GitHub PR metadata, exact-head workflow runs, comparisons against current main, submitted-review inventory and existing review-handover comments.  
+**Main baseline:** `main@3fc206ad69022ec8dfede3372021377621c51e18`  
+**Scope:** Documentation-only update on the existing Draft PR #447 branch.  
+**Production:** `productionApproved=false`; production remains **NO-GO**.
 
-- PR #438: Draft / Open / Unmerged; head `0cd86350449a0abc0e32565f75973ec780fb8438`; 5 ahead / 0 behind; GitHub reports mergeable. Klar Enterprise CI [50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704) and Enterprise Compliance & Security Audit Gate [50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705) both SUCCESS on this exact head. The older failure records below refer to an earlier head and are historical.
-- PR #439: Draft / Open / Unmerged; head `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d`; 10 ahead / 4 behind; GitHub reports `mergeable=false`. Its recorded CI #49026485160 and Audit #49026485115 are successful on that exact head, but do not establish readiness against current main. Resolve/reconcile the four-commit drift, rerun gates and retain manual WCAG 2.2 AA evidence as a separate requirement.
-- PR #446: Draft / Open / Unmerged; head `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c`; 29 ahead / 1 behind; GitHub reports mergeable. CI #50608121439 and Audit #50608121471 are SUCCESS on the exact head. Reconcile the one-commit drift and complete independent review before readiness.
-- PR #447: Draft / Open / Unmerged; head `5cdd9a3527cb74ee07ad2ed49db513560b3f17ca`; 16 ahead / 0 behind; GitHub reports mergeable. Klar Enterprise CI [50685319256](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50685319256) and Enterprise Compliance & Security Audit Gate [50685319319](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50685319319) both SUCCESS on this exact head.
+## Executive decision
 
-The GitHub review API returned no submitted reviews for PRs #438, #439, #446 or #447. Automated success is not independent review or merge authorization. The current ruleset was not re-read in this revalidation; the 2026-12-20 ruleset snapshot remains historical evidence and must not be presented as a fresh settings verification.
+PRs #438, #439, #446, #447 and #448 remain **Open / Draft / Unmerged**. The submitted-review API returned no submitted reviews for any of the five PRs. Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate runs are successful on #438, #439, #446 and #448. #447's own new-head checks must be read from its live PR page after this commit; this document intentionally does not embed its own moving SHA or run IDs. No PR is authorized to merge.
 
-No PR was merged or moved out of Draft. No repository settings, application code, workflow, dependency, lockfile, cloud, Firebase, IAM, Firestore, Storage, TTL, scheduler, secret, token, deployment or production state was changed. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. `productionApproved=false`; production **NO-GO**.
+## Current PR inventory
 
-The complete dated revalidation is in [PR_PORTFOLIO_REVALIDATION_2026-12-21.md](PR_PORTFOLIO_REVALIDATION_2026-12-21.md). The new documentation commit will trigger its own checks; do not create another docs-only commit merely to record those run IDs.
+| PR | Exact head | Ahead / behind current main | GitHub mergeable | Exact-head CI | Exact-head Compliance & Security Audit | Disposition |
+|---|---|---:|---|---|---|---|
+| [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | `4415010f11920859a4142a6c22634a1245180309` | 7 / 0 | Yes | [50855484050](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50855484050) **SUCCESS** | [50855484138](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50855484138) **SUCCESS** | Draft; exact-head review handover posted ([comment](https://github.com/Veselin-Takev/Klar-Dating/pull/438#issuecomment-7923606660)); reviewer must retain the handover's open local fail-closed negative-test evidence point. |
+| [#439](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | `e2ead3f59f00f3d9fb7d965785f22a669e73fd02` | 12 / 0 | Yes | [50814535254](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50814535254) **SUCCESS**; 31/31 automated A11y browser tests | [50814535311](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50814535311) **SUCCESS** | Draft; keep deferred until all seven manual WCAG acceptance areas have recorded evidence and independent review. |
+| [#446](https://github.com/Veselin-Takev/Klar-Dating/pull/446) | `aa8238a1ba273a24f94a765bb3772f92f28eb86d` | 30 / 0 | Yes | [50880210501](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50880210501) **SUCCESS** | [50880210522](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50880210522) **SUCCESS** | Draft; exact-head review handover posted ([comment](https://github.com/Veselin-Takev/Klar-Dating/pull/446#issuecomment-7924407353)); the handover records `require_last_push_approval=false` and `dismiss_stale_reviews_on_push=false`. |
+| [#448](https://github.com/Veselin-Takev/Klar-Dating/pull/448) | `66486ab98b59c245fb83c7e4d64bbb24fe477f3f` | 4 / 0 | Yes | [50862706699](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50862706699) **SUCCESS** (validate job [157006402610](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50862706699/job/157006402610)) | [50862706736](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50862706736) **SUCCESS** | Draft; review handover posted ([comment](https://github.com/Veselin-Takev/Klar-Dating/pull/448#issuecomment-7922584803)); `LLM_FALLBACK_ENABLED=false` remains the default. |
+| [#447](https://github.com/Veselin-Takev/Klar-Dating/pull/447) | See live PR head | 0 behind; ahead count is live | See [live PR checks](https://github.com/Veselin-Takev/Klar-Dating/pull/447) | See [live PR checks](https://github.com/Veselin-Takev/Klar-Dating/pull/447) | Draft; this documentation commit's exact SHA and run IDs are intentionally not embedded. |
 
-## Current PR portfolio revalidation — 2026-12-20
+All four external PR comparisons above use the exact main baseline stated above; each merge base equals main and GitHub reports the branch mergeable. Each listed workflow run is bound to the exact head shown in the same row. The submitted-review API returned no reviews for #438, #439, #446, #447 or #448; a handover asking for review is not itself an independent review.
+
+**Open tracking issues:** [#449 AuthContext / Firestore confirmation race](https://github.com/Veselin-Takev/Klar-Dating/issues/449) · [#450 ESLint and docs:lint in CI](https://github.com/Veselin-Takev/Klar-Dating/issues/450) · [#451 main-controlled workflow_run audit publisher](https://github.com/Veselin-Takev/Klar-Dating/issues/451).
+
+
+## Historical PR portfolio revalidation — 2026-12-20
 
 Follow-up evidence is recorded in [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md). Current main remains `3fc206ad69022ec8dfede3372021377621c51e18`. PR #447 head `cec5db164765a3339ab6584869b3bf5dc9811d20` is 3 ahead / 0 behind and all exact-head checks are SUCCESS; keep Draft pending independent review. PR #446 remains Draft and 1 behind; #439 is 10 ahead / 4 behind and GitHub reports a dirty merge state; #438 is 1 ahead / 4 behind with CI and Audit FAILURE. The active main ruleset requires strict `validate` but currently requires zero approving reviews, no CODEOWNERS review and no review-thread resolution. This is a verified control gap, not an implemented remediation. No ruleset or production changes were made. `productionApproved=false`; NO-GO.
 
-## Current PR portfolio audit — 2026-12-20
+## Historical PR portfolio audit — 2026-12-20
 
 - Current observed `main`: `3fc206ad69022ec8dfede3372021377621c51e18`; exact-main Klar Enterprise CI #50612899093 and Enterprise Compliance & Security Audit Gate #50612899114 both SUCCESS on this SHA. This is a development/integration baseline only, not production approval.
 - Current open PR inventory and exact-head evidence: [PR portfolio audit 2026-12-20](PR_PORTFOLIO_AUDIT_2026-12-20.md).
