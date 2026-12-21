@@ -6,7 +6,7 @@ The verified baseline for this change is `main@d05231cc34c6d7c024c779009a4f0a7c8
 |---|---|---|
 | TypeScript typecheck | `bun run typecheck` — all three no-emit TypeScript configurations | Full validation scope |
 | ESLint | `bun run lint` → `eslint .` using the existing flat config | Full validation scope |
-| Markdownlint | `bun run docs:lint` → `markdownlint "**/*.md" --ignore node_modules --ignore docs/api` | Every validation run, including narrative-only documentation changes |
+| Markdownlint | `bun run docs:lint` → `markdownlint "**/*.md" --ignore node_modules --ignore functions/node_modules --ignore docs/api` | Every validation run, including narrative-only documentation changes |
 
 Node and Bun setup, the root `bun ci` installation and dependency-cache restoration are unconditional so Markdownlint is available even when `ci-scope.mjs` correctly skips the application validation path for an allowlisted narrative-only PR. Functions dependency installation and the other full application gates remain conditional on `steps.scope.outputs.full == 'true'`. The scope resolver continues to fall back to full validation if it cannot determine the changed-file set.
 
