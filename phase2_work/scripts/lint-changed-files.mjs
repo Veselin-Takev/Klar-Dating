@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { error as logError, log as logInfo } from "node:console";
+import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { ESLint } from "eslint";
 import { lint as markdownlint } from "markdownlint/promise";
@@ -13,11 +15,14 @@ export function buildGitDiffArgs(eventName, baseSha, headSha) {
   if (!SHA_PATTERN.test(baseSha || "") || !SHA_PATTERN.test(headSha || "")) {
     throw new Error("CI_BASE_SHA and CI_HEAD_SHA must be full 40-character commit SHAs.");
   }
+  if (baseSha.toLowerCase() === headSha.toLowerCase()) {
+    throw new Error("Base and head SHAs must be different for diff-scoped lint.");
+  }
   if (eventName === "pull_request") {
-    return ["diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", baseSha + "..." + headSha, "--"];
+    return ["diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", "--find-copies=40%", baseSha + "..." + headSha, "--"];
   }
   if (eventName === "push") {
-    return ["diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", baseSha, headSha, "--"];
+    return ["diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", "--find-copies=40%", baseSha, headSha, "--"];
   }
   throw new Error("Unsupported GitHub event for diff-scoped lint: " + (eventName || "(missing)") + ".");
 }
@@ -114,7 +119,14 @@ function getChangedPaths(repoRoot, eventName, baseSha, headSha) {
 }
 
 export function parseGitPathOutput(output) {
-  return output.split("\0").filter(Boolean);
+  const paths = output.split("\0").filter(Boolean);
+  for (const repoPath of paths) {
+    const normalized = repoPath.replaceAll("\\", "/");
+    if (normalized.startsWith("/") || normalized.split("/").includes("..")) {
+      throw new Error("Git returned a path outside the repository: " + repoPath);
+    }
+  }
+  return paths;
 }
 
 function readGitFile(repoRoot, sha, repoPath) {
@@ -152,7 +164,7 @@ function diagnosticLocation(repoPath, diagnostic, markdown) {
 
 async function lintEslintFiles(repoRoot, projectRoot, baseSha, headSha, repoPaths) {
   if (repoPaths.length === 0) {
-    console.log("PASS ESLint: no changed JavaScript or TypeScript files in ACMR scope.");
+    logInfo("PASS ESLint: no changed JavaScript or TypeScript files in ACMR scope.");
     return;
   }
   const eslint = new ESLint({ cwd: projectRoot });
@@ -172,18 +184,18 @@ async function lintEslintFiles(repoRoot, projectRoot, baseSha, headSha, repoPath
       (entry) => entry.key,
     );
     totalNew += comparison.newDiagnostics.length;
-    console.log("ESLint " + repoPath + ": baseline=" + comparison.baselineCount
+    logInfo("ESLint " + repoPath + ": baseline=" + comparison.baselineCount
       + ", head=" + comparison.currentCount + ", resolved=" + comparison.resolvedCount
       + ", new=" + comparison.newDiagnostics.length);
-    for (const entry of comparison.newDiagnostics) console.error(diagnosticLocation(repoPath, entry.diagnostic, false));
+    for (const entry of comparison.newDiagnostics) logError(diagnosticLocation(repoPath, entry.diagnostic, false));
   }
   if (totalNew > 0) throw new Error("ESLint ratchet failed: " + totalNew + " new diagnostic(s) across changed code files.");
-  console.log("PASS ESLint ratchet: " + repoPaths.length + " changed code file(s), 0 new diagnostics.");
+  logInfo("PASS ESLint ratchet: " + repoPaths.length + " changed code file(s), 0 new diagnostics.");
 }
 
 async function lintMarkdownFiles(repoRoot, projectRoot, baseSha, headSha, repoPaths) {
   if (repoPaths.length === 0) {
-    console.log("PASS Markdownlint: no changed project Markdown files in ACMR scope.");
+    logInfo("PASS Markdownlint: no changed project Markdown files in ACMR scope.");
     return;
   }
   const config = JSON.parse(await readFile(path.join(projectRoot, ".markdownlint.json"), "utf8"));
@@ -205,13 +217,13 @@ async function lintMarkdownFiles(repoRoot, projectRoot, baseSha, headSha, repoPa
       (entry) => entry.key,
     );
     totalNew += comparison.newDiagnostics.length;
-    console.log("Markdownlint " + repoPath + ": baseline=" + comparison.baselineCount
+    logInfo("Markdownlint " + repoPath + ": baseline=" + comparison.baselineCount
       + ", head=" + comparison.currentCount + ", resolved=" + comparison.resolvedCount
       + ", new=" + comparison.newDiagnostics.length);
-    for (const entry of comparison.newDiagnostics) console.error(diagnosticLocation(repoPath, entry.diagnostic, true));
+    for (const entry of comparison.newDiagnostics) logError(diagnosticLocation(repoPath, entry.diagnostic, true));
   }
   if (totalNew > 0) throw new Error("Markdownlint ratchet failed: " + totalNew + " new diagnostic(s) across changed Markdown files.");
-  console.log("PASS Markdownlint ratchet: " + repoPaths.length + " changed Markdown file(s), 0 new diagnostics.");
+  logInfo("PASS Markdownlint ratchet: " + repoPaths.length + " changed Markdown file(s), 0 new diagnostics.");
 }
 
 async function main() {
@@ -230,7 +242,7 @@ async function main() {
   }
   const changedPaths = getChangedPaths(repoRoot, eventName, baseSha, headSha);
   const classified = classifyChangedPaths(changedPaths);
-  console.log("Diff scope " + eventName + ": base=" + baseSha + ", head=" + headSha
+  logInfo("Diff scope " + eventName + ": base=" + baseSha + ", head=" + headSha
     + ", ACMR paths=" + changedPaths.length + ", code=" + classified.code.length
     + ", markdown=" + classified.markdown.length);
   if (mode === "eslint") await lintEslintFiles(repoRoot, projectRoot, baseSha, headSha, classified.code);
@@ -240,7 +252,7 @@ async function main() {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main().catch((error) => {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("FAIL diff-scoped lint: " + message);
+    logError("FAIL diff-scoped lint: " + message);
     process.exitCode = 1;
   });
 }

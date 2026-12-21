@@ -33,6 +33,7 @@ test("Git NUL-delimited file lists preserve spaces and separate paths", () => {
 test("unknown events and incomplete SHAs fail closed", () => {
   assert.throws(() => buildGitDiffArgs("workflow_dispatch", base, head), /Unsupported GitHub event/);
   assert.throws(() => buildGitDiffArgs("pull_request", "invalid", head), /40-character commit SHAs/);
+  assert.throws(() => buildGitDiffArgs("pull_request", base, base), /must be different/);
   assert.throws(() => buildGitDiffArgs("push", base, undefined), /40-character commit SHAs/);
 });
 
