@@ -1,4 +1,4 @@
-# CI-Qualitätsratchet: Diff-Scoped ESLint und Markdownlint — Issue #450 (2026-12-21)
+## CI-Qualitätsratchet: Diff-Scoped ESLint und Markdownlint — Issue #450 (2026-12-21)
 
 - Verifizierte Ausgangsbasis: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 ist in dieser Main-Version enthalten.
 - PR #453 bleibt Draft / Open / Unmerged. Branch: `ci/enforce-eslint-and-docs-lint`; aktueller Implementierungsstand wird durch den exakten PR-Head in GitHub bestimmt.

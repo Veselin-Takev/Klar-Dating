@@ -1,4 +1,4 @@
-# Issue #450 — Diff-scoped ESLint / Markdownlint ratchet (2026-12-21)
+## Issue #450 — Diff-scoped ESLint / Markdownlint ratchet (2026-12-21)
 
 - Base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`, after PR #438. PR #453 remains Draft / Open / Unmerged on `ci/enforce-eslint-and-docs-lint`.
 - Previous exact-head audit: [Run #50899598453](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50899598453) completed **SUCCESS** on `d6d51a1e99ec8ef50572310e841976f384245353`. This is prior-head evidence only.

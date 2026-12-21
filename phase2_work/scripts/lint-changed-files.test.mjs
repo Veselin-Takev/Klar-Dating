@@ -12,13 +12,13 @@ const head = "d6d51a1e99ec8ef50572310e841976f384245353";
 
 test("pull_request diff uses merge-base comparison and ACMR filtering", () => {
   assert.deepEqual(buildGitDiffArgs("pull_request", base, head), [
-    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", base + "..." + head, "--",
+    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", "--find-copies=40%", base + "..." + head, "--",
   ]);
 });
 
 test("push diff compares the before and after commits directly", () => {
   assert.deepEqual(buildGitDiffArgs("push", base, head), [
-    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", base, head, "--",
+    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", "--find-copies=40%", base, head, "--",
   ]);
 });
 

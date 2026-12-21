@@ -1,11 +1,9 @@
-# Diff-scoped lint ratchet — Issue #450 (2026-12-21)
+## Diff-scoped lint ratchet — Issue #450 (2026-12-21)
 
 The full-repository scripts remain unchanged: `npm run lint` runs `eslint .`; `npm run docs:lint` runs the full project Markdownlint command. They are the eventual full-repository enforcement commands, not diff-only aliases.
 
-| Gate | Changed-file scope | Ratchet behavior |
-|---|---|---|
-| ESLint | Every added/copied/modified/renamed JavaScript or TypeScript file | Lint exact head content and compare diagnostic fingerprints per file against the same path on base |
-| Markdownlint | Every changed project Markdown file | Lint exact head content and compare findings per file against the same path on base |
+- **ESLint:** every added, copied, modified or renamed JavaScript/TypeScript file is linted at the exact head and compared with the same path at the base.
+- **Markdownlint:** every changed project Markdown file is linted at the exact head and compared with the same path at the base.
 
 The changed-file inventory is derived from full 40-character base/head SHAs with `git diff --diff-filter=ACMR`: three-dot merge-base comparison for `pull_request`, and before/after commit comparison for `push`. The workflow passes the SHAs and event name through environment variables; it does not interpolate `github.event.*` directly into a `run:` command.
 
