@@ -67,7 +67,7 @@ export function markdownDiagnosticKey(diagnostic, source) {
     diagnostic.ruleDescription || "",
     diagnostic.errorDetail || "",
   ];
-  if (ruleName.startsWith("MD041/")) {
+  if (ruleName === "MD041" || ruleName.startsWith("MD041/")) {
     // MD041 is a file-level first-line rule. Its finding count is stable even when
     // the changed title text differs between base and head.
     return JSON.stringify(stableFields);

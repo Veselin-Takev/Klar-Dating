@@ -62,13 +62,13 @@ test("changed paths are classified deterministically and vendored Markdown is ex
 
 test("MD041 ratchet counts the file-level first-line finding despite a changed title", () => {
   const baseline = markdownDiagnosticKey({
-    ruleNames: ["MD041/first-line-heading/first-line-h1"],
+    ruleNames: ["MD041"],
     ruleDescription: "First line in a file should be a top-level heading",
     errorContext: "## Previous status section",
     lineNumber: 1,
   }, "## Previous status section");
   const current = markdownDiagnosticKey({
-    ruleNames: ["MD041/first-line-heading/first-line-h1"],
+    ruleNames: ["MD041"],
     ruleDescription: "First line in a file should be a top-level heading",
     errorContext: "## Issue 450 ratchet",
     lineNumber: 1,
