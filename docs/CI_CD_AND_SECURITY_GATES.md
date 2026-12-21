@@ -1,3 +1,18 @@
+## Latest PR portfolio revalidation — 2026-12-21
+
+This dated snapshot supersedes the earlier PR-status summaries in this document. It was obtained by read-only GitHub inspection on 2026-12-21. The comparison baseline is `main@3fc206ad69022ec8dfede3372021377621c51e18`.
+
+- PR #438: Draft / Open / Unmerged; head `0cd86350449a0abc0e32565f75973ec780fb8438`; 5 ahead / 0 behind; GitHub reports mergeable. Klar Enterprise CI [50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704) and Enterprise Compliance & Security Audit Gate [50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705) both SUCCESS on this exact head. The older failure records below refer to an earlier head and are historical.
+- PR #439: Draft / Open / Unmerged; head `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d`; 10 ahead / 4 behind; GitHub reports `mergeable=false`. Its recorded CI #49026485160 and Audit #49026485115 are successful on that exact head, but do not establish readiness against current main. Resolve/reconcile the four-commit drift, rerun gates and retain manual WCAG 2.2 AA evidence as a separate requirement.
+- PR #446: Draft / Open / Unmerged; head `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c`; 29 ahead / 1 behind; GitHub reports mergeable. CI #50608121439 and Audit #50608121471 are SUCCESS on the exact head. Reconcile the one-commit drift and complete independent review before readiness.
+- PR #447: Draft / Open / Unmerged; head `5cdd9a3527cb74ee07ad2ed49db513560b3f17ca`; 16 ahead / 0 behind; GitHub reports mergeable. Klar Enterprise CI [50685319256](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50685319256) and Enterprise Compliance & Security Audit Gate [50685319319](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50685319319) both SUCCESS on this exact head.
+
+The GitHub review API returned no submitted reviews for PRs #438, #439, #446 or #447. Automated success is not independent review or merge authorization. The current ruleset was not re-read in this revalidation; the 2026-12-20 ruleset snapshot remains historical evidence and must not be presented as a fresh settings verification.
+
+No PR was merged or moved out of Draft. No repository settings, application code, workflow, dependency, lockfile, cloud, Firebase, IAM, Firestore, Storage, TTL, scheduler, secret, token, deployment or production state was changed. P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. `productionApproved=false`; production **NO-GO**.
+
+The complete dated revalidation is in [PR_PORTFOLIO_REVALIDATION_2026-12-21.md](PR_PORTFOLIO_REVALIDATION_2026-12-21.md). The new documentation commit will trigger its own checks; do not create another docs-only commit merely to record those run IDs.
+
 ## Current PR and ruleset evidence — 2026-12-20
 
 See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md) for exact SHAs, run links and dispositions. PR #447 (`cec5db164765a3339ab6584869b3bf5dc9811d20`) has `validate` and Enterprise Compliance & Security Audit SUCCESS, plus Vercel SUCCESS, all on the exact head; branch comparison is 3 ahead / 0 behind. PR #446 checks are green on its exact head but it is 1 behind main. PR #439's historical exact-head CI/WCAG/Audit checks are green, but it is 4 behind and GitHub reports `mergeable_state=dirty`; refresh and rerun. PR #438 remains blocked by failed CI and Audit checks; its Vercel success does not override them.
