@@ -14,6 +14,13 @@ Whenever a change affects **pull-request status or dependency order, dependency 
 
 Documentation updates are part of the same change and must be included before the work is considered complete. Do not claim Docs-as-Code compliance based only on a review that did not reconcile changed facts.
 
+## Quality validation gates
+
+- In `phase2_work/package.json`, keep `typecheck` as the no-emit TypeScript validation across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`. The `lint` script MUST invoke ESLint (currently `eslint .`); it must not alias TypeScript compilation.
+- The `validate` job in `.github/workflows/ci.yml` MUST execute `bun run lint` for full validation and `bun run docs:lint` on every validation run. Markdownlint must also run for narrative-only documentation changes; keep the Bun dependency installation required by that gate unconditional.
+- These gates are blocking: do not add `continue-on-error`, warning-only wrappers, or silent fallbacks. Preserve the existing fail-closed full-validation fallback when the change scope cannot be determined.
+- Keep every GitHub Action reference pinned to an immutable 40-character commit SHA.
+
 ## Release authorization invariant
 
 `productionApproved=false` MUST remain unchanged for all agent work unless an explicitly authorized release decision changes it. No AI agent may infer production approval from green CI, merged code, a successful preview deployment, or a passing review. Without explicit authorization, preserve NO-GO and do not perform production deployment or cloud/IAM mutations.

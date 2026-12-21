@@ -1,3 +1,15 @@
+## CI-Qualitätsgates: ESLint und Markdownlint — Issue #450 (2026-12-21)
+
+- Verifizierte Ausgangsbasis: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 wurde in diesem Commit integriert (vorheriger Main-Commit: `3fc206ad69022ec8dfede3372021377621c51e18`).
+- Arbeitsbranch: `ci/enforce-eslint-and-docs-lint`, direkt von dieser Main-Basis erstellt. Der Draft-PR referenziert Issue #450 mit `Refs #450`; PR-Nummer und finaler Head-SHA sind in den GitHub-PR-Metadaten dokumentiert.
+- `phase2_work/package.json`: `typecheck` bleibt die No-Emit-Prüfung aller drei TypeScript-Konfigurationen. `lint` führt jetzt echtes ESLint über `eslint .` aus. Das vorhandene `docs:lint` verwendet Markdownlint.
+- `.github/workflows/ci.yml`: ESLint läuft im Full-Validation-Scope. Markdownlint läuft in jedem `validate`-Job, einschließlich Narrative-only-Dokumentationsänderungen. Dafür sind Node/Bun, Root-Abhängigkeiten und Dependency-Cache immer verfügbar; Functions-Installation und übrige vollständige Anwendungsgates bleiben an den bestehenden Full-Validation-Scope gebunden.
+- Die Validierungsschritte sind blockierend; ein fehlgeschlagener Lint-Befehl schlägt den Job fehl. Bestehende Action-Pins bleiben 40-stellige Commit-SHAs. Es wurden keine Abhängigkeiten oder Lockfiles geändert.
+- Exact-head Klar Enterprise CI und Enterprise Compliance & Security Audit Gate für den Draft-PR: **[TO VERIFY]** bis GitHub die Läufe für den finalen PR-Head abgeschlossen hat. Die Ergebnisse der Main-Basis werden nicht auf den Feature-Branch übertragen.
+- Keine Änderung an `main`, Rulesets oder anderen Issues; kein Merge und keine Produktionsfreigabe. `productionApproved=false`; Produktion bleibt **NO-GO**.
+
+---
+
 ## qs integriert; fast-uri-Kandidat vorbereitet — 2026-10-27
 
 PR #157 nach voller CI 40573777933 auf `1f89ec1c7fa5cd114a7540d9961a2c0e1a8e8a6e` integriert, Main `a4bea30fa55658deb0d701dc370afe54bc64dc7d` exakt geprüft. Nächster Kandidat fast-uri 3.1.9 innerhalb AJV-Parent-Ranges; Manifest unverändert. Generator 40575140352 und beide isolierten Frozen-Installationen bestanden; Artefakt-/Hash-/Graphprüfung bestanden, beide Locks übernommen. Differenzieller OSV-Vergleich 1.439 / 14 / 29 → 1.439 / 13 / 25. Vollständige CI am übernommenen Commit steht aus. [Details](CONTROLLED_LOCK_REFRESH_2026-10-27.md). **Produktion: NO-GO.**

@@ -1,3 +1,15 @@
+## Issue #450 — Enforce ESLint and Markdownlint in validate (2026-12-21)
+
+- Verified base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 is included in this commit (previous main: `3fc206ad69022ec8dfede3372021377621c51e18`).
+- Feature branch: `ci/enforce-eslint-and-docs-lint`, created directly from the verified base. The Draft PR references Issue #450 with `Refs #450`; PR number and final HEAD are held in GitHub PR metadata.
+- `phase2_work/package.json`: `typecheck` remains the no-emit check across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`; `lint` now invokes actual ESLint via `eslint .`. The existing `docs:lint` script invokes Markdownlint.
+- `.github/workflows/ci.yml`: the `validate` job runs ESLint for full validation and Markdownlint on every invocation, including narrative-only documentation changes. Node/Bun, the Bun dependency installation and dependency cache are always available for the documentation gate; Functions dependencies and the remaining application validation stay full-scope only.
+- Both lint gates are blocking and have no `continue-on-error` or warning-only fallback. Existing GitHub Actions remain pinned to 40-character commit SHAs. No dependency manifest or lockfile changed.
+- This Draft PR's exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate results are **[TO VERIFY]** until GitHub confirms the runs for the final PR HEAD. Main-baseline results are not branch evidence. Do not create recursive docs-only commits to chase this PR's own run IDs.
+- No direct change to `main`, Rulesets or other Issues; no merge or production authorization. `productionApproved=false`; production remains **NO-GO**.
+
+---
+
 ## ChatGPT Library artifact intake register — 2026-12-17
 
 - Register: [Library artifact adoption register](LIBRARY_ARTIFACT_ADOPTION_REGISTER.md). Inventory scope: ChatGPT Library `/Klar-Dating/`; 137 items enumerated (91 ZIP archives, 44 SHA-256 sidecars, 2 PNG assets).

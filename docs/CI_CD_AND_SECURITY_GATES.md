@@ -1,3 +1,21 @@
+## Blocking quality gates — Issue #450 (2026-12-21)
+
+The verified baseline for this change is `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65` (PR #438 merged; previous main `3fc206ad69022ec8dfede3372021377621c51e18`). The feature branch is `ci/enforce-eslint-and-docs-lint`; its Draft PR references Issue #450 with `Refs #450`.
+
+| Gate | Command / behavior | Execution in `validate` |
+|---|---|---|
+| TypeScript typecheck | `bun run typecheck` — all three no-emit TypeScript configurations | Full validation scope |
+| ESLint | `bun run lint` → `eslint .` using the existing flat config | Full validation scope |
+| Markdownlint | `bun run docs:lint` → `markdownlint "**/*.md" --ignore node_modules --ignore docs/api` | Every validation run, including narrative-only documentation changes |
+
+Node and Bun setup, the root `bun ci` installation and dependency-cache restoration are unconditional so Markdownlint is available even when `ci-scope.mjs` correctly skips the application validation path for an allowlisted narrative-only PR. Functions dependency installation and the other full application gates remain conditional on `steps.scope.outputs.full == 'true'`. The scope resolver continues to fall back to full validation if it cannot determine the changed-file set.
+
+The ESLint and Markdownlint commands are ordinary blocking workflow steps: a non-zero command exit fails the job. No `continue-on-error`, advisory conversion, or dependency/lockfile update was introduced. All existing Action references remain pinned to immutable 40-character commit SHAs.
+
+The Draft PR's own exact-head CI and Audit run IDs/conclusions remain **[TO VERIFY]** until observed on its final HEAD; do not transfer the immutable baseline's results to the branch. `productionApproved=false`; production remains **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, token or deployment mutation is part of this work.
+
+---
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
