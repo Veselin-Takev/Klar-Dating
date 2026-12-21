@@ -6,6 +6,7 @@ import {
   findNewDiagnostics,
   markdownDiagnosticKey,
   parseGitPathOutput,
+  parseGitTreeEntryOutput,
 } from "./lint-changed-files.mjs";
 
 const base = "d05231cc34c6d7c024c779009a4f0a7c8c519c65";
@@ -21,6 +22,19 @@ test("push diff compares the before and after commits directly", () => {
   assert.deepEqual(buildGitDiffArgs("push", base, head), [
     "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", "--find-copies=40%", base, head, "--",
   ]);
+});
+
+test("Git tree output distinguishes absent paths from present blobs", () => {
+  const blobSha = "a".repeat(40);
+  const entry = "100644 blob " + blobSha + "\tphase2_work/src/example.ts" + String.fromCharCode(0);
+  assert.equal(parseGitTreeEntryOutput(entry, "phase2_work/src/example.ts"), blobSha);
+  assert.equal(parseGitTreeEntryOutput("", "phase2_work/src/new.ts"), null);
+});
+
+test("malformed and non-blob tree entries fail closed", () => {
+  assert.throws(() => parseGitTreeEntryOutput("malformed-entry", "phase2_work/src/example.ts"), /Malformed git ls-tree/);
+  const treeEntry = "040000 tree " + "b".repeat(40) + "\tphase2_work/src/example.ts" + String.fromCharCode(0);
+  assert.throws(() => parseGitTreeEntryOutput(treeEntry, "phase2_work/src/example.ts"), /Expected a Git blob/);
 });
 
 test("Git NUL-delimited file lists preserve spaces and separate paths", () => {

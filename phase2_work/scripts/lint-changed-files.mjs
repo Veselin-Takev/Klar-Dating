@@ -138,16 +138,40 @@ export function parseGitPathOutput(output) {
   return paths;
 }
 
+export function parseGitTreeEntryOutput(output, expectedPath) {
+  const entries = output.split("\0").filter(Boolean);
+  let matchedBlobSha = null;
+  for (const entry of entries) {
+    const separator = entry.indexOf("\t");
+    if (separator < 0) throw new Error("Malformed git ls-tree entry for " + expectedPath + ".");
+    const metadata = entry.slice(0, separator).split(" ");
+    const entryPath = entry.slice(separator + 1);
+    if (entryPath !== expectedPath) continue;
+    if (metadata.length !== 3 || metadata[1] !== "blob" || !SHA_PATTERN.test(metadata[2] || "")) {
+      throw new Error("Expected a Git blob for " + expectedPath + ".");
+    }
+    if (matchedBlobSha !== null) throw new Error("Duplicate Git tree entries for " + expectedPath + ".");
+    matchedBlobSha = metadata[2];
+  }
+  return matchedBlobSha;
+}
+
 function readGitFile(repoRoot, sha, repoPath) {
-  const spec = sha + ":" + repoPath;
-  const exists = spawnSync("git", ["cat-file", "-e", spec], {
+  const listing = runGit(["--literal-pathspecs", "ls-tree", "-z", sha, "--", repoPath], repoRoot);
+  const blobSha = parseGitTreeEntryOutput(listing, repoPath);
+  if (blobSha === null) return null;
+
+  const blob = spawnSync("git", ["cat-file", "-e", blobSha], {
     cwd: repoRoot,
     encoding: "utf8",
     stdio: ["ignore", "ignore", "pipe"],
   });
-  if (exists.error) throw new Error("Unable to inspect " + spec + ": " + exists.error.message);
-  if (exists.status !== 0) return null;
-  return runGit(["show", spec], repoRoot);
+  if (blob.error || blob.status !== 0) {
+    const detail = blob.error ? blob.error.message : (blob.stderr || "blob object unavailable");
+    throw new Error("Required comparison blob " + blobSha + " for " + sha + ":" + repoPath
+      + " is unavailable: " + detail);
+  }
+  return runGit(["show", sha + ":" + repoPath], repoRoot);
 }
 
 function decorateDiagnostics(diagnostics, source, kind) {
