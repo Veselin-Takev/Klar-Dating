@@ -1,22 +1,13 @@
 // @vitest-environment node
-// Real Firebase client SDK regression; active only for the isolated demo-klar emulators.
+// Real Firebase client SDK regression; active only for the isolated demo-klar Firestore emulator.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
-import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
+import { afterAll, describe, expect, it } from 'vitest';
+import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  connectAuthEmulator,
-  createUserWithEmailAndPassword,
-  deleteUser,
-  getAuth,
-  type Auth,
-} from 'firebase/auth';
-import {
-  connectFirestoreEmulator,
   deleteDoc,
   doc,
   getDocFromServer,
-  getFirestore,
   setDoc,
   updateDoc,
   waitForPendingWrites,
@@ -25,25 +16,20 @@ import {
 import { profileContainsExpectedFields } from '../src/lib/profileWriteConfirmation';
 
 const firestoreEmulatorHost = process.env.FIRESTORE_EMULATOR_HOST ?? '';
-const authEmulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '';
-const emulatorRequested = Boolean(firestoreEmulatorHost || authEmulatorHost);
+const emulatorRequested = Boolean(firestoreEmulatorHost);
 const projectIds = [
   process.env.GCLOUD_PROJECT,
   process.env.GOOGLE_CLOUD_PROJECT,
   process.env.FIREBASE_PROJECT_ID,
 ].filter((value): value is string => Boolean(value));
 const firebaseConfig = JSON.parse(readFileSync('firebase.json', 'utf8')) as {
-  emulators?: { auth?: { port?: number }; firestore?: { port?: number } };
+  emulators?: { firestore?: { port?: number } };
 };
-const expectedAuthPort = firebaseConfig.emulators?.auth?.port;
 const expectedFirestorePort = firebaseConfig.emulators?.firestore?.port;
-const authHostMatch = /^(127\.0\.0\.1|localhost):([0-9]{1,5})$/.exec(authEmulatorHost);
 const firestoreHostMatch = /^(127\.0\.0\.1|localhost):([0-9]{1,5})$/.exec(firestoreEmulatorHost);
 
 if (emulatorRequested && (
-  !authHostMatch
-  || Number(authHostMatch[2]) !== expectedAuthPort
-  || !firestoreHostMatch
+  !firestoreHostMatch
   || Number(firestoreHostMatch[2]) !== expectedFirestorePort
   || projectIds.length === 0
   || projectIds.some(projectId => projectId !== 'demo-klar')
@@ -54,49 +40,53 @@ if (emulatorRequested && (
 }
 
 const emulatorEnabled = Boolean(
-  authHostMatch
-  && Number(authHostMatch[2]) === expectedAuthPort
-  && firestoreHostMatch
+  firestoreHostMatch
   && Number(firestoreHostMatch[2]) === expectedFirestorePort
   && projectIds.length > 0
   && projectIds.every(projectId => projectId === 'demo-klar'),
 );
 
 describe.skipIf(!emulatorEnabled)('profile write confirmation (Firestore Emulator)', () => {
-  let app: FirebaseApp | undefined;
-  let auth: Auth | undefined;
+  let environment: RulesTestEnvironment | undefined;
   let db: Firestore | undefined;
   let profileRef: ReturnType<typeof doc> | undefined;
 
-  afterEach(async () => {
-    if (profileRef && db) await deleteDoc(profileRef).catch(() => undefined);
-    if (auth?.currentUser) await deleteUser(auth.currentUser).catch(() => undefined);
-    if (app) await deleteApp(app);
-    app = undefined;
-    auth = undefined;
+  afterAll(async () => {
+    if (environment && profileRef) {
+      // The production rules intentionally deny client deletes. Remove only
+      // this test-owned document through the rules-testing cleanup context.
+      await environment.withSecurityRulesDisabled(async context => {
+        await deleteDoc(doc(context.firestore(), profileRef!.path));
+      });
+    }
+    await environment?.cleanup();
+    environment = undefined;
     db = undefined;
     profileRef = undefined;
   });
 
   it('confirms updateDoc only after waitForPendingWrites and a server-only readback without pending writes', async () => {
-    const suffix = randomUUID();
-    app = initializeApp({
-      apiKey: 'demo-klar-emulator-only',
-      authDomain: 'demo-klar.firebaseapp.com',
-      projectId: 'demo-klar',
-    }, 'profile-write-confirmation-' + suffix);
-    auth = getAuth(app);
-    connectAuthEmulator(auth, `http://${authEmulatorHost}`, { disableWarnings: true });
-    db = getFirestore(app);
     const firestoreHost = firestoreHostMatch![1]!;
     const firestorePort = Number(firestoreHostMatch![2]!);
-    connectFirestoreEmulator(db, firestoreHost, firestorePort);
+    environment = await initializeTestEnvironment({
+      projectId: 'demo-klar',
+      firestore: {
+        host: firestoreHost,
+        port: firestorePort,
+        rules: readFileSync('firestore.rules', 'utf8'),
+      },
+    });
 
-    const email = `profile-confirmation-${suffix}@example.invalid`;
-    const credentials = await createUserWithEmailAndPassword(auth, email, 'emulator-only-password-123');
-    profileRef = doc(db, 'users', credentials.user.uid);
+    const suffix = randomUUID();
+    const uid = 'profile-confirmation-' + suffix;
+    const context = environment.authenticatedContext(uid, {
+      firebase: { sign_in_provider: 'password' },
+    });
+    db = context.firestore();
+    profileRef = doc(db, 'users', uid);
+
     await setDoc(profileRef, {
-      uid: credentials.user.uid,
+      uid,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       name: 'Emulator profile',
