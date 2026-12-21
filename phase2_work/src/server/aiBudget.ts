@@ -5,7 +5,9 @@ import { GoogleGenAI, type GoogleGenAIOptions, type GenerateContentParameters } 
 import { getDb } from './db';
 import { sanitizeAiPayload } from './platform/aiPiiSanitizer';
 import { observeGeminiCall } from './observability';
-import { buildSystemInstruction, guardProviderOutput, validateProviderSchema, wrapUntrustedInput } from './platform/aiPromptSecurity';
+import { buildSystemInstruction, wrapUntrustedInput } from './platform/aiPromptSecurity';
+import { assertGeminiResponseNotSafetyBlocked, executeLlmWithFallback, readLlmFallbackConfig, validateLlmJsonOutput, type LlmProvider } from './llmFallback';
+import { requestOpenAiFallback, supportsOpenAiFallbackContents } from './openAiFallback';
 
 export const aiRequest = new AsyncLocalStorage<{ uid: string; endpoint: string; guest: boolean; signal: AbortSignal }>();
 export class AiBudgetError extends Error {
@@ -33,7 +35,7 @@ export async function reserveAiBudget(db: Firestore, uid: string, units: number,
     return { remaining: limits.user - userUsed - units };
   });
 }
-export function boundedGeneration(parameters: GenerateContentParameters, endpoint: string, signal: AbortSignal): { parameters: GenerateContentParameters; units: number } {
+export function boundedGeneration(parameters: GenerateContentParameters, endpoint: string, signal: AbortSignal, timeoutMs = 10_000): { parameters: GenerateContentParameters; units: number } {
   // Sanitize the exact provider-bound copy. Local/source data remains unchanged.
   // Inline media data is deliberately excluded from textual PII replacement.
   const sanitized = sanitizeAiPayload(parameters);
@@ -72,43 +74,107 @@ export function boundedGeneration(parameters: GenerateContentParameters, endpoin
     units: bytes + output + 1024,
     parameters: { ...sanitized, contents, config: { ...config, systemInstruction: securedSystemInstruction, maxOutputTokens: output, abortSignal: signal,
       // An HTTP timeout and cancellation apply at the SDK boundary, including handlers with legacy callbacks.
-      httpOptions: { ...config.httpOptions, timeout: 15_000, retryOptions: { attempts: 1 } },
+      httpOptions: { ...config.httpOptions, timeout: timeoutMs, retryOptions: { attempts: 1 } },
     } },
   };
 }
 export function createBudgetedAI(options: GoogleGenAIOptions) {
   const client = new GoogleGenAI(options);
+  const fallbackConfig = readLlmFallbackConfig();
+
   return { models: { generateContent: async (parameters: GenerateContentParameters) => {
     const context = aiRequest.getStore();
     if (!context) throw new Error('AI request requires authenticated budget context');
     if (context.signal.aborted) throw new Error('AI request aborted');
-    const bounded = boundedGeneration(parameters, context.endpoint, context.signal);
-    // Reserve before EVERY provider attempt. No refunds on timeout: upstream billing is uncertain.
-    await reserveAiBudget(getDb(), context.uid, bounded.units, {
+
+    const bounded = boundedGeneration(parameters, context.endpoint, context.signal, fallbackConfig.timeoutMs);
+    const budgetLimits = {
       user: positiveLimit(context.guest ? process.env.AI_GUEST_DAILY_UNITS : process.env.AI_USER_DAILY_UNITS, context.guest ? 20_000 : 200_000),
       global: positiveLimit(process.env.AI_GLOBAL_DAILY_UNITS, 2_000_000),
-    });
-    const model = typeof bounded.parameters.model === 'string' ? bounded.parameters.model : (process.env.GEMINI_MODEL || 'gemini-3.8-flash');
-    return observeGeminiCall(context.endpoint, model, async () => {
-      const result = await client.models.generateContent(bounded.parameters);
-      const rawText = typeof (result as { text?: unknown }).text === 'string'
-        ? (result as { text: string }).text
-        : '';
-      const guardedText = guardProviderOutput(rawText);
-      if (bounded.parameters.config?.responseMimeType === 'application/json') {
-        try {
-          const parsed = JSON.parse(guardedText.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim()) as unknown;
-          if (!validateProviderSchema(parsed, bounded.parameters.config?.responseSchema)) {
-            throw new Error('AI_OUTPUT_SCHEMA_INVALID');
-          }
-        } catch {
-          throw new Error('AI_OUTPUT_SCHEMA_INVALID');
+    };
+    const reserveAttempt = () => reserveAiBudget(getDb(), context.uid, bounded.units, budgetLimits);
+
+    // A local account/global budget failure must never be treated as a provider outage.
+    await reserveAttempt();
+
+    const primaryModel = typeof bounded.parameters.model === 'string'
+      ? bounded.parameters.model
+      : (process.env.GEMINI_MODEL || 'gemini-3.8-flash');
+    type GeminiResponse = Awaited<ReturnType<typeof client.models.generateContent>>;
+
+    const primaryProvider: LlmProvider<GenerateContentParameters, GeminiResponse> = {
+      name: 'gemini',
+      model: primaryModel,
+      generate: (request, signal) => observeGeminiCall(
+        context.endpoint,
+        primaryModel,
+        async () => client.models.generateContent({
+          ...request,
+          config: {
+            ...request.config,
+            abortSignal: signal,
+            httpOptions: {
+              ...request.config?.httpOptions,
+              timeout: fallbackConfig.timeoutMs,
+              retryOptions: { attempts: 1 },
+            },
+          },
+        }),
+        (result) => {
+          const usage = (result as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } }).usageMetadata;
+          return { inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount, totalTokens: usage?.totalTokenCount };
+        },
+      ),
+    };
+
+    const fallbackProvider: LlmProvider<GenerateContentParameters, GeminiResponse> | undefined = fallbackConfig.enabled
+      ? {
+          name: 'openai',
+          model: fallbackConfig.model!,
+          supports: (request) => supportsOpenAiFallbackContents(request.contents),
+          generate: async (request, signal) => {
+            // Reserve independently before OpenAI; there are no refunds after uncertain upstream billing.
+            await reserveAttempt();
+            const response = await requestOpenAiFallback({
+              apiKey: fallbackConfig.apiKey!,
+              model: fallbackConfig.model!,
+              systemInstruction: request.config?.systemInstruction,
+              contents: request.contents,
+              responseSchema: request.config?.responseSchema,
+              maxOutputTokens: request.config?.maxOutputTokens ?? 2048,
+            }, signal);
+            return {
+              text: response.text,
+              usageMetadata: {
+                promptTokenCount: response.usage?.promptTokens,
+                candidatesTokenCount: response.usage?.completionTokens,
+                totalTokenCount: response.usage?.totalTokens,
+              },
+            } as unknown as GeminiResponse;
+          },
         }
-      }
-      return result;
-    }, (result) => {
-      const usage = (result as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } }).usageMetadata;
-      return { inputTokens: usage?.promptTokenCount, outputTokens: usage?.candidatesTokenCount, totalTokens: usage?.totalTokenCount };
-    });
+      : undefined;
+
+    const routed = await executeLlmWithFallback(
+      bounded.parameters,
+      primaryProvider,
+      fallbackProvider,
+      {
+        enabled: fallbackConfig.enabled,
+        timeoutMs: fallbackConfig.timeoutMs,
+        parentSignal: context.signal,
+      },
+    );
+
+    const result = routed.response;
+    // Safety/policy blocks are inspected after routing and never enter its transient-error catch.
+    if (routed.metadata.provider === 'gemini') assertGeminiResponseNotSafetyBlocked(result);
+
+    // The identical output guard and server-owned response schema validate either provider.
+    validateLlmJsonOutput(
+      typeof result.text === 'string' ? result.text : '',
+      bounded.parameters.config?.responseSchema,
+    );
+    return result;
   } } };
 }
