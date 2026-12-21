@@ -11,7 +11,6 @@ import {
   setDoc,
   updateDoc,
   waitForPendingWrites,
-  type Firestore,
 } from 'firebase/firestore';
 import { profileContainsExpectedFields } from '../src/lib/profileWriteConfirmation';
 
@@ -48,21 +47,19 @@ const emulatorEnabled = Boolean(
 
 describe.skipIf(!emulatorEnabled)('profile write confirmation (Firestore Emulator)', () => {
   let environment: RulesTestEnvironment | undefined;
-  let db: Firestore | undefined;
-  let profileRef: ReturnType<typeof doc> | undefined;
+  let profilePath: string | undefined;
 
   afterAll(async () => {
-    if (environment && profileRef) {
+    if (environment && profilePath) {
       // The production rules intentionally deny client deletes. Remove only
       // this test-owned document through the rules-testing cleanup context.
       await environment.withSecurityRulesDisabled(async context => {
-        await deleteDoc(doc(context.firestore(), profileRef!.path));
+        await deleteDoc(doc(context.firestore(), profilePath!));
       });
     }
     await environment?.cleanup();
     environment = undefined;
-    db = undefined;
-    profileRef = undefined;
+    profilePath = undefined;
   });
 
   it('confirms updateDoc only after waitForPendingWrites and a server-only readback without pending writes', async () => {
@@ -82,8 +79,9 @@ describe.skipIf(!emulatorEnabled)('profile write confirmation (Firestore Emulato
     const context = environment.authenticatedContext(uid, {
       firebase: { sign_in_provider: 'password' },
     });
-    db = context.firestore();
-    profileRef = doc(db, 'users', uid);
+    const db = context.firestore();
+    const profileRef = doc(db, 'users', uid);
+    profilePath = profileRef.path;
 
     await setDoc(profileRef, {
       uid,
