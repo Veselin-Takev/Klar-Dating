@@ -67,3 +67,17 @@ The new provider tests use injected/mocked fetch and provider callbacks. They ma
 
 - OpenAI API data controls: https://developers.openai.com/api/docs/guides/your-data
 - OpenAI Data Processing Addendum: https://openai.com/de-DE/policies/data-processing-addendum/
+
+
+## Pull-request verification and rollout control
+
+The Draft PR is not eligible for promotion until all applicable GitHub Actions checks complete successfully on the exact current PR head. Review the Enterprise CI and Compliance/Security Gate separately; a Vercel preview success is not a substitute for either. TypeScript, unit tests, compliance/static gates, Gitleaks, production dependency audit and build outcomes must be recorded with the head SHA they actually tested. A check from a prior head is not transferable evidence.
+
+Before requesting approval:
+- Confirm `npm run typecheck`, `npm run lint`, the two focused provider test files and `npm run check:enterprise` pass in the pinned app toolchain.
+- Confirm the existing Gemini observability, OpenTelemetry provider boundary and the established `check-ai-provider-boundary.mjs` / `check-ai-prompt-security.mjs` gates remain intact.
+- Review the full diff and generated CI evidence. Do not waive, weaken or delete existing gates to obtain a pass.
+- Keep the flag false through development, review and deployment preparation. Enabling it requires a separately approved change and all privacy/legal Go-Live prerequisites above.
+- Recheck that the feature branch is based on the intended current `main` head before merge. Rebase/update is a reviewed change; never merge this Draft automatically.
+
+A failed or skipped gate is not a pass. Any exception requires explicit documented risk acceptance from the accountable owner; there is no exception for the AVV/DPA/ZDR Go-Live prerequisite.
