@@ -4,6 +4,7 @@ import {
   buildGitDiffArgs,
   classifyChangedPaths,
   findNewDiagnostics,
+  parseGitPathOutput,
 } from "./lint-changed-files.mjs";
 
 const base = "d05231cc34c6d7c024c779009a4f0a7c8c519c65";
@@ -18,6 +19,14 @@ test("pull_request diff uses merge-base comparison and ACMR filtering", () => {
 test("push diff compares the before and after commits directly", () => {
   assert.deepEqual(buildGitDiffArgs("push", base, head), [
     "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", base, head, "--",
+  ]);
+});
+
+test("Git NUL-delimited file lists preserve spaces and separate paths", () => {
+  const nul = String.fromCharCode(0);
+  assert.deepEqual(parseGitPathOutput(["path with spaces.ts", "docs/changed.md", ""].join(nul)), [
+    "path with spaces.ts",
+    "docs/changed.md",
   ]);
 });
 

@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 import { ESLint } from "eslint";
 import { lint as markdownlint } from "markdownlint/promise";
 
-const CODE_EXTENSION = /\\.(?:[cm]?[jt]sx?)$/i;
-const MARKDOWN_EXTENSION = /\\.(?:md|markdown|mdx)$/i;
+const CODE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/i;
+const MARKDOWN_EXTENSION = /\.(?:md|markdown|mdx)$/i;
 const SHA_PATTERN = /^[a-f0-9]{40}$/i;
 
 export function buildGitDiffArgs(eventName, baseSha, headSha) {
@@ -42,7 +42,7 @@ export function classifyChangedPaths(paths) {
 
 function getSourceLine(source, lineNumber) {
   const index = Number(lineNumber) - 1;
-  return index >= 0 ? (source.split(/\\r?\\n/)[index] || "").trim() : "";
+  return index >= 0 ? (source.split(/\r?\n/)[index] || "").trim() : "";
 }
 
 export function eslintDiagnosticKey(diagnostic, source) {
@@ -110,7 +110,11 @@ function assertCommitExists(sha, repoRoot) {
 function getChangedPaths(repoRoot, eventName, baseSha, headSha) {
   assertCommitExists(baseSha, repoRoot);
   assertCommitExists(headSha, repoRoot);
-  return runGit(buildGitDiffArgs(eventName, baseSha, headSha), repoRoot).split("\\0").filter(Boolean);
+  return parseGitPathOutput(runGit(buildGitDiffArgs(eventName, baseSha, headSha), repoRoot));
+}
+
+export function parseGitPathOutput(output) {
+  return output.split("\0").filter(Boolean);
 }
 
 function readGitFile(repoRoot, sha, repoPath) {
