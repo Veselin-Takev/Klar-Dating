@@ -936,7 +936,9 @@ directly and remains `active`. Its include patterns are
   `required_approving_review_count=0`,
   `require_code_owner_review=false`,
   `required_review_thread_resolution=false`,
-  `required_reviewers=[]`;
+  `required_reviewers=[]`,
+  `require_last_push_approval=false`,
+  `dismiss_stale_reviews_on_push=false`;
 - no bypass actors; `current_user_can_bypass=never` for the connected
   identity.
 
@@ -988,6 +990,11 @@ therefore remains unchanged.
    fabricate independence or count the owner's own approval as independent.
    Record any exception with exact SHA, compensating evidence and accepted
    residual risk.
+
+### Open governance and CI follow-up
+
+- [Issue #450 — ESLint and `docs:lint` enforcement](https://github.com/Veselin-Takev/Klar-Dating/issues/450): separate typecheck from real ESLint and enforce ESLint and Markdownlint in `validate`.
+- [Issue #451 — `workflow_run` audit publisher](https://github.com/Veselin-Takev/Klar-Dating/issues/451): move PR audit-comment publication behind a `main`-controlled publisher that consumes only verified artifacts.
 
 No setting changes are authorized by this audit. Do not treat this list as
 permission to make them. PR #446 remains a documentation-only Draft until
