@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: klar-production-release-${{ github.ref }}
@@ -75,9 +74,10 @@ jobs:
       - name: Build and publish immutable container
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KLAR_RELEASE_ACTOR: ${{ github.actor }}
         run: |
           mkdir -p release
-          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$KLAR_RELEASE_ACTOR" --password-stdin
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/klar-app:${GITHUB_REF_NAME}"
           docker buildx build             --file Dockerfile             --platform linux/amd64             --provenance=mode=max             --sbom=true             --tag "$image"             --push             .
           docker buildx imagetools inspect "$image" > release/container-tag-inspect.txt
@@ -120,10 +120,10 @@ jobs:
 
       - name: Render immutable deployment manifests
         env:
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          KLAR_RELEASE_REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           rm -rf release/deploy
-          node scripts/release-manifests.mjs render "ghcr.io/${{ github.repository_owner }}/klar-app@${KLAR_RELEASE_DIGEST}" release/deploy
+          node scripts/release-manifests.mjs render "ghcr.io/$KLAR_RELEASE_REPOSITORY_OWNER/klar-app@${KLAR_RELEASE_DIGEST}" release/deploy
 
       - name: Validate release artifact hygiene
         run: node scripts/check-release-artifact-hygiene.mjs
@@ -145,4 +145,3 @@ jobs:
           path: phase2_work/release/
           if-no-files-found: error
           retention-days: 30
-
