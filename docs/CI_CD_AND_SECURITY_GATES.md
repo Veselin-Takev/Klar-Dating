@@ -1,3 +1,18 @@
+## Diff-scoped lint ratchet — Issue #450 (2026-12-21)
+
+The full-repository scripts remain unchanged: `npm run lint` runs `eslint .`; `npm run docs:lint` runs the full project Markdownlint command. They are the eventual full-repository enforcement commands, not diff-only aliases.
+
+- **ESLint:** every added, copied, modified or renamed JavaScript/TypeScript file is linted at the exact head and compared with the same path at the base.
+- **Markdownlint:** every changed project Markdown file is linted at the exact head and compared with the same path at the base.
+
+The changed-file inventory is derived from full 40-character base/head SHAs with `git diff --diff-filter=ACMR`: three-dot merge-base comparison for `pull_request`, and before/after commit comparison for `push`. The workflow passes the SHAs and event name through environment variables; it does not interpolate `github.event.*` directly into a `run:` command.
+
+Both steps fail closed. A new or increased finding (ESLint errors or warnings included), a missing comparison SHA/blob, an unsupported event, a Git failure, a Markdown configuration/API error or an ESLint failure fails the job. Empty JS/TS or Markdown change sets produce an explicit PASS message. The Markdownlint step uses `if: ${{ !cancelled() }}`, so it still runs after an ESLint failure unless the job was cancelled. Vendored `node_modules` content, including `functions/node_modules`, and the existing generated `phase2_work/docs/api` surface are excluded; project Markdown remains in scope.
+
+**Rollout state:** Diff-scoped Fail-Closed is implemented in Draft PR #453 and becomes the blocking mainline mode after that PR merges. Full-repository enforcement remains deferred until burn-down of the measured baseline backlog: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (ESLint also reported 47 warnings). No lint rules are disabled or weakened. The exact full-repo commands above remain unchanged for the later enforcement transition.
+
+PR #453 base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`. The prior Audit Run [#50899598453](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50899598453) succeeded on its exact former head `d6d51a1e99ec8ef50572310e841976f384245353`; it is historical evidence only and does not validate any subsequent head. New exact-head CI/Audit outcomes must be recorded separately. `productionApproved=false`; production remains **NO-GO**.
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
