@@ -10,13 +10,23 @@ const mocks = vi.hoisted(() => ({
   listener: undefined as unknown as (user: User | null) => Promise<void>,
   snapshot: undefined as unknown as (data: any) => void,
   read: vi.fn(),
+  firestoreCalls: [] as string[],
+  lastUpdatePayload: null as Record<string, unknown> | null,
+  lastReadMetadata: null as { fromCache: boolean; hasPendingWrites: boolean } | null,
+  updateDoc: vi.fn(),
+  waitForPendingWrites: vi.fn(),
 }));
 vi.mock('../src/lib/firebase', () => ({ auth: mocks.auth, db: {} }));
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, _collection: string, uid: string) => ({ uid }),
-  getDocFromServer: mocks.read,
-  setDoc: vi.fn(), updateDoc: vi.fn(),
-  waitForPendingWrites: vi.fn().mockResolvedValue(undefined),
+  getDocFromServer: async (...args: unknown[]) => {
+    mocks.firestoreCalls.push('getDocFromServer');
+    const result = await mocks.read(...args);
+    mocks.lastReadMetadata = result?.metadata ?? null;
+    return result;
+  },
+  setDoc: vi.fn(), updateDoc: mocks.updateDoc,
+  waitForPendingWrites: mocks.waitForPendingWrites,
   onSnapshot: (_ref: unknown, _options: unknown, callback: typeof mocks.snapshot) => { mocks.snapshot = callback; return vi.fn(); },
 }));
 vi.mock('firebase/auth', () => ({
@@ -36,7 +46,22 @@ async function signIn(uid: string) {
   await act(async () => { mocks.auth.currentUser = account(uid); await mocks.listener(mocks.auth.currentUser); });
 }
 beforeEach(() => {
-  localStorage.clear(); mocks.read.mockReset(); mocks.auth.currentUser = null; setDiagnosticsConsent(false);
+  localStorage.clear();
+  mocks.read.mockReset();
+  mocks.firestoreCalls.length = 0;
+  mocks.lastUpdatePayload = null;
+  mocks.lastReadMetadata = null;
+  mocks.updateDoc.mockReset();
+  mocks.updateDoc.mockImplementation(async (_ref: unknown, payload: Record<string, unknown>) => {
+    mocks.firestoreCalls.push('updateDoc');
+    mocks.lastUpdatePayload = payload;
+  });
+  mocks.waitForPendingWrites.mockReset();
+  mocks.waitForPendingWrites.mockImplementation(async () => {
+    mocks.firestoreCalls.push('waitForPendingWrites');
+  });
+  mocks.auth.currentUser = null;
+  setDiagnosticsConsent(false);
   render(<AuthProvider><Probe /></AuthProvider>);
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setDiagnosticsConsent(false); });
@@ -129,12 +154,117 @@ describe('authoritative profile state', () => {
   it('rejects profile save confirmation when the server view still has pending writes', async () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
     await signIn('alice');
-    mocks.read.mockResolvedValueOnce({
-      ...snapshot({ uid: 'alice', interests: ['Musik'] }),
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
       metadata: { fromCache: false, hasPendingWrites: true },
-    });
+    }));
     await act(async () => {
       await expect(context.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
+    });
+  });
+
+  it('emits a distinct fail-closed code and PII-free diagnostics when expected fields do not match', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({
+        uid: 'alice',
+        ...(mocks.lastUpdatePayload ?? {}),
+        interests: ['Reisen'],
+      }),
+      metadata: { fromCache: false, hasPendingWrites: false },
+    }));
+
+    await act(async () => {
+      await expect(context.updateProfileData({ interests: ['Musik'] }))
+        .rejects.toMatchObject({
+          code: 'ERR_PROFILE_FIELD_MISMATCH',
+          message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
+        });
+    });
+
+    expect(context.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+    const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
+    expect(safeMetadata).toEqual({
+      code: 'ERR_PROFILE_FIELD_MISMATCH',
+      hasPendingWrites: false,
+      fromCache: false,
+      expectedFieldGroups: { interests: false, updatedAt: true },
+      accountStatusPhase: 'account_status_check_skipped',
+    });
+    const serialized = JSON.stringify(safeMetadata);
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('Musik');
+    expect(serialized).not.toContain('Reisen');
+  });
+
+  it('uses the ordered pending-write failure code and reports only boolean field-group results', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    await act(async () => {
+      await expect(context.updateProfileData({
+        interests: ['Musik'],
+        musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+      })).rejects.toMatchObject({
+        code: 'ERR_PROFILE_PENDING_WRITES',
+        message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
+      });
+    });
+
+    expect(context.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+    const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
+    expect(safeMetadata).toEqual({
+      code: 'ERR_PROFILE_PENDING_WRITES',
+      hasPendingWrites: true,
+      fromCache: false,
+      expectedFieldGroups: { interests: true, musicPreferences: true, updatedAt: true },
+      accountStatusPhase: 'account_status_check_skipped',
+    });
+    const serialized = JSON.stringify(safeMetadata);
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('Musik');
+    expect(serialized).not.toContain('Jazz');
+  });
+
+  it('confirms a profile write only after updateDoc, waitForPendingWrites and a server readback', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.firestoreCalls.length = 0;
+    mocks.read.mockImplementationOnce(() => snapshot({
+      uid: 'alice',
+      ...(mocks.lastUpdatePayload ?? {}),
+    }));
+
+    await act(async () => {
+      await context.updateProfileData({
+        interests: ['Musik', 'Reisen'],
+        musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+      });
+    });
+
+    expect(mocks.firestoreCalls).toEqual([
+      'updateDoc',
+      'waitForPendingWrites',
+      'getDocFromServer',
+    ]);
+    expect(mocks.lastReadMetadata).toEqual({ fromCache: false, hasPendingWrites: false });
+    expect(mocks.lastUpdatePayload).toMatchObject({
+      interests: ['Musik', 'Reisen'],
+      musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+    });
+    expect(mocks.lastUpdatePayload?.updatedAt).toEqual(expect.any(String));
+    expect(context.profileData?.interests).toEqual(['Musik', 'Reisen']);
+    expect(context.profileData?.musicPreferences).toEqual({
+      genres: ['Jazz'], concertGoer: true, playingInstrument: false,
     });
   });
 
