@@ -1,3 +1,12 @@
+## ChatGPT Library artifact intake register — 2026-12-17
+
+- Register: [Library artifact adoption register](LIBRARY_ARTIFACT_ADOPTION_REGISTER.md). Inventory scope: ChatGPT Library `/Klar-Dating/`; 137 items enumerated (91 ZIP archives, 44 SHA-256 sidecars, 2 PNG assets).
+- Comparison anchor observed on 2026-12-17: `main@5a2734496f843acb7b05b40d1f21c8a101d7b2c8` (latest commit observed at 11:01 UTC; use as a comparison ref only, not as a newly revalidated green release baseline).
+- Intake result: metadata inventory complete; the 91 ZIP archive contents could not be read or raw-materialized through the available Library file path. No ZIP was extracted, hashed, diffed or tested. All ZIP contents remain `PENDING`; 44 sidecars are recorded as checksum claims only because their corresponding ZIP digests could not be recomputed; 2 PNGs are reference-only pending rights/provenance checks.
+- No archive/code/configuration adoption is approved by this intake. No runtime, Rules, workflow, dependency, lockfile, Firebase, Cloud, IAM, Firestore, Storage, TTL, scheduler, secret, token, deployment or production change is included.
+- This is an intake/evidence register, not proof that historical archive contents are redundant or that all prior patches are implemented. Keep unresolved items pending until byte-level provenance, integrity, exact path-level comparison, security/privacy review and exact-head verification are recorded.
+- `productionApproved=false`; production **NO-GO**. No P0 or Go-Live gate is closed by this register.
+
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 
 - PR [#416](https://github.com/Veselin-Takev/Klar-Dating/pull/416) merged into `main` at exact merge SHA / verified HEAD `297dbd610bab9b8296dab9f9e0c7309150f0b6c0`; previous `main` / first parent: `49574881affc29033145fbbc08a9fe062c89d57a`; Tree `4f3d027d6ca62a767231e4e3d6318c25010b5137`.
@@ -286,7 +295,7 @@ Use a feature branch; never commit directly to `main`. Use the isolated `demo-*`
 
 ## Live PR state and dependency order
 
-GitHub reported **198 open PRs: 196 Draft and 2 non-Draft**. The full inventory contains exact PR number, branch, Draft state, HEAD SHA and latest observed PR-triggered CI conclusion: [Open PR Inventory (2026-11-19)](OPEN_PR_INVENTORY_2026-11-19.md). CI values not found in the inspected workflow-run window are marked `[TO VERIFY]`.
+GitHub reported **198 open PRs: 196 Draft and 2 non-Draft**. The full inventory contains exact PR number, branch, Draft state, HEAD SHA and latest observed PR-triggered CI conclusion: historical Open PR inventory (2026-11-19; its referenced file is absent from the current repository tree and requires a separate recreation or link-repair task). CI values not found in the inspected workflow-run window are marked `[TO VERIFY]`.
 
 **No PR is presently authorized for merge.** The two non-Draft PRs have latest observed `Klar Enterprise CI` failures:
 - [#361](https://github.com/Veselin-Takev/Klar-Dating/pull/361), base `main`, HEAD `b80c29a2b6d210b20af5e537a8433223c17f2dc4`, run [43963492671](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/43963492671): **failure**.
@@ -701,7 +710,106 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 - Evidence artifacts are checked by SHA-256 and Git-Blob-SHA-1; unsafe relative paths, traversal and symlinks are rejected. Local validation checks reviewer record structure and digest binding only; it does not authenticate identity or independently validate live cloud evidence.
 - All fixtures are synthetic. No live PII, UID, token, signed URL, secret or external service is used. No runtime writer, deletion fence, registration, server adapter, compliance route, active Rules/config, workflow, dependency or lockfile changes. No purge switch activation or cloud/deployment mutation.
 - This PR's own exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate runs: **[TO VERIFY]**. Per `AGENTS.md` Anti-SHA-Chasing, report final exact Run IDs/head SHA in the PR/final handover; do not create a recursive docs-only commit to chase its own Run IDs.
-- GitHub issue lifecycle rechecked 2026-12-12: P0 #254 remains **OPEN**; P0 #202, #371, #373 and #374 are **CLOSED** (closed 2026-12-04). Closure is lifecycle metadata, not independent proof of live production controls or a Production GO decision. `productionApproved=false`; production **NO-GO**.
+- P0 #371 remains **OPEN**; P0 #254 and P0 #374 remain **OPEN / AWAITING_INDEPENDENT_APPSEC_DPO_SRE_REVIEW**; P0 #373 remains **OPEN**, implementation remediated in main by PR #375 merge `30250a1fc82f24834c7ada62f8453df04af20f2a`, pending issue-evidence reconciliation. `productionApproved=false`; production **NO-GO**.
+
+## Security dependency remediation — Firebase CLI tar advisories (Issue #440, 2026-12-12)
+
+- Separate workstream from WCAG PR #439. Branch: `security/tar-8-1-7-firebase-cli`; base is the exact verified `main@702d92b21ae9340b51d69765f3b0202594446969`. Issue: [#440](https://github.com/Veselin-Takev/Klar-Dating/issues/440).
+- The root development tool `firebase-tools@15.31.0` currently resolves vulnerable `tar@7.5.22`. The package manifest adds a narrowly scoped Bun override under `firebase-tools` to `tar@8.1.7`; no production dependency, Firebase CLI version, Functions npm graph or live service is changed.
+- `tar@8.1.7` declares Node `>=22`; Klar pins Node `22.23.3` in CI and requires `>=22.23.3` in its root manifest. Its package metadata has no runtime dependencies. The override crosses the upstream Firebase CLI `^7.5.21` range and must therefore remain subject to the compatibility gates below.
+- Added `scripts/firebase-tools-tar-compat.test.mjs`, which resolves `tar` from the Firebase CLI package context, asserts version `8.1.7`, exercises the Firebase CLI's Gzip `create` API, validates entries with tar v8 `listSync()`, and performs a temporary local archive extraction round trip. `npm run check:firebase-tools-tar` is part of `npm run check:enterprise`.
+- Required hosted evidence: frozen `bun ci`; enterprise static gates including the tar compatibility test; full Auth/Firestore/Storage Emulator-backed `bun run test:ci`; typecheck; Functions Build; application Build; Production Smoke (CI-local emulator only); Playwright Browser Acceptance; full production and development dependency audits; Gitleaks over the complete PR range. The full supply-chain audit must no longer report the affected tar advisories. No advisory suppression or exclusion is permitted.
+- Automated outcomes for pre-review head `0ab0bc3c28a837c86f22ad7032b4737578d03e10`: Klar Enterprise CI #2478 (run `50610393167`) and Enterprise Compliance & Security Audit Gate #308 (run `50610393080`) both completed successfully on that exact SHA. These are historical results once a later commit exists; do not create a recursive docs-only commit merely to copy the active PR's own Run IDs.
+- This change does not establish production readiness or resolve unrelated P0 items. `productionApproved=false`; production **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, scheduler, secret or deployment mutation is part of this work.
+
+
+## PR portfolio snapshot — 2026-12-19
+
+The current point-in-time portfolio is recorded in
+[PULL_REQUEST_PORTFOLIO_2026-12-19.md](PULL_REQUEST_PORTFOLIO_2026-12-19.md).
+Historical PR #443 run IDs and repeated per-head reconciliation notes are kept
+in the PR description, not duplicated in this handover. This avoids recursive
+evidence-only documentation commits while preserving the authoritative
+GitHub workflow records. Exact-head results never transfer to a later SHA.
+
+## PR #443 — consolidated Library intake and governance status — 2026-12-20
+
+- PR: [#443](https://github.com/Veselin-Takev/Klar-Dating/pull/443);
+  branch: `docs/library-artifact-intake-register-20261217`; target: `main`.
+  Scope remains exactly three documentation paths:
+  `docs/HANDOVER_STATUS.md`, `docs/LIBRARY_ARTIFACT_ADOPTION_REGISTER.md`
+  and `docs/PULL_REQUEST_PORTFOLIO_2026-12-19.md`.
+- Current comparison at this handover snapshot: 29 commits ahead / 0 behind
+  `main@92029937f76d5ba0de4fcb0f8f997fccc880087c`; merge base equals main.
+  PR is Open / Draft / Unmerged and reports mergeable. Mergeability is not
+  review approval.
+- The 137-item inventory remains fail-closed: 91 ZIP contents were not
+  readable/materializable, 44 SHA-256 sidecars remain claims only, and 2 PNGs
+  remain reference-only pending rights/provenance. No archive content has been
+  adopted; no ZIP hash or file-level comparison is claimed.
+- **Commit hygiene finding:** GitHub's PR commit list showed 27 commits, 23
+  dated 2026-12-19, and 21 commit subjects explicitly using record/reconcile
+  evidence language. This is excessive documentation churn and a process
+  improvement opportunity. It is not, by itself, proof of violating
+  `AGENTS.md` anti-SHA-chasing rule 3, which specifically prohibits recursive
+  commits solely to embed the active PR's own Run IDs. Do not add further
+  evidence-only commits. Consolidate PR #443 status in this single handover
+  entry; keep detailed workflow Run IDs in the PR description only.
+- **Merge strategy:** once independent review, final-head checks and owner
+  approval are complete, prefer a GitHub **Squash and merge** disposition to
+  avoid carrying the evidence-commit sequence into main. This is a future
+  merge recommendation, not authorization to rewrite the existing branch,
+  mark ready, merge or enable auto-merge. Preserve the PR's full commit and
+  workflow history in GitHub as audit evidence.
+- **Historical Vite audit:** earlier PR heads failed the hard-fail audit on
+  Vite 8.3.5 / GHSA-p4f5-76q4-ffq7. The branch was subsequently reconciled
+  with current main, including the patched phase2 Vite 8.3.7 dependency and
+  Firebase auth middleware changes. Exact-head CI and security audit passed
+  on pre-review head `8a53b59b479740df31a45e4a97057da72e56c3d5`, documentation
+  head `355450ae4bc3ea7a491bb36ebe36e9f686c7b992`, and current head
+  `0ab0bc3c28a837c86f22ad7032b4737578d03e10` (CI run `50610393167`; Audit
+  run `50610393080`). Any later commit requires fresh exact-head validation.
+- **Independent review feedback received:** the reviewer identity and exact
+  reviewed SHA were not supplied in the repository evidence. Treat the
+  feedback as actionable review input, not as a SHA-bound formal approval
+  until that provenance is recorded in the PR. The six findings and their
+  dispositions are:
+  1. High process: reduce repeated evidence narration and use squash merge
+     only at final integration; do not rewrite published history.
+  2. Medium documentation: replace all four `21:xx CET` placeholders with
+     date-only headings because the exact times were not verified.
+  3. Medium intake security/privacy: add quarantine, malware and secret
+     scanning, encryption, retention and deletion controls to the register.
+  4. Medium governance: root CODEOWNERS remains owner-only. An independent
+     reviewer is a compensating human control, not a technically enforced
+     second approval. Do not create a fictitious second account or claim
+     independence from CODEOWNERS alone.
+  5. Low inherited documentation defect: the 2026-11-19 inventory link target
+     is absent from the current tree on both the PR branch and main. The stale
+     link is replaced here with an explicit note; recreation of that historical
+     inventory remains a separate task.
+  6. Informational/out of scope: `phase2_work/vite.config.ts` sets
+     `server.allowedHosts: true`. The reviewer believes production starts
+     `node dist/server.cjs`, but did not verify runtime behavior. No runtime
+     conclusion is drawn here; track a separate issue for configuration and
+     actual runtime-binding verification. No issue or code change is created
+     by this documentation update.
+- The independent reviewer may perform a public, findings-only review without
+  collaborator write access. If an enforceable GitHub approval gate is later
+  required, verify reviewer identity and grant only the minimum permission
+  that supports approval through a separately authorized access change. If no
+  independent approver is available, document an owner-approved exception,
+  exact SHA, compensating checks and residual risk; never represent the
+  owner's own approval as independent.
+- `docs/CI_CD_AND_SECURITY_GATES.md` was reviewed and remains unchanged:
+  this follow-up changes intake documentation and evidence presentation, not
+  CI/CD commands, workflow behavior or release-gate logic.
+
+`productionApproved=false`; production remains **NO-GO**. All P0
+#47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
+No application code, dependency or lockfile, workflow, repository setting,
+collaborator permission, cloud, IAM, Firebase, Firestore, Storage, Rules, TTL,
+scheduler, secret, token, deployment or production state was changed.
 
 ## WCAG 2.2 AA — age gate and primary navigation workstream (2026-12-08)
 
@@ -740,3 +848,11 @@ No production approval, merge, deployment, live cloud/IAM/Firestore/Storage muta
 - Enterprise Compliance & Security Audit [Run #49025806464](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49025806464): **SUCCESS**. Typecheck and Functions Build in the CI validate job: **SUCCESS**. The regular Tests step was still running when inspected; its conclusion remains **[TO VERIFY]**.
 - This follow-up addresses the three findings at their source: the comparison table receives a named keyboard-focusable region, the back link receives an explicit accessible name, and inactive tab foregrounds are raised in both light and dark themes. Axe tags, rules, full-document scope and test coverage are unchanged.
 - New-head CI, WCAG, Browser Acceptance and Audit results remain **[TO VERIFY]** until the workflows finish. PR remains **Draft / Open / Unmerged**. `productionApproved=false`; production **NO-GO**.
+
+## PR #439 — current-main synchronization (2026-12-21)
+
+- Integrated the current `main@3fc206ad69022ec8dfede3372021377621c51e18` history into `test/wcag22aa-agegate-navigation` using a two-parent merge commit; the PR branch no longer relies on its stale base `702d92b21ae9340b51d69765f3b0202594446969`.
+- The merge retains the WCAG 2.2 AA branch changes and the intervening mainline changes, including the current authentication middleware, Vite and Firebase CLI tar security remediation, and governance updates.
+- The `test:a11y` script is preserved while inheriting the current-main package manifest and lockfile state. No additional dependency override or lockfile edit was introduced specifically for the WCAG work.
+- Prior validation on the pre-merge head is historical only. Klar Enterprise CI, the WCAG 2.2 AA job, Browser Acceptance and Enterprise Compliance & Security Audit Gate must all be re-evaluated on the exact merge head.
+- PR remains Draft / Open / Unmerged pending exact-head validation and independent review. `productionApproved=false`; production remains **NO-GO**.

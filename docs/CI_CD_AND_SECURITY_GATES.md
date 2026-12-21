@@ -734,7 +734,17 @@ On initial PR #389 HEAD `ddfb358d3d955524b4a3215e01c336ee975429f3`: `Klar Enterp
 - Gate exposes only `BLOCKED` and `ELIGIBLE_FOR_INDEPENDENT_REVIEW`. It verifies exact main/source Blob identities, Package 1 writer boundary evidence, PR #397 writer-intent/finalize/fence/hold-CAS sources, account-erasure profile-only hard-stop, production compliance Storage 503 interlock, all six external/policy evidence categories, APPSEC/DPO_LEGAL/SRE reviewer records, digest and expiry binding, SHA-256/Git-Blob-SHA-1, safe non-symlink relative paths and four explicit zero-operation counters.
 - Local validator checks reviewer evidence structure and digest binding only; it does not authenticate reviewer identity. Synthetic positive fixtures do not establish actual IAM, bucket, trigger, scheduler, legal or SRE facts.
 - PR's own exact-head Klar Enterprise CI and Audit Gate Run IDs remain **[TO VERIFY]** until hosted completion on its final HEAD. Do not chase self-referential Run IDs with a docs-only commit.
-- P0 #254 remains **OPEN**. GitHub lifecycle rechecked 2026-12-12: P0 #202, #371, #373 and #374 are **CLOSED** (closed 2026-12-04). Closure does not independently establish live production controls or authorize release. `productionApproved=false`; production **NO-GO**.
+- P0 #254 (Packages 1–6) and P0 #374 (Packages 1–4): offline work complete / **AWAITING_INDEPENDENT_APPSEC_DPO_SRE_REVIEW**; P0 #373: implementation remediated on main by PR #375 merge `30250a1fc82f24834c7ada62f8453df04af20f2a`, pending issue-evidence reconciliation; P0 #371 remains **OPEN** with Package 2 in Draft. `productionApproved=false`; production **NO-GO**.
+
+## Security dependency remediation — Firebase CLI tar advisories (Issue #440, 2026-12-12)
+
+- Separate workstream from WCAG PR #439. Branch: `security/tar-8-1-7-firebase-cli`; base is the exact verified `main@702d92b21ae9340b51d69765f3b0202594446969`. Issue: [#440](https://github.com/Veselin-Takev/Klar-Dating/issues/440).
+- The root development tool `firebase-tools@15.31.0` currently resolves vulnerable `tar@7.5.22`. The package manifest adds a narrowly scoped Bun override under `firebase-tools` to `tar@8.1.7`; no production dependency, Firebase CLI version, Functions npm graph or live service is changed.
+- `tar@8.1.7` declares Node `>=22`; Klar pins Node `22.23.3` in CI and requires `>=22.23.3` in its root manifest. Its package metadata has no runtime dependencies. The override crosses the upstream Firebase CLI `^7.5.21` range and must therefore remain subject to the compatibility gates below.
+- Added `scripts/firebase-tools-tar-compat.test.mjs`, which resolves `tar` from the Firebase CLI package context, asserts version `8.1.7`, exercises the Firebase CLI's Gzip `create` API, validates entries with tar v8 `listSync()`, and performs a temporary local archive extraction round trip. `npm run check:firebase-tools-tar` is part of `npm run check:enterprise`.
+- Required hosted evidence: frozen `bun ci`; enterprise static gates including the tar compatibility test; full Auth/Firestore/Storage Emulator-backed `bun run test:ci`; typecheck; Functions Build; application Build; Production Smoke (CI-local emulator only); Playwright Browser Acceptance; full production and development dependency audits; Gitleaks over the complete PR range. The full supply-chain audit must no longer report the affected tar advisories. No advisory suppression or exclusion is permitted.
+- Automated outcomes for this branch's final head: **[TO VERIFY]** until the exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit workflows complete. Record exact Run IDs and `head_sha` in the PR/final handover; do not make a recursive docs-only commit to chase its own SHA.
+- This change does not establish production readiness or resolve unrelated P0 items. `productionApproved=false`; production **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, scheduler, secret or deployment mutation is part of this work.
 
 ## WCAG 2.2 AA — age gate and primary navigation workstream (2026-12-08)
 
@@ -773,3 +783,11 @@ On initial PR #389 HEAD `ddfb358d3d955524b4a3215e01c336ee975429f3`: `Klar Enterp
 - Enterprise Compliance & Security Audit [Run #49025806464](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/49025806464): **SUCCESS**. Typecheck and Functions Build in the CI validate job: **SUCCESS**. The regular Tests step was still running when inspected; its conclusion remains **[TO VERIFY]**.
 - This follow-up addresses the three findings at their source: the comparison table receives a named keyboard-focusable region, the back link receives an explicit accessible name, and inactive tab foregrounds are raised in both light and dark themes. Axe tags, rules, full-document scope and test coverage are unchanged.
 - New-head CI, WCAG, Browser Acceptance and Audit results remain **[TO VERIFY]** until the workflows finish. PR remains **Draft / Open / Unmerged**. `productionApproved=false`; production **NO-GO**.
+
+## PR #439 — current-main synchronization (2026-12-21)
+
+- Integrated the current `main@3fc206ad69022ec8dfede3372021377621c51e18` history into `test/wcag22aa-agegate-navigation` using a two-parent merge commit; the PR branch no longer relies on its stale base `702d92b21ae9340b51d69765f3b0202594446969`.
+- The merge retains the WCAG 2.2 AA branch changes and the intervening mainline changes, including the current authentication middleware, Vite and Firebase CLI tar security remediation, and governance updates.
+- The `test:a11y` script is preserved while inheriting the current-main package manifest and lockfile state. No additional dependency override or lockfile edit was introduced specifically for the WCAG work.
+- Prior validation on the pre-merge head is historical only. Klar Enterprise CI, the WCAG 2.2 AA job, Browser Acceptance and Enterprise Compliance & Security Audit Gate must all be re-evaluated on the exact merge head.
+- PR remains Draft / Open / Unmerged pending exact-head validation and independent review. `productionApproved=false`; production remains **NO-GO**.
