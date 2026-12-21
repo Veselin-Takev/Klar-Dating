@@ -1,14 +1,14 @@
-## CI-Qualitätsgates: ESLint und Markdownlint — Issue #450 (2026-12-21)
+# CI-Qualitätsratchet: Diff-Scoped ESLint und Markdownlint — Issue #450 (2026-12-21)
 
-- Verifizierte Ausgangsbasis: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 wurde in diesem Commit integriert (vorheriger Main-Commit: `3fc206ad69022ec8dfede3372021377621c51e18`).
-- Arbeitsbranch: `ci/enforce-eslint-and-docs-lint`, direkt von dieser Main-Basis erstellt. Der Draft-PR referenziert Issue #450 mit `Refs #450`; PR-Nummer und finaler Head-SHA sind in den GitHub-PR-Metadaten dokumentiert.
-- `phase2_work/package.json`: `typecheck` bleibt die No-Emit-Prüfung aller drei TypeScript-Konfigurationen. `lint` führt jetzt echtes ESLint über `eslint .` aus. Das vorhandene `docs:lint` verwendet Markdownlint.
-- `.github/workflows/ci.yml`: ESLint läuft im Full-Validation-Scope. Markdownlint läuft in jedem `validate`-Job, einschließlich Narrative-only-Dokumentationsänderungen. Dafür sind Node/Bun, Root-Abhängigkeiten und Dependency-Cache immer verfügbar; Functions-Installation und übrige vollständige Anwendungsgates bleiben an den bestehenden Full-Validation-Scope gebunden.
-- Die Validierungsschritte sind blockierend; ein fehlgeschlagener Lint-Befehl schlägt den Job fehl. Bestehende Action-Pins bleiben 40-stellige Commit-SHAs. Es wurden keine Abhängigkeiten oder Lockfiles geändert.
-- Exact-head Klar Enterprise CI und Enterprise Compliance & Security Audit Gate für den Draft-PR: **[TO VERIFY]** bis GitHub die Läufe für den finalen PR-Head abgeschlossen hat. Die Ergebnisse der Main-Basis werden nicht auf den Feature-Branch übertragen.
-- Keine Änderung an `main`, Rulesets oder anderen Issues; kein Merge und keine Produktionsfreigabe. `productionApproved=false`; Produktion bleibt **NO-GO**.
-
----
+- Verifizierte Ausgangsbasis: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 ist in dieser Main-Version enthalten.
+- PR #453 bleibt Draft / Open / Unmerged. Branch: `ci/enforce-eslint-and-docs-lint`; aktueller Implementierungsstand wird durch den exakten PR-Head in GitHub bestimmt.
+- Die vollständigen Repository-Skripte bleiben unverändert: `npm run lint` führt `eslint .` aus; `npm run docs:lint` führt Markdownlint über das Projekt aus. Sie werden nicht in Diff-only-Aliase umgewandelt.
+- Der CI-Ratchet liest Base-/Head-SHA aus Step-Umgebungsvariablen und ermittelt ausschließlich hinzugefügte, kopierte, geänderte und umbenannte Dateien mit `git diff --diff-filter=ACMR`. Es gibt keine direkte GitHub-Event-Interpolation in Shell-Befehle.
+- Für alle geänderten JS-/TS-Dateien läuft ESLint; für alle geänderten Projekt-Markdown-Dateien Markdownlint. Die Diagnosen werden je Datei mit dem Befundbestand derselben Datei auf der Base verglichen. Neue oder erhöhte Befunde (Fehler oder Warnungen) schlagen fail-closed fehl. Fehlende SHAs, nicht verfügbare Git-Objekte, Diff-/Linter-/Konfigurationsfehler oder nicht unterstützte Events schlagen ebenfalls fehl. Keine geänderten Dateien einer Lint-Klasse ergeben einen expliziten PASS-Hinweis.
+- Markdownlint ignoriert keine Projekt-Dokumente; ausgeschlossen sind nur vendorte `node_modules`-Pfade (einschließlich `functions/node_modules`) und die bereits ausgenommene generierte Oberfläche `phase2_work/docs/api`.
+- **Diff-Scoped Fail-Closed ist in PR #453 implementiert und wird nach dem Merge das blockierende Mainline-Muster.** Full-Repo-Enforcement bleibt bis zum Burn-Down der Altlasten ausgesetzt: **1.706 ESLint-Fehler** und **959 first-party Markdownlint-Verstöße** (gemessener Ausgangsstand; ESLint wies zusätzlich 47 Warnungen aus). Keine Regel wurde abgeschwächt.
+- Der bisherige Audit-Run `50899598453` prüfte exakt den vorherigen Head `d6d51a1e99ec8ef50572310e841976f384245353` und endete erfolgreich. Die neuen CI-/Audit-Läufe für den nächsten PR-Head sind separat zu dokumentieren; alte Run-Ergebnisse dürfen nicht übertragen werden.
+- `productionApproved=false`; Produktion bleibt **NO-GO**. Kein Merge, keine Main-/Ruleset- oder Cloud-/Firebase-/IAM-/Firestore-/Storage-/Deployment-Mutation.
 
 ## qs integriert; fast-uri-Kandidat vorbereitet — 2026-10-27
 

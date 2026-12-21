@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  buildGitDiffArgs,
+  classifyChangedPaths,
+  findNewDiagnostics,
+} from "./lint-changed-files.mjs";
+
+const base = "d05231cc34c6d7c024c779009a4f0a7c8c519c65";
+const head = "d6d51a1e99ec8ef50572310e841976f384245353";
+
+test("pull_request diff uses merge-base comparison and ACMR filtering", () => {
+  assert.deepEqual(buildGitDiffArgs("pull_request", base, head), [
+    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", base + "..." + head, "--",
+  ]);
+});
+
+test("push diff compares the before and after commits directly", () => {
+  assert.deepEqual(buildGitDiffArgs("push", base, head), [
+    "diff", "--name-only", "-z", "--diff-filter=ACMR", "--find-renames", base, head, "--",
+  ]);
+});
+
+test("unknown events and incomplete SHAs fail closed", () => {
+  assert.throws(() => buildGitDiffArgs("workflow_dispatch", base, head), /Unsupported GitHub event/);
+  assert.throws(() => buildGitDiffArgs("pull_request", "invalid", head), /40-character commit SHAs/);
+  assert.throws(() => buildGitDiffArgs("push", base, undefined), /40-character commit SHAs/);
+});
+
+test("changed paths are classified deterministically and vendored Markdown is excluded", () => {
+  const classified = classifyChangedPaths([
+    "README.md",
+    "phase2_work/src/App.tsx",
+    "phase2_work/scripts/lint-changed-files.mjs",
+    "functions/src/index.ts",
+    "functions/node_modules/pkg/README.md",
+    "phase2_work/docs/api/generated.md",
+    "node_modules/pkg/README.md",
+    "phase2_work/tests/lint-changed-files.test.mjs",
+    "package.json",
+    "docs/HANDOVER_STATUS.md",
+  ]);
+  assert.deepEqual(classified.code, [
+    "functions/src/index.ts",
+    "phase2_work/scripts/lint-changed-files.mjs",
+    "phase2_work/src/App.tsx",
+    "phase2_work/tests/lint-changed-files.test.mjs",
+  ]);
+  assert.deepEqual(classified.markdown, ["README.md", "docs/HANDOVER_STATUS.md"]);
+});
+
+test("baseline findings are allowed only up to their previous multiplicity", () => {
+  const baseline = [{ key: "old" }, { key: "old" }, { key: "resolved" }];
+  const current = [{ key: "old" }, { key: "new" }];
+  const comparison = findNewDiagnostics(baseline, current, (item) => item.key);
+  assert.equal(comparison.baselineCount, 3);
+  assert.equal(comparison.currentCount, 2);
+  assert.equal(comparison.resolvedCount, 2);
+  assert.deepEqual(comparison.newDiagnostics, [{ key: "new" }]);
+});
+
+test("diagnostic ratchet does not confuse line-number movement with a new finding", () => {
+  const comparison = findNewDiagnostics(
+    [{ key: "no-undef|console" }],
+    [{ key: "no-undef|console" }],
+    (item) => item.key,
+  );
+  assert.equal(comparison.newDiagnostics.length, 0);
+  assert.equal(comparison.resolvedCount, 0);
+});

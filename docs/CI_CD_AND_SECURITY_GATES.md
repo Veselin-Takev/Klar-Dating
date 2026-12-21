@@ -1,20 +1,19 @@
-## Blocking quality gates — Issue #450 (2026-12-21)
+# Diff-scoped lint ratchet — Issue #450 (2026-12-21)
 
-The verified baseline for this change is `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65` (PR #438 merged; previous main `3fc206ad69022ec8dfede3372021377621c51e18`). The feature branch is `ci/enforce-eslint-and-docs-lint`; its Draft PR references Issue #450 with `Refs #450`.
+The full-repository scripts remain unchanged: `npm run lint` runs `eslint .`; `npm run docs:lint` runs the full project Markdownlint command. They are the eventual full-repository enforcement commands, not diff-only aliases.
 
-| Gate | Command / behavior | Execution in `validate` |
+| Gate | Changed-file scope | Ratchet behavior |
 |---|---|---|
-| TypeScript typecheck | `bun run typecheck` — all three no-emit TypeScript configurations | Full validation scope |
-| ESLint | `bun run lint` → `eslint .` using the existing flat config | Full validation scope |
-| Markdownlint | `bun run docs:lint` → `markdownlint "**/*.md" --ignore node_modules --ignore functions/node_modules --ignore docs/api` | Every validation run, including narrative-only documentation changes |
+| ESLint | Every added/copied/modified/renamed JavaScript or TypeScript file | Lint exact head content and compare diagnostic fingerprints per file against the same path on base |
+| Markdownlint | Every changed project Markdown file | Lint exact head content and compare findings per file against the same path on base |
 
-Node and Bun setup, the root `bun ci` installation and dependency-cache restoration are unconditional so Markdownlint is available even when `ci-scope.mjs` correctly skips the application validation path for an allowlisted narrative-only PR. Functions dependency installation and the other full application gates remain conditional on `steps.scope.outputs.full == 'true'`. The scope resolver continues to fall back to full validation if it cannot determine the changed-file set.
+The changed-file inventory is derived from full 40-character base/head SHAs with `git diff --diff-filter=ACMR`: three-dot merge-base comparison for `pull_request`, and before/after commit comparison for `push`. The workflow passes the SHAs and event name through environment variables; it does not interpolate `github.event.*` directly into a `run:` command.
 
-The ESLint and Markdownlint commands are ordinary blocking workflow steps: a non-zero command exit fails the job. No `continue-on-error`, advisory conversion, or dependency/lockfile update was introduced. All existing Action references remain pinned to immutable 40-character commit SHAs.
+Both steps fail closed. A new or increased finding (ESLint errors or warnings included), a missing comparison SHA/blob, an unsupported event, a Git failure, a Markdown configuration/API error or an ESLint failure fails the job. Empty JS/TS or Markdown change sets produce an explicit PASS message. The Markdownlint step uses `if: ${{ !cancelled() }}`, so it still runs after an ESLint failure unless the job was cancelled. Vendored `node_modules` content, including `functions/node_modules`, and the existing generated `phase2_work/docs/api` surface are excluded; project Markdown remains in scope.
 
-The Draft PR's own exact-head CI and Audit run IDs/conclusions remain **[TO VERIFY]** until observed on its final HEAD; do not transfer the immutable baseline's results to the branch. `productionApproved=false`; production remains **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secrets, token or deployment mutation is part of this work.
+**Rollout state:** Diff-scoped Fail-Closed is implemented in Draft PR #453 and becomes the blocking mainline mode after that PR merges. Full-repository enforcement remains deferred until burn-down of the measured baseline backlog: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (ESLint also reported 47 warnings). No lint rules are disabled or weakened. The exact full-repo commands above remain unchanged for the later enforcement transition.
 
----
+PR #453 base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`. The prior Audit Run [#50899598453](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50899598453) succeeded on its exact former head `d6d51a1e99ec8ef50572310e841976f384245353`; it is historical evidence only and does not validate any subsequent head. New exact-head CI/Audit outcomes must be recorded separately. `productionApproved=false`; production remains **NO-GO**.
 
 ## Immutable verified MAIN_BASELINE_GREEN — PR #416 / P0 #56 inventory (2026-11-24)
 

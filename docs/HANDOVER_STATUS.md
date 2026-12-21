@@ -1,14 +1,14 @@
-## Issue #450 — Enforce ESLint and Markdownlint in validate (2026-12-21)
+# Issue #450 — Diff-scoped ESLint / Markdownlint ratchet (2026-12-21)
 
-- Verified base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 is included in this commit (previous main: `3fc206ad69022ec8dfede3372021377621c51e18`).
-- Feature branch: `ci/enforce-eslint-and-docs-lint`, created directly from the verified base. The Draft PR references Issue #450 with `Refs #450`; PR number and final HEAD are held in GitHub PR metadata.
-- `phase2_work/package.json`: `typecheck` remains the no-emit check across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`; `lint` now invokes actual ESLint via `eslint .`. The existing `docs:lint` script invokes Markdownlint.
-- `.github/workflows/ci.yml`: the `validate` job runs ESLint for full validation and Markdownlint on every invocation, including narrative-only documentation changes. Node/Bun, the Bun dependency installation and dependency cache are always available for the documentation gate; Functions dependencies and the remaining application validation stay full-scope only.
-- Both lint gates are blocking and have no `continue-on-error` or warning-only fallback. Existing GitHub Actions remain pinned to 40-character commit SHAs. No dependency manifest or lockfile changed.
-- This Draft PR's exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate results are **[TO VERIFY]** until GitHub confirms the runs for the final PR HEAD. Main-baseline results are not branch evidence. Do not create recursive docs-only commits to chase this PR's own run IDs.
-- No direct change to `main`, Rulesets or other Issues; no merge or production authorization. `productionApproved=false`; production remains **NO-GO**.
-
----
+- Base: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`, after PR #438. PR #453 remains Draft / Open / Unmerged on `ci/enforce-eslint-and-docs-lint`.
+- Previous exact-head audit: [Run #50899598453](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50899598453) completed **SUCCESS** on `d6d51a1e99ec8ef50572310e841976f384245353`. This is prior-head evidence only.
+- Full-repository `npm run lint` (`eslint .`) and `npm run docs:lint` remain unchanged. The workflow now calls the new deterministic `scripts/lint-changed-files.mjs` twice, once for ESLint and once for Markdownlint, and runs its Node regression tests.
+- Pull requests diff `base...head`; main pushes diff `before..after`. The inventory uses `--diff-filter=ACMR`. The tool lints exact base/head file contents per path and fails on any new or increased diagnostic, missing SHA/blob, unsupported event, Git error, linter/API/config error or execution error. Markdownlint runs with `if: ${{ !cancelled() }}`.
+- No baseline violations are suppressed by rule changes. Current measured full-repo legacy baseline remains 1,706 ESLint errors (plus 47 warnings) and 959 first-party Markdownlint findings. These counts stay visible until burned down; full-repo enforcement switches back on only after remediation and an explicit review of the remaining baseline.
+- Markdownlint ignores only vendored `node_modules` paths (including `functions/node_modules`) and the existing generated `phase2_work/docs/api` directory. Project docs remain in scope.
+- Changed paths in this PR include the original workflow/package/docs/governance set plus the diff-scoped lint helper and its Node regression tests. No dependencies or lockfiles are changed. All GitHub Actions remain pinned to 40-character SHAs.
+- Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate for the new commit: **[TO VERIFY]** until both finish on that SHA. Do not transfer the previous audit result.
+- No merge, no `main`/Ruleset/other-PR mutation, no production or cloud operation. `productionApproved=false`; production **NO-GO**.
 
 ## ChatGPT Library artifact intake register — 2026-12-17
 

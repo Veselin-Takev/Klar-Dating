@@ -16,10 +16,12 @@ Documentation updates are part of the same change and must be included before th
 
 ## Quality validation gates
 
-- In `phase2_work/package.json`, keep `typecheck` as the no-emit TypeScript validation across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`. The `lint` script MUST invoke ESLint (currently `eslint .`); it must not alias TypeScript compilation.
-- The `validate` job in `.github/workflows/ci.yml` MUST execute `bun run lint` for full validation and `bun run docs:lint` on every validation run. Markdownlint must also run for narrative-only documentation changes; keep the Bun dependency installation required by that gate unconditional.
-- These gates are blocking: do not add `continue-on-error`, warning-only wrappers, or silent fallbacks. Preserve the existing fail-closed full-validation fallback when the change scope cannot be determined.
-- Keep every GitHub Action reference pinned to an immutable 40-character commit SHA.
+- Keep `typecheck` as the no-emit TypeScript validation across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`.
+- Preserve the full-repository scripts unchanged: `npm run lint` invokes `eslint .`; `npm run docs:lint` invokes the repository Markdownlint command. Do not repurpose either script as a diff-only alias.
+- The blocking CI ratchet invokes `scripts/lint-changed-files.mjs` for both ESLint and Markdownlint. On pull requests it compares the exact base/head commits with `git diff --diff-filter=ACMR`; on main pushes it compares the event's before/after commits. It lints every changed JS/TS and project Markdown path and compares diagnostics against the same path on the base commit.
+- A new or increased diagnostic (including warnings), missing commit/file data, unsupported event, failed Git command, parser/configuration failure, or linter exception MUST fail closed. No changed files for a lint class produces an explicit PASS message. Markdownlint excludes vendored `node_modules` paths and the existing generated `phase2_work/docs/api` surface.
+- Diff-scoped Fail-Closed becomes the blocking mainline mode after PR #453 merges. Full-repository enforcement remains deferred until the measured legacy backlog is burned down: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (the exact pre-ratchet CI baseline; ESLint also reported 47 warnings). Keep the backlog visible and do not weaken lint rules to hide it.
+- Do not add `continue-on-error`, warning-only wrappers, or silent fallbacks. Keep every GitHub Action reference pinned to an immutable 40-character commit SHA.
 
 ## Release authorization invariant
 

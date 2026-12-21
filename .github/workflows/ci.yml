@@ -86,12 +86,21 @@ jobs:
       - name: Install Functions dependencies
         if: steps.scope.outputs.full == 'true'
         run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
-      - name: ESLint
-        if: steps.scope.outputs.full == 'true'
-        run: bun run lint
-      - name: Markdown documentation lint
+      - name: Diff-scoped lint helper regression
+        run: node --test scripts/lint-changed-files.test.mjs
+      - name: Diff-scoped ESLint ratchet
+        env:
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/lint-changed-files.mjs eslint
+      - name: Diff-scoped Markdownlint ratchet
         if: ${{ !cancelled() }}
-        run: bun run docs:lint
+        env:
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/lint-changed-files.mjs markdownlint
       - name: Enterprise static gates
         if: steps.scope.outputs.full == 'true'
         run: |
