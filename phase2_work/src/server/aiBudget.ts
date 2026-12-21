@@ -105,9 +105,7 @@ export function createBudgetedAI(options: GoogleGenAIOptions) {
     const primaryProvider: LlmProvider<GenerateContentParameters, GeminiResponse> = {
       name: 'gemini',
       model: primaryModel,
-      generate: (request, signal) => observeGeminiCall(
-        context.endpoint,
-        primaryModel,
+      generate: (request, signal) => observeGeminiCall(context.endpoint, primaryModel,
         async () => client.models.generateContent({
           ...request,
           config: {
