@@ -55,6 +55,31 @@ rather than assuming these instructions configure GitHub. Code merge, staging
 promotion and production approval remain separate decisions under the existing
 release process.
 
+## External reviewers and project protection
+
+The repository is public; anyone can read, clone or fork already-published source.
+Do not treat read-only access as copy protection, and do not share secrets or
+non-public project materials through the public repository.
+
+The default initial review is findings-only and requires no collaborator invitation
+or write permission. Reviewers receive an exact commit SHA and a written scope;
+they receive no production/staging access, credentials, cloud permissions, local
+worktree access or real user data. Proposed changes are submitted separately by
+pull request and require owner review.
+
+Before any non-public information or extended engagement is shared, verify the
+reviewer's identity and agree confidentiality, permitted use, deliverables and
+intellectual-property ownership in writing. The repository currently has no
+license metadata detected; public visibility alone is not an open-source license.
+Do not assume third-party reuse or accept contributions without resolving the
+applicable licensing and rights questions.
+
+Follow [docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md](docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md)
+for the current access model, reviewer boundaries and owner-side checklist. The
+[dated GitHub security posture audit](docs/GITHUB_SECURITY_POSTURE_2026-12-19.md)
+records the actual ruleset/workflow findings and explicitly identifies controls
+that remain unverified. Do not treat unverified settings as enabled.
+
 ## Cleanup cadence
 
 Triage the queue weekly: active work, blocked dependencies, verified superseded
