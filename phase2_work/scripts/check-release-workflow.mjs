@@ -23,9 +23,30 @@ if (!releaseApprovalText.includes('collectReleaseApprovalFailures') ||
 }
 
 const releaseImage = 'ghcr.io/${{ github.repository_owner }}/klar-app';
-if (!text.includes("id-token: write") || !text.includes("attestations: write") || !text.includes("artifact-metadata: write") || !text.includes("uses: actions/attest@b60c2628ab941b449db82e38ba8d500980ce8a54") || !text.includes(`subject-name: ${releaseImage}`) || !text.includes("subject-digest: ${{ env.KLAR_RELEASE_DIGEST }}") || !text.includes("push-to-registry: true")) {
+if (!text.includes("id-token: write") || !text.includes("attestations: write") || !text.includes("artifact-metadata: write") || !text.includes("uses: actions/attest@8328c6e79c9e5a3aad215ba0398509307198c365") || !text.includes(`subject-name: ${releaseImage}`) || !text.includes("subject-digest: ${{ env.KLAR_RELEASE_DIGEST }}") || !text.includes("push-to-registry: true")) {
   failures.push("Production container release must generate a GitHub-signed provenance attestation bound to the immutable image digest.");
 }
+const hasDirectRepositoryOwnerInterpolation = /\$\{\{\s*github\.repository_owner\s*\}\}/;
+function runBlocksContainDirectRepositoryOwnerInterpolation(workflowText) {
+  const lines = workflowText.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const runMatch = lines[index].match(/^(\s*)run:\s*(.*)$/);
+    if (!runMatch) continue;
+    if (hasDirectRepositoryOwnerInterpolation.test(runMatch[2])) return true;
+    if (!/^[|>]/.test(runMatch[2].trim())) continue;
+
+    const runIndent = runMatch[1].length;
+    for (let bodyIndex = index + 1; bodyIndex < lines.length; bodyIndex += 1) {
+      const bodyLine = lines[bodyIndex];
+      if (!bodyLine.trim()) continue;
+      const bodyIndent = bodyLine.match(/^\s*/)[0].length;
+      if (bodyIndent <= runIndent) break;
+      if (hasDirectRepositoryOwnerInterpolation.test(bodyLine)) return true;
+    }
+  }
+  return false;
+}
+
 const workflowFiles = fs.readdirSync(workflowDir).filter(name => /\.ya?ml$/.test(name));
 for (const workflowFile of workflowFiles) {
   const workflowText = fs.readFileSync(path.join(workflowDir, workflowFile), "utf8");
@@ -33,8 +54,11 @@ for (const workflowFile of workflowFiles) {
   for (const match of matches) {
     const ref = match.match(/@([^\s#]+)/)?.[1] ?? "";
     if (!/^[0-9a-f]{40}$/.test(ref)) {
-      failures.push(`${workflowFile}: GitHub Action ref must be pinned to a full 40-character commit SHA (found \`${ref}\`).`);
+      failures.push(workflowFile + ': GitHub Action ref must be pinned to a full 40-character commit SHA (found ' + ref + ').');
     }
+  }
+  if (runBlocksContainDirectRepositoryOwnerInterpolation(workflowText)) {
+    failures.push(workflowFile + ': run: blocks must not interpolate github.repository_owner directly; pass it through an env variable.');
   }
 }
 
@@ -47,8 +71,32 @@ if (/^\s+workflow_dispatch:/m.test(text)) {
 if (/ghcr\.io\/veselin8606-source\/klar-app@/.test(text)) {
   failures.push("Production workflow must not hard-code a historical container registry owner.");
 }
-if (!text.includes('ghcr.io/${{ github.repository_owner }}/klar-app@${KLAR_RELEASE_DIGEST}')) {
-  failures.push("Production image verification must use the immutable digest under github.repository_owner.");
+const manifestRenderBlock = text
+  .split('      - name: Render immutable deployment manifests\n')[1]
+  ?.split('\n      - ')[0] ?? '';
+const manifestRenderLines = manifestRenderBlock.split(/\r?\n/);
+const manifestEnvIndex = manifestRenderLines.findIndex(line => /^ {8}env:\s*$/.test(line));
+let manifestOwnerEnvPresent = false;
+if (manifestEnvIndex !== -1) {
+  for (let index = manifestEnvIndex + 1; index < manifestRenderLines.length; index += 1) {
+    const line = manifestRenderLines[index];
+    if (line.trim() && (line.match(/^\s*/)[0].length <= 8)) break;
+    if (/^ {10}KLAR_RELEASE_REPOSITORY_OWNER:\s*\$\{\{\s*github\.repository_owner\s*\}\}\s*$/.test(line)) {
+      manifestOwnerEnvPresent = true;
+      break;
+    }
+  }
+}
+if (!manifestOwnerEnvPresent) {
+  failures.push('Manifest rendering must bind github.repository_owner to KLAR_RELEASE_REPOSITORY_OWNER in the step env block.');
+}
+const manifestRunLineIndex = manifestRenderLines.findIndex(line => /^ {8}run:\s*[|>]/.test(line));
+const manifestRunLines = manifestRunLineIndex === -1
+  ? []
+  : manifestRenderLines.slice(manifestRunLineIndex + 1);
+const manifestRenderCommand = manifestRunLines.find(line => /\bnode\s+scripts\/release-manifests\.mjs\s+render\b/.test(line)) ?? '';
+if (!/\bnode\s+scripts\/release-manifests\.mjs\s+render\s+["']?ghcr\.io\/\$KLAR_RELEASE_REPOSITORY_OWNER\/klar-app@\$\{KLAR_RELEASE_DIGEST\}["']?(?:\s|$)/.test(manifestRenderCommand)) {
+  failures.push('Manifest render command must use the env-bound repository owner and immutable @${KLAR_RELEASE_DIGEST} image reference.');
 }
 if (!text.includes('KLAR_PRODUCTION_RELEASE_APPROVED: ${{ vars.KLAR_PRODUCTION_RELEASE_APPROVED }}')) {
   failures.push("Production release must require an explicit protected-environment approval variable before artifact publication.");
