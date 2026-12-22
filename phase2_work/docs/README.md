@@ -35,6 +35,7 @@ The reviewer verifies documentation together with code and test evidence.
 - [Solution Design — C4, RAG, data flows and security boundaries](architecture/SOLUTION_DESIGN.md)
 - [AI Governance RACI — risk and Human-in-the-Loop](governance/AI_GOVERNANCE_RACI.md)
 - [AI Budget & Telemetry — FinOps controls](finops/BUDGET_AND_TELEMETRY.md)
+- [Optional OpenAI LLM fallback](LLM_OPENAI_FALLBACK.md) — routing policy, environment variables, budget, telemetry and privacy Go-Live prerequisite.
 
 ## Enterprise AI Phase 3
 

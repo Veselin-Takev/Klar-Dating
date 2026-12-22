@@ -227,6 +227,8 @@ The language API is `PATCH /api/account/preferences`, authenticated, with the st
 
 AI calls mounted in `server.ts` use `createBudgetedAI` within the authenticated request context. Do not introduce direct SDK clients or retry loops that bypass reservations. Daily UTC budget configuration, timeout behavior, retention requirements and limitations are documented in [the current audit](AUDIT_2026-09-28.md#betrieb-und-tco). The unused Gemini cache prototype is not an enabled cache or a measured cost saving.
 
+The optional OpenAI fallback is disabled by default and is implemented inside the same budgeted provider boundary. It is eligible only for approved transient Gemini transport/HTTP failures; caller cancellation, safety/policy blocks, non-transient HTTP errors and output/schema validation failures remain fail-closed. Do not call OpenAI directly or bypass the shared output guard/schema validation. See [Optional OpenAI LLM fallback](LLM_OPENAI_FALLBACK.md).
+
 Payment webhook regression tests sign local fixtures with the Stripe SDK and use the isolated Firestore emulator. They do not charge cards or establish real provider readiness. Return URLs use the configured HTTPS origin allowlist. Keep completion markers and entitlement changes within one database transaction; cancellation tombstones must survive delayed events.
 
 ## Explicit local-only durable fallback

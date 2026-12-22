@@ -12,7 +12,7 @@ import { authFetch } from './authFetch';
 import { clearApiMemoryCache } from './api';
 import { CostOptimizationService } from '../services/costOptimizationService';
 import { zweckErlaubt } from '../server/pure';
-import { omitUndefinedFields, profileContainsExpectedFields } from './profileWriteConfirmation';
+import { createProfileWriteConfirmationError, getProfileWriteFailureMetadata, omitUndefinedFields, profileContainsExpectedFields } from './profileWriteConfirmation';
 import { isRecord, type JsonObject } from '../types/strict';
 import { clearLegacyUserStorage, setUserStorageItem, klarStorage, clearUserStorageForUid, clearSessionStorageForApp } from './userScopedStorage';
 import {
@@ -148,6 +148,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const fetchProfile = async (currentUser: User, createIfMissing = false, expectedFields?: Record<string, unknown>) => {
     const request = ++profileRequest.current;
     const isCurrent = () => request === profileRequest.current && auth.currentUser?.uid === currentUser.uid;
+    let accountStatusPhase: 'before_account_status_check' | 'after_account_status_check' | 'account_status_check_skipped' = 'before_account_status_check';
     setDiagnosticsConsent(false);
     try {
       const docRef = doc(db, 'users', currentUser.uid);
@@ -171,7 +172,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const isTestEnv =
         import.meta.env?.MODE === 'test' ||
         (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || Boolean(process.env?.VITEST)));
-      if (!isTestEnv && typeof window !== 'undefined' && typeof fetch === 'function') {
+      const shouldCheckAccountStatus = !isTestEnv && typeof window !== 'undefined' && typeof fetch === 'function';
+      if (shouldCheckAccountStatus) {
         try {
           const token = await currentUser.getIdToken().catch(() => null);
           const statusRes = await fetch('/api/account/status', {
@@ -206,8 +208,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           // Status fallback
         }
       }
+      accountStatusPhase = shouldCheckAccountStatus ? 'after_account_status_check' : 'account_status_check_skipped';
       if (expectedFields && !profileContainsExpectedFields(data, expectedFields)) {
-        throw new Error('Die Profiländerung konnte nicht serverseitig bestätigt werden.');
+        throw createProfileWriteConfirmationError({
+          code: 'ERR_PROFILE_FIELD_MISMATCH',
+          profile: data,
+          expectedFields,
+          hasPendingWrites: snapshot.metadata.hasPendingWrites === true,
+          fromCache: snapshot.metadata.fromCache === true,
+          accountStatusPhase,
+        });
       }
       // getDocFromServer() has reached the backend, but Firestore may still mark
       // the returned local view as pending when another write started after our
@@ -215,7 +225,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // authority; the live listener will apply the next server-confirmed snapshot.
       if (snapshot.metadata.hasPendingWrites) {
         setDiagnosticsConsent(false);
-        if (expectedFields) throw new Error('Die Profiländerung konnte nicht serverseitig bestätigt werden.');
+        if (expectedFields) {
+          throw createProfileWriteConfirmationError({
+            code: 'ERR_PROFILE_PENDING_WRITES',
+            profile: data,
+            expectedFields,
+            hasPendingWrites: snapshot.metadata.hasPendingWrites === true,
+            fromCache: snapshot.metadata.fromCache === true,
+            accountStatusPhase,
+          });
+        }
         return data;
       }
       applyServerProfile(data);
@@ -255,7 +274,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // sah in der Oberflaeche wie ein Erfolg aus — bis zum Neuladen.
         // Genau so blieben `theme`, `moodHistory` und die vorgetaeuschte
         // Verifizierung monatelang unbemerkt.
-        const persisted = await fetchProfile(user, false, fieldsToPersist);
+        // Include updatedAt in the server readback contract as well as edited fields.
+        const persisted = await fetchProfile(user, false, updatePayload);
         void publishPublicProfile(user.uid, persisted);
       } catch (error) {
         // ── GAST-02 (14.08.2026, im Browser beobachtet) ─────────────────
@@ -274,7 +294,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             grund: 'Erstelle in wenigen Sekunden ein kostenloses Konto, um dein Profil dauerhaft zu speichern.',
           });
         } else {
-          console.error("Profil konnte nicht gespeichert werden", error);
+          // Log fixed technical codes and boolean diagnostics only; never log raw SDK errors.
+          console.error("Profil konnte nicht gespeichert werden", getProfileWriteFailureMetadata(error));
         }
         throw error;   // die aufrufende Ansicht muss es erfahren
       }

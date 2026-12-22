@@ -1,3 +1,21 @@
+## CI-Qualitätsratchet: Diff-Scoped ESLint und Markdownlint — Issue #450 (2026-12-21)
+
+- Verifizierte Ausgangsbasis: `main@d05231cc34c6d7c024c779009a4f0a7c8c519c65`; PR #438 ist in dieser Main-Version enthalten.
+- PR #453 wurde am 21.12.2026 mit Merge-Commit `c8bb143c37817e0bf6676d8b4ebefba210c6a232` integriert. Branch: `ci/enforce-eslint-and-docs-lint`.
+- Die vollständigen Repository-Skripte bleiben unverändert: `npm run lint` führt `eslint .` aus; `npm run docs:lint` führt Markdownlint über das Projekt aus. Sie werden nicht in Diff-only-Aliase umgewandelt.
+- Der CI-Ratchet liest Base-/Head-SHA aus Step-Umgebungsvariablen und ermittelt ausschließlich hinzugefügte, kopierte, geänderte und umbenannte Dateien mit `git diff --diff-filter=ACMR`. Es gibt keine direkte GitHub-Event-Interpolation in Shell-Befehle.
+- Für alle geänderten JS-/TS-Dateien läuft ESLint; für alle geänderten Projekt-Markdown-Dateien Markdownlint. Die Diagnosen werden je Datei mit dem Befundbestand derselben Datei auf der Base verglichen. Neue oder erhöhte Befunde (Fehler oder Warnungen) schlagen fail-closed fehl. Fehlende SHAs, nicht verfügbare Git-Objekte, Diff-/Linter-/Konfigurationsfehler oder nicht unterstützte Events schlagen ebenfalls fehl. Keine geänderten Dateien einer Lint-Klasse ergeben einen expliziten PASS-Hinweis.
+- Markdownlint ignoriert keine Projekt-Dokumente; ausgeschlossen sind nur vendorte `node_modules`-Pfade (einschließlich `functions/node_modules`) und die bereits ausgenommene generierte Oberfläche `phase2_work/docs/api`.
+- **Diff-Scoped Fail-Closed wurde mit PR #453 integriert und ist das blockierende Mainline-Muster.** Full-Repo-Enforcement bleibt bis zum Burn-Down der Altlasten ausgesetzt: **1.706 ESLint-Fehler** und **959 first-party Markdownlint-Verstöße** (gemessener Ausgangsstand; ESLint wies zusätzlich 47 Warnungen aus). Keine Regel wurde abgeschwächt.
+- Der bisherige Audit-Run `50899598453` prüfte exakt den vorherigen Head `d6d51a1e99ec8ef50572310e841976f384245353` und endete erfolgreich. Die neuen CI-/Audit-Läufe für den nächsten PR-Head sind separat zu dokumentieren; alte Run-Ergebnisse dürfen nicht übertragen werden.
+- `productionApproved=false`; Produktion bleibt **NO-GO**. Keine Produktions-, Ruleset- oder Cloud-/Firebase-/IAM-/Firestore-/Storage-/Deployment-Mutation.
+
+## Optional OpenAI LLM fallback — 2026-12-21
+
+An isolated feature branch adds an optional OpenAI adapter behind the existing authenticated Gemini budget boundary. Runtime default remains `LLM_FALLBACK_ENABLED=false`; no key or model is required while disabled. Routing permits only timeout/provider abort, recognized network errors and HTTP 429/500/502/503/504. Caller cancellation, safety/policy blocks, validation failures, unsupported payloads and non-transient statuses do not trigger fallback. Same response guard/schema validation and technical-only routing telemetry are used. OpenAI subprocessor AVV/DPA and approved ZDR or DPO-accepted retention control are **[PLANNED – NOT ENFORCED]** Go-Live prerequisites. Draft-PR CI, local typecheck and Vitest evidence must be verified on the exact head. The package's `npm run lint` currently executes only `tsc --noEmit`; it is not ESLint, and no ESLint PASS is claimed (separate ESLint-CI gap). No live flag activation or production approval is implied.
+
+---
+
 ## qs integriert; fast-uri-Kandidat vorbereitet — 2026-10-27
 
 PR #157 nach voller CI 40573777933 auf `1f89ec1c7fa5cd114a7540d9961a2c0e1a8e8a6e` integriert, Main `a4bea30fa55658deb0d701dc370afe54bc64dc7d` exakt geprüft. Nächster Kandidat fast-uri 3.1.9 innerhalb AJV-Parent-Ranges; Manifest unverändert. Generator 40575140352 und beide isolierten Frozen-Installationen bestanden; Artefakt-/Hash-/Graphprüfung bestanden, beide Locks übernommen. Differenzieller OSV-Vergleich 1.439 / 14 / 29 → 1.439 / 13 / 25. Vollständige CI am übernommenen Commit steht aus. [Details](CONTROLLED_LOCK_REFRESH_2026-10-27.md). **Produktion: NO-GO.**

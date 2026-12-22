@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
 import { browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, setPersistence, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
@@ -10,13 +10,23 @@ const mocks = vi.hoisted(() => ({
   listener: undefined as unknown as (user: User | null) => Promise<void>,
   snapshot: undefined as unknown as (data: any) => void,
   read: vi.fn(),
+  firestoreCalls: [] as string[],
+  lastUpdatePayload: null as Record<string, unknown> | null,
+  lastReadMetadata: null as { fromCache: boolean; hasPendingWrites: boolean } | null,
+  updateDoc: vi.fn(),
+  waitForPendingWrites: vi.fn(),
 }));
 vi.mock('../src/lib/firebase', () => ({ auth: mocks.auth, db: {} }));
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, _collection: string, uid: string) => ({ uid }),
-  getDocFromServer: mocks.read,
-  setDoc: vi.fn(), updateDoc: vi.fn(),
-  waitForPendingWrites: vi.fn().mockResolvedValue(undefined),
+  getDocFromServer: async (...args: unknown[]) => {
+    mocks.firestoreCalls.push('getDocFromServer');
+    const result = await mocks.read(...args);
+    mocks.lastReadMetadata = result?.metadata ?? null;
+    return result;
+  },
+  setDoc: vi.fn(), updateDoc: mocks.updateDoc,
+  waitForPendingWrites: mocks.waitForPendingWrites,
   onSnapshot: (_ref: unknown, _options: unknown, callback: typeof mocks.snapshot) => { mocks.snapshot = callback; return vi.fn(); },
 }));
 vi.mock('firebase/auth', () => ({
@@ -27,8 +37,7 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(), setPersistence: vi.fn(),
   browserLocalPersistence: {}, browserSessionPersistence: {},
 }));
-let context: ReturnType<typeof useAuth>;
-function Probe() { context = useAuth(); return <output>{JSON.stringify(context.profileData)}</output>; }
+let context: { current: ReturnType<typeof useAuth> };
 const grant = { version: 1, zwecke: { fehlerberichte: true }, widerrufenAm: null };
 const snapshot = (data: Record<string, unknown>) => ({ exists: () => true, data: () => data, metadata: { hasPendingWrites: false, fromCache: false } });
 const account = (uid: string) => ({ uid, isAnonymous: false, getIdToken: async () => 'test-token' }) as User;
@@ -36,8 +45,23 @@ async function signIn(uid: string) {
   await act(async () => { mocks.auth.currentUser = account(uid); await mocks.listener(mocks.auth.currentUser); });
 }
 beforeEach(() => {
-  localStorage.clear(); mocks.read.mockReset(); mocks.auth.currentUser = null; setDiagnosticsConsent(false);
-  render(<AuthProvider><Probe /></AuthProvider>);
+  localStorage.clear();
+  mocks.read.mockReset();
+  mocks.firestoreCalls.length = 0;
+  mocks.lastUpdatePayload = null;
+  mocks.lastReadMetadata = null;
+  mocks.updateDoc.mockReset();
+  mocks.updateDoc.mockImplementation(async (_ref: unknown, payload: Record<string, unknown>) => {
+    mocks.firestoreCalls.push('updateDoc');
+    mocks.lastUpdatePayload = payload;
+  });
+  mocks.waitForPendingWrites.mockReset();
+  mocks.waitForPendingWrites.mockImplementation(async () => {
+    mocks.firestoreCalls.push('waitForPendingWrites');
+  });
+  mocks.auth.currentUser = null;
+  setDiagnosticsConsent(false);
+  context = renderHook(() => useAuth(), { wrapper: AuthProvider }).result;
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setDiagnosticsConsent(false); });
 
@@ -49,9 +73,9 @@ describe('authoritative profile state', () => {
     localStorage.setItem('klar_einw_fehlerberichte', 'ja');
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: false, einwilligung: null }));
     await signIn('alice');
-    expect(context.profileData).toMatchObject({ uid: 'alice', isAdult: false, einwilligung: null });
+    expect(context.current.profileData).toMatchObject({ uid: 'alice', isAdult: false, einwilligung: null });
     expect(hasDiagnosticsConsent()).toBe(false);
-    expect(context.loading).toBe(false);
+    expect(context.current.loading).toBe(false);
   });
 
   it('applies server revocations rather than keeping a previous grant', async () => {
@@ -59,7 +83,7 @@ describe('authoritative profile state', () => {
     await signIn('alice');
     expect(hasDiagnosticsConsent()).toBe(true);
     act(() => mocks.snapshot(snapshot({ uid: 'alice', isAdult: false, einwilligung: null })));
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -67,8 +91,8 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
     await signIn('alice');
     mocks.read.mockRejectedValueOnce(new Error('unavailable'));
-    await act(async () => { await expect(context.refreshProfile()).rejects.toThrow('unavailable'); });
-    expect(context.profileData).toBeNull();
+    await act(async () => { await expect(context.current.refreshProfile()).rejects.toThrow('unavailable'); });
+    expect(context.current.profileData).toBeNull();
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -80,8 +104,8 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'bob', isAdult: false }));
     await signIn('bob');
     await act(async () => { finish(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant })); await oldRequest; });
-    expect(screen.getByRole('status').textContent).toContain('bob');
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.uid).toBe('bob');
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -91,7 +115,7 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: false }));
     await signIn('alice');
     act(() => mocks.snapshot({ ...snapshot({ isAdult: true, einwilligung: grant }), metadata: { fromCache: true, hasPendingWrites: false } }));
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
   it('revokes consent and adult state when an authoritative server snapshot omits those fields', async () => {
@@ -99,7 +123,7 @@ describe('authoritative profile state', () => {
     await signIn('alice');
     expect(hasDiagnosticsConsent()).toBe(true);
     act(() => mocks.snapshot(snapshot({ uid: 'alice', name: 'Alice' })));
-    expect(context.profileData?.isAdult).not.toBe(true);
+    expect(context.current.profileData?.isAdult).not.toBe(true);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -116,7 +140,7 @@ describe('authoritative profile state', () => {
       persist.mockImplementationOnce(() => new Promise<void>(resolve => { finishPersistence = resolve; }));
       login.mockResolvedValue({} as Awaited<ReturnType<typeof signInWithEmailAndPassword>>);
       signup.mockResolvedValue({} as Awaited<ReturnType<typeof createUserWithEmailAndPassword>>);
-      const authentication = context[operation]('test@example.invalid', 'test-password');
+      const authentication = context.current[operation]('test@example.invalid', 'test-password');
       expect(login).not.toHaveBeenCalled();
       expect(signup).not.toHaveBeenCalled();
       await act(async () => { finishPersistence(); await authentication; });
@@ -129,12 +153,117 @@ describe('authoritative profile state', () => {
   it('rejects profile save confirmation when the server view still has pending writes', async () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
     await signIn('alice');
-    mocks.read.mockResolvedValueOnce({
-      ...snapshot({ uid: 'alice', interests: ['Musik'] }),
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
       metadata: { fromCache: false, hasPendingWrites: true },
-    });
+    }));
     await act(async () => {
-      await expect(context.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
+      await expect(context.current.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
+    });
+  });
+
+  it('emits a distinct fail-closed code and PII-free diagnostics when expected fields do not match', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({
+        uid: 'alice',
+        ...(mocks.lastUpdatePayload ?? {}),
+        interests: ['Reisen'],
+      }),
+      metadata: { fromCache: false, hasPendingWrites: false },
+    }));
+
+    await act(async () => {
+      await expect(context.current.updateProfileData({ interests: ['Musik'] }))
+        .rejects.toMatchObject({
+          code: 'ERR_PROFILE_FIELD_MISMATCH',
+          message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
+        });
+    });
+
+    expect(context.current.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+    const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
+    expect(safeMetadata).toEqual({
+      code: 'ERR_PROFILE_FIELD_MISMATCH',
+      hasPendingWrites: false,
+      fromCache: false,
+      expectedFieldGroups: { interests: false, updatedAt: true },
+      accountStatusPhase: 'account_status_check_skipped',
+    });
+    const serialized = JSON.stringify(safeMetadata);
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('Musik');
+    expect(serialized).not.toContain('Reisen');
+  });
+
+  it('uses the ordered pending-write failure code and reports only boolean field-group results', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    await act(async () => {
+      await expect(context.current.updateProfileData({
+        interests: ['Musik'],
+        musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+      })).rejects.toMatchObject({
+        code: 'ERR_PROFILE_PENDING_WRITES',
+        message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
+      });
+    });
+
+    expect(context.current.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+    const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
+    expect(safeMetadata).toEqual({
+      code: 'ERR_PROFILE_PENDING_WRITES',
+      hasPendingWrites: true,
+      fromCache: false,
+      expectedFieldGroups: { interests: true, musicPreferences: true, updatedAt: true },
+      accountStatusPhase: 'account_status_check_skipped',
+    });
+    const serialized = JSON.stringify(safeMetadata);
+    expect(serialized).not.toContain('alice');
+    expect(serialized).not.toContain('Musik');
+    expect(serialized).not.toContain('Jazz');
+  });
+
+  it('confirms a profile write only after updateDoc, waitForPendingWrites and a server readback', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await signIn('alice');
+    mocks.firestoreCalls.length = 0;
+    mocks.read.mockImplementationOnce(() => snapshot({
+      uid: 'alice',
+      ...(mocks.lastUpdatePayload ?? {}),
+    }));
+
+    await act(async () => {
+      await context.current.updateProfileData({
+        interests: ['Musik', 'Reisen'],
+        musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+      });
+    });
+
+    expect(mocks.firestoreCalls).toEqual([
+      'updateDoc',
+      'waitForPendingWrites',
+      'getDocFromServer',
+    ]);
+    expect(mocks.lastReadMetadata).toEqual({ fromCache: false, hasPendingWrites: false });
+    expect(mocks.lastUpdatePayload).toMatchObject({
+      interests: ['Musik', 'Reisen'],
+      musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+    });
+    expect(mocks.lastUpdatePayload?.updatedAt).toEqual(expect.any(String));
+    expect(context.current.profileData?.interests).toEqual(['Musik', 'Reisen']);
+    expect(context.current.profileData?.musicPreferences).toEqual({
+      genres: ['Jazz'], concertGoer: true, playingInstrument: false,
     });
   });
 
@@ -143,7 +272,7 @@ describe('authoritative profile state', () => {
       vi.mocked(setPersistence).mockRejectedValueOnce(new Error('Persistence unavailable'));
       const authCall = operation === 'signInWithEmail' ? vi.mocked(signInWithEmailAndPassword) : vi.mocked(createUserWithEmailAndPassword);
       authCall.mockClear();
-      await expect(context[operation]('test@example.invalid', 'test-password')).rejects.toThrow('Persistence unavailable');
+      await expect(context.current[operation]('test@example.invalid', 'test-password')).rejects.toThrow('Persistence unavailable');
       expect(authCall).not.toHaveBeenCalled();
     },
   );
@@ -151,7 +280,7 @@ describe('authoritative profile state', () => {
   it('keeps guest authentication scoped to the browser session', async () => {
     vi.mocked(setPersistence).mockResolvedValueOnce(undefined);
     vi.mocked(signInAnonymously).mockClear();
-    await context.signInAsGuest();
+    await context.current.signInAsGuest();
     expect(setPersistence).toHaveBeenLastCalledWith(mocks.auth, browserSessionPersistence);
     expect(signInAnonymously).toHaveBeenCalledTimes(1);
   });
