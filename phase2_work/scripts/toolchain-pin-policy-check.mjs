@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkWorkflowToolchain, APPROVED_SETUP_NODE, APPROVED_SETUP_BUN } from './toolchainPinPolicy.mjs';
 
+test('approved action pins are full immutable commit SHAs', () => {
+  assert.match(APPROVED_SETUP_NODE, /^[0-9a-f]{40}$/);
+  assert.match(APPROVED_SETUP_BUN, /^[0-9a-f]{40}$/);
+});
+
 const valid = `jobs:
   validate:
     steps:

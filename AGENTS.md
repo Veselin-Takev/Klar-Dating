@@ -14,6 +14,15 @@ Whenever a change affects **pull-request status or dependency order, dependency 
 
 Documentation updates are part of the same change and must be included before the work is considered complete. Do not claim Docs-as-Code compliance based only on a review that did not reconcile changed facts.
 
+## Quality validation gates
+
+- Keep `typecheck` as the no-emit TypeScript validation across `tsconfig.json`, `tsconfig.server.json`, and `tsconfig.tests.json`.
+- Preserve the full-repository scripts unchanged: `npm run lint` invokes `eslint .`; `npm run docs:lint` invokes the repository Markdownlint command. Do not repurpose either script as a diff-only alias.
+- The blocking CI ratchet invokes `scripts/lint-changed-files.mjs` for both ESLint and Markdownlint. On pull requests it compares the exact base/head commits with `git diff --diff-filter=ACMR`; on main pushes it compares the event's before/after commits. It lints every changed JS/TS and project Markdown path and compares diagnostics against the same path on the base commit.
+- A new or increased diagnostic (including warnings), missing commit/file data, unsupported event, failed Git command, parser/configuration failure, or linter exception MUST fail closed. No changed files for a lint class produces an explicit PASS message. Markdownlint excludes vendored `node_modules` paths and the existing generated `phase2_work/docs/api` surface.
+- Diff-scoped Fail-Closed becomes the blocking mainline mode after PR #453 merges. Full-repository enforcement remains deferred until the measured legacy backlog is burned down: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (the exact pre-ratchet CI baseline; ESLint also reported 47 warnings). Keep the backlog visible and do not weaken lint rules to hide it.
+- Do not add `continue-on-error`, warning-only wrappers, or silent fallbacks. Keep every GitHub Action reference pinned to an immutable 40-character commit SHA.
+
 ## Release authorization invariant
 
 `productionApproved=false` MUST remain unchanged for all agent work unless an explicitly authorized release decision changes it. No AI agent may infer production approval from green CI, merged code, a successful preview deployment, or a passing review. Without explicit authorization, preserve NO-GO and do not perform production deployment or cloud/IAM mutations.
