@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
 import { browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, setPersistence, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
@@ -37,8 +37,7 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(), setPersistence: vi.fn(),
   browserLocalPersistence: {}, browserSessionPersistence: {},
 }));
-let context: ReturnType<typeof useAuth>;
-function Probe() { context = useAuth(); return <output>{JSON.stringify(context.profileData)}</output>; }
+let context: { current: ReturnType<typeof useAuth> };
 const grant = { version: 1, zwecke: { fehlerberichte: true }, widerrufenAm: null };
 const snapshot = (data: Record<string, unknown>) => ({ exists: () => true, data: () => data, metadata: { hasPendingWrites: false, fromCache: false } });
 const account = (uid: string) => ({ uid, isAnonymous: false, getIdToken: async () => 'test-token' }) as User;
@@ -62,7 +61,7 @@ beforeEach(() => {
   });
   mocks.auth.currentUser = null;
   setDiagnosticsConsent(false);
-  render(<AuthProvider><Probe /></AuthProvider>);
+  context = renderHook(() => useAuth(), { wrapper: AuthProvider }).result;
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); setDiagnosticsConsent(false); });
 
@@ -74,9 +73,9 @@ describe('authoritative profile state', () => {
     localStorage.setItem('klar_einw_fehlerberichte', 'ja');
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: false, einwilligung: null }));
     await signIn('alice');
-    expect(context.profileData).toMatchObject({ uid: 'alice', isAdult: false, einwilligung: null });
+    expect(context.current.profileData).toMatchObject({ uid: 'alice', isAdult: false, einwilligung: null });
     expect(hasDiagnosticsConsent()).toBe(false);
-    expect(context.loading).toBe(false);
+    expect(context.current.loading).toBe(false);
   });
 
   it('applies server revocations rather than keeping a previous grant', async () => {
@@ -84,7 +83,7 @@ describe('authoritative profile state', () => {
     await signIn('alice');
     expect(hasDiagnosticsConsent()).toBe(true);
     act(() => mocks.snapshot(snapshot({ uid: 'alice', isAdult: false, einwilligung: null })));
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -92,8 +91,8 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
     await signIn('alice');
     mocks.read.mockRejectedValueOnce(new Error('unavailable'));
-    await act(async () => { await expect(context.refreshProfile()).rejects.toThrow('unavailable'); });
-    expect(context.profileData).toBeNull();
+    await act(async () => { await expect(context.current.refreshProfile()).rejects.toThrow('unavailable'); });
+    expect(context.current.profileData).toBeNull();
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -106,7 +105,7 @@ describe('authoritative profile state', () => {
     await signIn('bob');
     await act(async () => { finish(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant })); await oldRequest; });
     expect(screen.getByRole('status').textContent).toContain('bob');
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -116,7 +115,7 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: false }));
     await signIn('alice');
     act(() => mocks.snapshot({ ...snapshot({ isAdult: true, einwilligung: grant }), metadata: { fromCache: true, hasPendingWrites: false } }));
-    expect(context.profileData?.isAdult).toBe(false);
+    expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
   it('revokes consent and adult state when an authoritative server snapshot omits those fields', async () => {
@@ -124,7 +123,7 @@ describe('authoritative profile state', () => {
     await signIn('alice');
     expect(hasDiagnosticsConsent()).toBe(true);
     act(() => mocks.snapshot(snapshot({ uid: 'alice', name: 'Alice' })));
-    expect(context.profileData?.isAdult).not.toBe(true);
+    expect(context.current.profileData?.isAdult).not.toBe(true);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
 
@@ -159,7 +158,7 @@ describe('authoritative profile state', () => {
       metadata: { fromCache: false, hasPendingWrites: true },
     }));
     await act(async () => {
-      await expect(context.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
+      await expect(context.current.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
     });
   });
 
@@ -177,14 +176,14 @@ describe('authoritative profile state', () => {
     }));
 
     await act(async () => {
-      await expect(context.updateProfileData({ interests: ['Musik'] }))
+      await expect(context.current.updateProfileData({ interests: ['Musik'] }))
         .rejects.toMatchObject({
           code: 'ERR_PROFILE_FIELD_MISMATCH',
           message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
         });
     });
 
-    expect(context.profileData).toBeNull();
+    expect(context.current.profileData).toBeNull();
     expect(hasDiagnosticsConsent()).toBe(false);
     const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
     expect(safeMetadata).toEqual({
@@ -210,7 +209,7 @@ describe('authoritative profile state', () => {
     }));
 
     await act(async () => {
-      await expect(context.updateProfileData({
+      await expect(context.current.updateProfileData({
         interests: ['Musik'],
         musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
       })).rejects.toMatchObject({
@@ -219,7 +218,7 @@ describe('authoritative profile state', () => {
       });
     });
 
-    expect(context.profileData).toBeNull();
+    expect(context.current.profileData).toBeNull();
     expect(hasDiagnosticsConsent()).toBe(false);
     const safeMetadata = log.mock.calls.find(args => args[0] === 'Profil konnte nicht gespeichert werden')?.[1];
     expect(safeMetadata).toEqual({
@@ -245,7 +244,7 @@ describe('authoritative profile state', () => {
     }));
 
     await act(async () => {
-      await context.updateProfileData({
+      await context.current.updateProfileData({
         interests: ['Musik', 'Reisen'],
         musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
       });
@@ -262,8 +261,8 @@ describe('authoritative profile state', () => {
       musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
     });
     expect(mocks.lastUpdatePayload?.updatedAt).toEqual(expect.any(String));
-    expect(context.profileData?.interests).toEqual(['Musik', 'Reisen']);
-    expect(context.profileData?.musicPreferences).toEqual({
+    expect(context.current.profileData?.interests).toEqual(['Musik', 'Reisen']);
+    expect(context.current.profileData?.musicPreferences).toEqual({
       genres: ['Jazz'], concertGoer: true, playingInstrument: false,
     });
   });
@@ -281,7 +280,7 @@ describe('authoritative profile state', () => {
   it('keeps guest authentication scoped to the browser session', async () => {
     vi.mocked(setPersistence).mockResolvedValueOnce(undefined);
     vi.mocked(signInAnonymously).mockClear();
-    await context.signInAsGuest();
+    await context.current.signInAsGuest();
     expect(setPersistence).toHaveBeenLastCalledWith(mocks.auth, browserSessionPersistence);
     expect(signInAnonymously).toHaveBeenCalledTimes(1);
   });
