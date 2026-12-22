@@ -12,7 +12,7 @@ const request = {
   maxOutputTokens: 256,
 };
 function mockFetch(payload: unknown, status = 200) {
-  const mock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+  const mock = vi.fn(async () =>
     new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } }),
   );
   return { mock, fetcher: mock as unknown as typeof fetch };

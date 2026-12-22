@@ -25,7 +25,7 @@ The OpenAI adapter currently supports only text-only Gemini contents with user/m
 ## Environment
 
 | Variable | Required | Default / rule |
-|---|---|---|
+| --- | --- | --- |
 | LLM_FALLBACK_ENABLED | No | false; only literal true enables OpenAI routing. |
 | OPENAI_API_KEY | Only when enabled | Runtime environment secret / Secret Manager; never commit or expose. |
 | OPENAI_FALLBACK_MODEL | Only when enabled | Explicit Chat Completions-compatible model identifier; no application-side model default. |
@@ -65,15 +65,15 @@ The new provider tests use injected/mocked fetch and provider callbacks. They ma
 
 ## Official references
 
-- OpenAI API data controls: https://developers.openai.com/api/docs/guides/your-data
-- OpenAI Data Processing Addendum: https://openai.com/de-DE/policies/data-processing-addendum/
-
+- OpenAI API data controls: <https://developers.openai.com/api/docs/guides/your-data>
+- OpenAI Data Processing Addendum: <https://openai.com/de-DE/policies/data-processing-addendum/>
 
 ## Pull-request verification and rollout control
 
 The Draft PR is not eligible for promotion until all applicable GitHub Actions checks complete successfully on the exact current PR head. Review the Enterprise CI and Compliance/Security Gate separately; a Vercel preview success is not a substitute for either. TypeScript, unit tests, compliance/static gates, Gitleaks, production dependency audit and build outcomes must be recorded with the head SHA they actually tested. A check from a prior head is not transferable evidence.
 
 Before requesting approval:
+
 - Confirm `npm run typecheck`, the two focused provider test files and `npm run check:enterprise` pass in the pinned app toolchain. Treat `npm run lint` only as the configured `tsc --noEmit` check; it does not close the separate ESLint-CI gap.
 - Confirm the existing Gemini observability, OpenTelemetry provider boundary and the established `check-ai-provider-boundary.mjs` / `check-ai-prompt-security.mjs` gates remain intact.
 - Review the full diff and generated CI evidence. Do not waive, weaken or delete existing gates to obtain a pass.
