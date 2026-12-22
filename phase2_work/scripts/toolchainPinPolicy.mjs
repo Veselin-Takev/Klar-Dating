@@ -1,4 +1,4 @@
-﻿export const APPROVED_SETUP_NODE = '949feb2413d6458794dcd2491c4babbbce0c15c1';
+﻿export const APPROVED_SETUP_NODE = '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce';
 export const APPROVED_SETUP_BUN = '0c5077e51419868618aeaa5fe8019c62421857d6';
 
 /** Validate executable uses declarations, not arbitrary comments or substrings. */

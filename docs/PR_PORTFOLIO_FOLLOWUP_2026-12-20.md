@@ -22,7 +22,7 @@
 ## 2. Current PR portfolio — exact comparisons against main
 
 | PR | State | Head SHA | Ahead / behind | Current exact-head checks | Current disposition |
-|---|---|---|---:|---|---|
+| --- | --- | --- | ---: | --- | --- |
 | [#447 Documentation portfolio audit](https://github.com/Veselin-Takev/Klar-Dating/pull/447) | Draft / Open | `cec5db164765a3339ab6584869b3bf5dc9811d20` | 3 / 0 | validate SUCCESS; Audit SUCCESS; Vercel SUCCESS | Keep Draft pending independent review; docs-only PR is not self-approved |
 | [#446 External Reviewer & Project Protection Policy](https://github.com/Veselin-Takev/Klar-Dating/pull/446) | Draft / Open | `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c` | 29 / 1 | validate SUCCESS; Audit SUCCESS; Vercel SUCCESS | Keep Draft; refresh against main and obtain independent review |
 | [#439 WCAG 2.2 AA regression](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | Draft / Open | `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | 10 / 4 | validate SUCCESS; WCAG 2.2 AA SUCCESS; Audit SUCCESS; Vercel SUCCESS | GitHub reports `mergeable=false`, `mergeable_state=dirty`; resolve conflicts, refresh and rerun all checks; manual accessibility evidence still required |
@@ -132,7 +132,6 @@ The first CI run on remediation head `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18` 
 The central guard in `phase2_work/scripts/check-release-workflow.mjs` was updated to the same verified immutable SHA. The latest PR #438 head is now `0cd86350449a0abc0e32565f75973ec780fb8438`, still 5 ahead / 0 behind main. New exact-head CI run [50673613704](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613704) was **IN_PROGRESS** and Audit run [50673613705](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50673613705) was **PENDING** at the last observation. Vercel Preview Comments was **SUCCESS**. The previous run's failure is not evidence that the new head passed; wait for its own results.
 
 Keep PR #438 Draft. The updated release guard is a source-policy change within the same scoped action-update PR; it does not change release permissions, trigger behavior, deployment settings or production approval.
-
 
 ## Final exact-head verification — PR #438 and documentation follow-up — 2026-12-20
 

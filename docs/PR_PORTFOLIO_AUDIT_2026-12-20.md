@@ -15,7 +15,7 @@
 Three PRs were observed open at audit time: #446, #439 and #438. None is approved for merge.
 
 | PR | State | Exact head | Comparison with audit main | Exact-head gate evidence | Decision |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | [#446 External Reviewer & Project Protection Policy](https://github.com/Veselin-Takev/Klar-Dating/pull/446) | Draft / Open | `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c` | 29 ahead / 1 behind; merge base `92029937f76d5ba0de4fcb0f8f997fccc880087c` | CI #50608121439 SUCCESS; Audit #50608121471 SUCCESS; both exact head | Keep Draft; review policy evidence and refresh snapshot references before readiness |
 | [#439 WCAG 2.2 AA regression](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | Draft / Open | `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | 10 ahead / 4 behind; merge base `702d92b21ae9340b51d69765f3b0202594446969` | CI #49026485160 SUCCESS; Audit #49026485115 SUCCESS; exact head | Keep Draft; integrate latest main and rerun all gates; manual accessibility evidence remains outstanding |
 | [#438 GitHub Actions dependency updates](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | Open / not Draft | `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | 1 ahead / 4 behind; merge base `702d92b21ae9340b51d69765f3b0202594446969` | CI #47926566813 FAILURE; Audit #47926566758 FAILURE; Vercel status SUCCESS | Do not merge; resolve both hard failures and revalidate |
@@ -38,6 +38,7 @@ The current main commit message is `docs(governance): inventory and gate ChatGPT
 ### PR #446 — External Reviewer & Project Protection Policy
 
 Observed:
+
 - Draft / Open; 4 changed files; 1,432 additions and 3 deletions.
 - Head `51c4f2e...`; comparison against audit main: 29 ahead / 1 behind.
 - Exact-head Klar Enterprise CI #50608121439 and Enterprise Compliance & Security Audit #50608121471 both SUCCESS.
@@ -45,12 +46,14 @@ Observed:
 - The PR adds `docs/EXTERNAL_REVIEWER_SECURITY_POLICY.md` (401 lines) and `docs/GITHUB_SECURITY_POSTURE_2026-12-19.md` (995 lines), and updates `SECURITY.md` and `CONTRIBUTING.md`.
 
 Assessment:
+
 1. Green exact-head checks validate the PR head only; they do not supply independent human approval.
 2. The security-posture document is a dated 2026-12-19 snapshot whose reviewed main SHA is `92029937...`. It must remain labelled historical and must not be presented as the current 2026-12-20 main snapshot.
 3. Its settings observations (including zero required approvals, no required CODEOWNERS review and no required review-thread resolution) are last-observed findings from the 2026-12-19 audit. This 2026-12-20 audit did not re-fetch ruleset/settings endpoints; revalidation is **[TO VERIFY]**.
 4. No review or approval was recorded. Do not mark the PR ready or merge it as part of this task.
 
 Next actions:
+
 - Revalidate the branch against current main using the repository's approved branch-update workflow; do not force-push or rewrite history without a separate explicit authorization.
 - Review all 4 files and reconcile dated references without replacing historical evidence.
 - Obtain independent review after the exact final diff is established.
@@ -59,6 +62,7 @@ Next actions:
 ### PR #439 — WCAG 2.2 AA regression
 
 Observed:
+
 - Draft / Open; 25 changed files.
 - Head `d4ae477...`; current-main comparison: 10 ahead / 4 behind.
 - Exact-head CI #49026485160 and Audit #49026485115 both SUCCESS.
@@ -67,11 +71,13 @@ Observed:
 - The PR changes application UI, translations, test suites, package scripts/configuration and `.github/workflows/ci.yml`; therefore this is not a docs-only or test-only change.
 
 Assessment:
+
 - Four commits from current main are absent from this branch comparison. The old green runs cannot be transferred to a refreshed head.
 - Automated suites do not replace manual checks for keyboard-only operation, screen-reader announcements, zoom/reflow, contrast/forced-colors and reduced motion.
 - No manual accessibility sign-off was found in the PR review data returned.
 
 Next actions:
+
 - Inspect the four main-side commits and resolve any overlap before updating the branch.
 - Re-run the complete CI, WCAG and security gates on the final exact head.
 - Record manual test environment, browser/AT versions, scenarios, results and known exceptions.
@@ -80,6 +86,7 @@ Next actions:
 ### PR #438 — GitHub Actions dependency updates
 
 Observed:
+
 - Open and not Draft; 6 workflow files changed.
 - Head `cb083469...`; current-main comparison: 1 ahead / 4 behind.
 - Vercel deployment status SUCCESS does not override the failed required checks.
@@ -87,11 +94,13 @@ Observed:
 - No submitted PR reviews or inline review threads were returned.
 
 Failure evidence from the exact-head workflow job logs:
+
 1. CI job `validate`, job ID `147003381866`, failed at **Enterprise static gates**. `check:ci-toolchain-pins` rejected the executable `actions/setup-node` revision in five workflows: `.github/workflows/ci.yml`, `dependency-lock-refresh.yml`, `enterprise-compliance-audit-gate.yml`, `release.yml` and `stale.yml`. The log states that those workflows must use the approved immutable setup-node revision. This is a policy mismatch, not a transient Vercel issue.
 2. Audit job `147003380220` failed at **Compliance & Security Checks**. The full supply-chain/development dependency audit reported 22 High advisories, including multiple `node-tar` advisories. The production-runtime audit was skipped in this run; do not misreport the 22 findings as production-runtime vulnerabilities.
 3. The audit workflow marked the full supply-chain audit as a failure/advisory output, but the compliance/security step itself failed; the overall required audit workflow is FAILURE.
 
 Next actions:
+
 - Compare the proposed setup-node SHA with the repository's currently approved pin source and update the pin-policy evidence/test only through a separately scoped, reviewed change if the approved revision genuinely changed.
 - Verify every updated Action's upstream release, immutable full SHA, version comment, runtime compatibility and permissions. Do not accept a SHA-only or comment-only change.
 - Triage the 22 development dependency findings by package path, direct/transitive status, advisory range, exploitability and available fixed version. Do not run blanket `bun audit fix --latest`; preserve lockfile/toolchain policy and isolate any necessary dependency remediation.
@@ -109,6 +118,7 @@ Next actions:
 ## 5. Required merge-readiness standard
 
 Before any PR is considered merge-ready:
+
 1. Exact base and head SHAs are recorded; branch is current with main under the repository's strict policy.
 2. Scope, file diff, dependency and workflow changes are reviewed.
 3. Every required CI/security check has completed successfully on the exact final head.
@@ -121,6 +131,7 @@ Before any PR is considered merge-ready:
 ## 6. Scope and non-actions
 
 This audit and its documentation follow-up did not:
+
 - merge, close, approve, mark ready, retarget or update any of the three audited PRs;
 - change branch protection, rulesets, CODEOWNERS, repository permissions or GitHub security settings;
 - modify application code, workflow files, dependencies or lockfiles;

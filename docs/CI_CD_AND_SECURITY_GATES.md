@@ -1,4 +1,19 @@
-# PR Portfolio Revalidation — 2026-12-21 (status refresh)
+## Diff-scoped lint ratchet — Issue #450 (2026-12-21)
+
+The full-repository scripts remain unchanged: `npm run lint` runs `eslint .`; `npm run docs:lint` runs the full project Markdownlint command. They are the eventual full-repository enforcement commands, not diff-only aliases.
+
+- **ESLint:** every added, copied, modified or renamed JavaScript/TypeScript file is linted at the exact head and compared with the same path at the base.
+- **Markdownlint:** every changed project Markdown file is linted at the exact head and compared with the same path at the base.
+
+The changed-file inventory is derived from full 40-character base/head SHAs with `git diff --diff-filter=ACMR`: three-dot merge-base comparison for `pull_request`, and before/after commit comparison for `push`. The workflow passes the SHAs and event name through environment variables; it does not interpolate `github.event.*` directly into a `run:` command.
+
+Both steps fail closed. A new or increased finding (ESLint errors or warnings included), a missing comparison SHA/blob, an unsupported event, a Git failure, a Markdown configuration/API error or an ESLint failure fails the job. Empty JS/TS or Markdown change sets produce an explicit PASS message. The Markdownlint step uses `if: ${{ !cancelled() }}`, so it still runs after an ESLint failure unless the job was cancelled. Vendored `node_modules` content, including `functions/node_modules`, and the existing generated `phase2_work/docs/api` surface are excluded; project Markdown remains in scope.
+
+**Rollout state:** PR #453 was merged into main on 2026-12-22 at merge commit `c8bb143c37817e0bf6676d8b4ebefba210c6a232`. Diff-scoped Fail-Closed is now the blocking mainline mode. Full-repository enforcement remains deferred until burn-down of the measured baseline backlog: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (ESLint also reported 47 warnings). No lint rules are disabled or weakened. The exact full-repo commands above remain unchanged for the later enforcement transition. Full-repository enforcement remains deferred until burn-down of the measured baseline backlog: **1,706 ESLint errors** and **959 first-party Markdownlint findings** (ESLint also reported 47 warnings). No lint rules are disabled or weakened. The exact full-repo commands above remain unchanged for the later enforcement transition.
+
+PR #453 source head `522e3ef8c9d5b9fa45e92e64b5e14f4e254d5b6e` merged at `c8bb143c37817e0bf6676d8b4ebefba210c6a232`. Exact-head Klar Enterprise CI [run 50903081971](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50903081971) and Enterprise Compliance & Security Audit Gate [run 50903081947](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50903081947) both completed **SUCCESS**. These runs validate the PR #453 source head, not later main commits. `productionApproved=false`; production remains **NO-GO**.
+
+## Historical PR Portfolio Revalidation — 2026-12-21 (status snapshot; reconciled on 2026-12-22)
 
 **Repository:** `Veselin-Takev/Klar-Dating`  
 **Revalidation date:** 2026-12-21  
@@ -9,12 +24,26 @@
 
 ## Executive decision
 
-PRs #438, #439, #446, #447 and #448 remain **Open / Draft / Unmerged**. The submitted-review API returned no submitted reviews for any of the five PRs. Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate runs are successful on #438, #439, #446 and #448. #447's own new-head checks must be read from its live PR page after this commit; this document intentionally does not embed its own moving SHA or run IDs. No PR is authorized to merge.
+As observed on 2026-12-21, PRs #438, #439, #446, #447 and #448 remained **Open / Draft / Unmerged**. The subsequent integration state is recorded below. The submitted-review API returned no submitted reviews for any of the five PRs. Exact-head Klar Enterprise CI and Enterprise Compliance & Security Audit Gate runs are successful on #438, #439, #446 and #448. #447's own new-head checks must be read from its live PR page after this commit; this document intentionally does not embed its own moving SHA or run IDs. No PR is authorized to merge.
 
-## Current PR inventory
+## Current-main integration update — 2026-12-22
+
+The inventory and detailed status rows below are retained as the dated 2026-12-21 snapshot. The following reflects the repository state after the subsequent merges and this branch reconciliation.
+
+- **Current main:** `97aa077e2480c725b4122e9e388ab4525e3d2003`.
+- **PR #438:** Closed / merged into main at `d05231cc34c6d7c024c779009a4f0a7c8c519c65`; source head `4415010f11920859a4142a6c22634a1245180309`.
+- **PR #453:** Closed / merged into main at `c8bb143c37817e0bf6676d8b4ebefba210c6a232`; source head `522e3ef8c9d5b9fa45e92e64b5e14f4e254d5b6e`. Exact-head Klar Enterprise CI [run 50903081971](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50903081971) and Enterprise Compliance & Security Audit Gate [run 50903081947](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50903081947) completed **SUCCESS**.
+- **PR #446:** Closed / merged into main at `97aa077e2480c725b4122e9e388ab4525e3d2003`; source head `fded796ca8b59c44b64257c12e8b5ef71314d1e8`. The 2026-12-21 Open/Draft row below is historical.
+- **PR #439:** Remains Open / Draft at the last live metadata check; its historical checks do not transfer to a refreshed head.
+- **PR #448:** Remains Open / Draft at the last live metadata check; its historical checks do not transfer to a refreshed head.
+- **PR #447:** Remains Open / unmerged. Before reconciliation, head `83977a57b92ebb915c4689fadca09eaea3e68418` compared as **18 ahead / 3 behind** current main and GitHub reported `mergeable_state=dirty`. This integration commit adds the current main SHA as its second parent and retains the portfolio-specific changes. Verify the resulting live comparison and checks on the new exact head.
+
+This update is evidence of branch reconciliation only. It is not merge approval for PR #447 or production authorization; `productionApproved=false`, production remains **NO-GO**.
+
+## PR inventory as of 2026-12-21
 
 | PR | Exact head | Ahead / behind current main | GitHub mergeable | Exact-head CI | Exact-head Compliance & Security Audit | Disposition |
-|---|---|---:|---|---|---|---|
+| --- | --- | ---: | --- | --- | --- | --- |
 | [#438](https://github.com/Veselin-Takev/Klar-Dating/pull/438) | `4415010f11920859a4142a6c22634a1245180309` | 7 / 0 | Yes | [50855484050](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50855484050) **SUCCESS** | [50855484138](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50855484138) **SUCCESS** | Draft; exact-head review handover posted ([comment](https://github.com/Veselin-Takev/Klar-Dating/pull/438#issuecomment-7923606660)); reviewer must retain the handover's open local fail-closed negative-test evidence point. |
 | [#439](https://github.com/Veselin-Takev/Klar-Dating/pull/439) | `e2ead3f59f00f3d9fb7d965785f22a669e73fd02` | 12 / 0 | Yes | [50814535254](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50814535254) **SUCCESS**; 31/31 automated A11y browser tests | [50814535311](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50814535311) **SUCCESS** | Draft; keep deferred until all seven manual WCAG acceptance areas have recorded evidence and independent review. |
 | [#446](https://github.com/Veselin-Takev/Klar-Dating/pull/446) | `aa8238a1ba273a24f94a765bb3772f92f28eb86d` | 30 / 0 | Yes | [50880210501](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50880210501) **SUCCESS** | [50880210522](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50880210522) **SUCCESS** | Draft; exact-head review handover posted ([comment](https://github.com/Veselin-Takev/Klar-Dating/pull/446#issuecomment-7924407353)); the handover records `require_last_push_approval=false` and `dismiss_stale_reviews_on_push=false`. |
@@ -24,7 +53,6 @@ PRs #438, #439, #446, #447 and #448 remain **Open / Draft / Unmerged**. The subm
 All four external PR comparisons above use the exact main baseline stated above; each merge base equals main and GitHub reports the branch mergeable. Each listed workflow run is bound to the exact head shown in the same row. The submitted-review API returned no reviews for #438, #439, #446, #447 or #448; a handover asking for review is not itself an independent review.
 
 **Open tracking issues:** [#449 AuthContext / Firestore confirmation race](https://github.com/Veselin-Takev/Klar-Dating/issues/449) · [#450 ESLint and docs:lint in CI](https://github.com/Veselin-Takev/Klar-Dating/issues/450) · [#451 main-controlled workflow_run audit publisher](https://github.com/Veselin-Takev/Klar-Dating/issues/451).
-
 
 ## Historical PR and ruleset evidence — 2026-12-20
 
@@ -40,7 +68,7 @@ The active ruleset (ID 25756841) requires strict `validate`, but requires 0 appr
 ### Active PR gate disposition
 
 | PR | Exact head | CI | Security audit | Base drift | Gate decision |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | #446 | `51c4f2e9d892397fc6c9f419a89eb6d3b86b0f8c` | #50608121439 SUCCESS | #50608121471 SUCCESS | 29 ahead / 1 behind | Draft; independent review and current-main reconciliation required |
 | #439 | `d4ae4776282b38828a3dd1076f2fb73a4d29fc3d` | #49026485160 SUCCESS | #49026485115 SUCCESS | 10 ahead / 4 behind | Draft; manual accessibility evidence, current-main reconciliation and exact-head rerun required |
 | #438 | `cb0834699475edcf3dc9b7dfbd4f6816c839da86` | #47926566813 FAILURE | #47926566758 FAILURE | 1 ahead / 4 behind | Blocked; pin-policy and development dependency findings must be resolved |
@@ -809,17 +837,13 @@ On initial PR #389 HEAD `ddfb358d3d955524b4a3215e01c336ee975429f3`: `Klar Enterp
 
 PR #438 is Draft/Open and a Dependabot rebase has been requested. Its old exact-head compliance report identifies the Compliance & Security check as the hard-fail cause. The Full Supply-Chain Audit including development dependencies was advisory; Gitleaks, production dependency audit and build were skipped, not passed. Do not describe the 22 High development/supply-chain findings as production-runtime vulnerabilities or as the direct hard-fail cause. The central `APPROVED_SETUP_NODE` policy still points to the prior v7.1.0 SHA while the PR's six workflow changes use v7.2.0 SHA `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`. Rebase first, then reconcile the central policy and preserve the CI checks. The `setup-java` v6.3.0 update also makes the Java problem matcher opt-in; explicitly retain it if compiler annotations are part of the intended CI behavior. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md). No code, workflow, lockfile or production changes have yet been made for this remediation.
 
-
 ## PR #438 remediation implementation — 2026-12-20
 
 After Dependabot rebased PR #438 to current main, the branch was updated with the verified `actions/setup-node` v7.2.0 immutable SHA in `phase2_work/scripts/toolchainPinPolicy.mjs`, a 40-hex pin regression assertion, and `problem-matcher: true` for `actions/setup-java` v6.3.0. Bun SHA and Node/Bun versions remain unchanged. The current head `851e3c110a5eedd92cde1de4c93c94ab8eaa8c18` is 4 ahead / 0 behind main. CI run 50673481979 and Audit run 50673482005 were still in progress at last observation; do not mark the gates green until exact-head conclusions are SUCCESS. Keep PR Draft and require independent review. The previous full supply-chain High findings were advisory; the old hard-fail was Compliance & Security, while Gitleaks, production audit and build were skipped. See [PR_PORTFOLIO_FOLLOWUP_2026-12-20.md](PR_PORTFOLIO_FOLLOWUP_2026-12-20.md).
 
-
 ## PR #438 release-policy follow-up — 2026-12-20
 
 After toolchain-pin checks passed on the first remediation head, CI found a second stale exact-SHA assertion in `phase2_work/scripts/check-release-workflow.mjs`: it expected the prior actions/attest commit while `.github/workflows/release.yml` used verified immutable SHA `8328c6e79c9e5a3aad215ba0398509307198c365`. The guard was updated to match the verified workflow reference. New head `0cd86350449a0abc0e32565f75973ec780fb8438`; CI run 50673613704 IN_PROGRESS and Audit run 50673613705 PENDING at last observation. No success is claimed until these exact-head runs complete successfully. Keep Draft. 
-
-
 
 ## PR #438 — final remediation gate evidence (2026-12-20)
 
