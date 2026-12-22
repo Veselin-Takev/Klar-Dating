@@ -20,7 +20,7 @@ This document does not grant access, approve a release, close an issue or author
 The following facts were observed through the GitHub repository API and must not be interpreted as a complete security audit:
 
 | Control / fact | Observed state | Interpretation |
-|---|---|---|
+| --- | --- | --- |
 | Repository visibility | Public | Published source can be viewed and cloned without reviewer invitation. |
 | Forking | Allowed | A reviewer does not need write access to create an independent fork. |
 | Repository license metadata | No license detected | Public visibility alone does not grant an open-source license. Obtain legal advice before assuming reuse rights or accepting third-party code. |
@@ -43,12 +43,14 @@ The repository is public. Read-only permissions prevent writes through the grant
 ### Level 0: Independent reviewer (default)
 
 Permitted:
+
 - Read the public repository and the explicitly identified commit.
 - Review code, tests, architecture and documentation within the agreed scope.
 - Return findings with evidence and remediation recommendations.
 - Reproduce issues only in an isolated, synthetic-data environment.
 
 Not permitted:
+
 - Write access to the original repository or its branches.
 - Direct commits, merges, releases or deployments.
 - Access to owner workstations, local worktrees, password managers or recovery material.
@@ -61,6 +63,7 @@ For a public repository, no invitation is required for read-only source review. 
 ### Level 1: Contributor
 
 Requires separate written approval and a defined task:
+
 - Work in the contributor's own fork or a dedicated branch.
 - Submit changes only through a pull request.
 - No direct push to `main` or release branches.
@@ -75,6 +78,7 @@ Requires a separate risk assessment and written agreement. Grant only named, tim
 ## 4. Identity, confidentiality and intellectual property
 
 Before any non-public information or paid/extended engagement is shared:
+
 - Verify identity and relevant professional references through an independent channel.
 - Agree the exact review purpose, scope, deliverables, dates and permitted recipients.
 - Execute suitable confidentiality terms before sharing non-public information.
@@ -88,6 +92,7 @@ An NDA does not automatically transfer copyright or all exploitation rights. Rep
 ## 5. Secrets, accounts and infrastructure
 
 Never provide a reviewer with:
+
 - `.env*` files containing real values, API keys, passwords, tokens or signing keys.
 - Firebase service-account JSON, Google Cloud credentials or IAM access.
 - SSH, GPG, code-signing or recovery private keys and recovery codes.
@@ -102,6 +107,7 @@ If a secret may have been exposed, treat it as compromised: revoke or rotate it 
 ## 6. Source, CI/CD and supply-chain integrity
 
 For every proposed change:
+
 - Use one coherent, reviewable pull request.
 - Record base SHA, head SHA, tree/parent evidence and exact CI run head SHA.
 - Require the relevant CI and security checks to pass on the final head.
@@ -127,6 +133,7 @@ The current observed ruleset requires `validate` but has zero required approving
 ## 8. Review scope and required deliverable
 
 The initial independent review should cover, where present in the selected code version:
+
 1. Authentication, session lifecycle and account recovery.
 2. Server-side authorization, ownership checks and tenant isolation.
 3. Firebase/Firestore/Storage Rules and server/client trust boundaries.
@@ -139,6 +146,7 @@ The initial independent review should cover, where present in the selected code 
 10. Release blockers, operational assumptions and architecture risks.
 
 Each finding must include:
+
 - Unique ID and severity (Critical / High / Medium / Low / Informational).
 - Exact reviewed commit SHA and affected file/line or component.
 - Evidence and reproducible steps, using synthetic data.
@@ -166,6 +174,7 @@ documentation PR #446.
 
 Ask the reviewer to inspect the code and logic diff only; documentation and
 general prose can be skipped. Prioritize:
+
 1. Firebase ID-token verification, revocation and disabled-user handling.
 2. Classification of invalid-token errors (401) versus Auth service/configuration
    failures (503), including whether all relevant SDK error classes are handled
@@ -196,6 +205,7 @@ for independent code review or production approval.
 Only the project owner may approve merges, staging promotion, production release, changes to access policy or changes to cloud permissions. Independent review is evidence, not release authorization.
 
 The following project invariants remain in force:
+
 - `productionApproved=false`; production **NO-GO**.
 - Existing P0 and Go-Live issues remain OPEN unless explicitly changed by the owner with evidence.
 - No live Cloud, IAM, Firebase, Firestore, Storage, TTL, bucket, scheduler, token-rotation or deployment mutation is authorized by this policy.
@@ -205,6 +215,7 @@ The following project invariants remain in force:
 ## 10. Incident handling and offboarding
 
 On suspected unauthorized access, secret exposure, malicious contribution or data disclosure:
+
 1. Stop the affected collaboration and prevent further access.
 2. Revoke affected credentials and permissions; rotate exposed secrets.
 3. Preserve relevant audit evidence and identify affected commits, accounts and systems.
@@ -213,6 +224,7 @@ On suspected unauthorized access, secret exposure, malicious contribution or dat
 6. Record remediation, residual risk and lessons learned.
 
 At review completion:
+
 - Revoke any temporary access and review connected Apps/tokens.
 - Confirm return/deletion of non-public materials where contractually required.
 - Archive the exact review SHA, findings, decisions and remediation PR references.
@@ -221,7 +233,7 @@ At review completion:
 ## 11. Owner-side implementation checklist
 
 | Priority | Control | Evidence required | State |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | P0 | Confirm repository visibility and decide public/private boundary | Owner decision; inventory of information that must not be public | Public repository confirmed; decision pending |
 | P0 | Review collaborators, teams, Apps, deploy keys and tokens | Settings export/screenshots or audit record | Not verified |
 | P0 | Review GitHub Actions default and per-workflow permissions | Workflow/settings evidence | Not verified |
@@ -334,6 +346,7 @@ of certification or compliance.
 ### Public-repository security baseline
 
 For this public repository, the owner should verify and enable, where available:
+
 - Dependency graph and Dependabot alerts;
 - Dependabot security updates, with a defined triage and merge SLA;
 - Secret Scanning and Push Protection;

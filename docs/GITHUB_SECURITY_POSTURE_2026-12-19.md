@@ -17,7 +17,7 @@ The repository is public and allows forking. No license metadata was detected. P
 ## 1. Repository and branch controls
 
 | Check | Evidence | Result |
-|---|---|---|
+| --- | --- | --- |
 | Visibility | Repository API: `private=false`, `visibility=public` | Confirmed public |
 | Forking | Repository API: `allow_forking=true` | Confirmed enabled |
 | License metadata | Repository API: `license=null` | No license detected |
@@ -45,6 +45,7 @@ A root `CODEOWNERS` file exists. It assigns `@Veselin-Takev` as owner for the re
 ### Main CI — `.github/workflows/ci.yml`
 
 Observed:
+
 - Triggers on `push` to `main` and `pull_request`.
 - Workflow permission is `contents: read`.
 - Checkout uses a full commit SHA and `persist-credentials: false`.
@@ -56,6 +57,7 @@ Positive: least-privilege read-only token at workflow level and checkout credent
 ### Enterprise Compliance & Security Audit — `.github/workflows/enterprise-compliance-audit-gate.yml`
 
 Observed:
+
 - Triggers on pushes to `main` / `release/*`, pull requests to `main`, and manual dispatch.
 - Workflow-level permission is `contents: read`.
 - Audit job adds `pull-requests: write` to publish or update an audit result comment.
@@ -68,6 +70,7 @@ Assessment: the write permission has an identifiable business purpose and is sco
 ### Release — `.github/workflows/release.yml`
 
 Observed:
+
 - Triggered by version tags matching `v*.*.*`.
 - Uses GitHub Environment `production`.
 - Workflow-level permissions include `contents: read` and `packages: write`.
@@ -87,6 +90,7 @@ The inspected references used full commit SHAs. This was a targeted source revie
 ## 4. Dependency management
 
 `.github/dependabot.yml` configures weekly updates for:
+
 - GitHub Actions;
 - Bun dependencies in `/phase2_work`;
 - npm dependencies in `/phase2_work/functions`;
@@ -97,6 +101,7 @@ This is a positive baseline. It does not prove Dependabot alerts, dependency gra
 ## 5. Settings that remain unverified
 
 The available integration did not permit verification of:
+
 - Repository collaborators and teams;
 - Installed GitHub Apps, deploy keys and fine-grained personal access tokens;
 - Actions general settings, inherited organization/enterprise Actions policies, allowed-actions policy, required-workflow policy and default token permissions;
@@ -113,7 +118,7 @@ Do not infer a secure state from unavailable endpoints. An owner-side Settings r
 ## 6. Prioritized remediation plan
 
 | Priority | Action | Required evidence | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | P0 | Review collaborators, teams, Apps, deploy keys and tokens | Dated access inventory | Open / unverified |
 | P0 | Inspect Actions policies, default token permissions, allowed actions and required workflows | Repository + inherited org/enterprise settings evidence | Open / unverified |
 | P0 | Verify fork-PR workflow approval policy and ensure untrusted code receives no secrets/write token | Settings evidence + workflow threat review | Open / unverified |
@@ -131,6 +136,7 @@ Do not infer a secure state from unavailable endpoints. An owner-side Settings r
 ## 7. Non-actions and governance boundaries
 
 This audit:
+
 - did not change repository Settings, rulesets, branch protections or permissions;
 - did not invite Melchior or any other reviewer;
 - did not add collaborators or grant write access;
@@ -154,7 +160,7 @@ Dependabot alerts, Push Protection and Code Scanning settings also remain
 private vulnerability reporting.
 
 | Control / improvement | Why it matters | Owner action | Evidence to retain |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Dependency graph + Dependabot alerts | Identifies known vulnerable dependencies | Verify both settings; dependency graph is a prerequisite for Dependabot alerts | Settings snapshot and alert triage record |
 | Dependabot security updates | Turns relevant alerts into proposed remediation PRs | Verify enabled and establish response SLA | Settings evidence and sample alert/PR |
 | Secret Scanning + Push Protection | Detects existing leaked credentials and blocks supported new secret pushes | Verify repository push-protection status and bypasses; review the secret-scanning alert queue and pattern coverage | Dated settings and redacted alert inventory |
@@ -209,7 +215,6 @@ SP 800-218 Rev. 1 / SSDF 1.2 was published as an Initial Public Draft on
 2025-12-17, with comments due 2026-01-30; it is not a final standard. Track it
 as draft guidance only and do not claim certification or conformance to it.
 
-
 ## 8. Actions policy, fork trust boundaries and release identity — 2026-12-20
 
 This section adds a control-level review based on current GitHub Actions security
@@ -221,6 +226,7 @@ are enabled.
 The available GitHub read-only integration did not expose the repository Actions
 settings or inherited organization/enterprise policy. Therefore the following
 remain **unverified**:
+
 - allowed-actions policy (including whether actions are restricted to selected
   creators or immutable references);
 - required workflows and organization/enterprise policy inheritance;
@@ -250,6 +256,7 @@ The cloud-side OIDC trust relationship is also **unverified** because this audit
 is not authorized to inspect or change cloud/IAM resources.
 
 Before any release is considered, an owner-side evidence review must confirm:
+
 - Environment required reviewers and allowed deployment refs are configured
   consistently with the production approval policy;
 - environment secrets are only exposed to approved deployment jobs;
@@ -265,6 +272,7 @@ was accessed.
 
 Both workflow runs below reported the same PR head
 a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2:
+
 - Enterprise Compliance & Security Audit Gate #290: **success**.
 - Klar Enterprise CI #2460: **failure** in Browser Acceptance.
 
@@ -277,6 +285,7 @@ the expected 4.5:1 for normal text. The job uploaded diagnostic artifact
 browser-diagnostics-50550206133-1 (artifact ID 17335420593).
 
 Disposition:
+
 - Do not waive, skip or weaken the accessibility assertion.
 - Do not treat the successful audit gate as overriding the failed main CI.
 - Create a separate, narrowly scoped accessibility remediation workstream;
@@ -294,7 +303,7 @@ application-code change in [PR #445](https://github.com/Veselin-Takev/Klar-Datin
 not documentation-only PR #446.
 
 | Evidence | Exact value |
-|---|---|
+| --- | --- |
 | Current `main` / merge commit | `92029937f76d5ba0de4fcb0f8f997fccc880087c` |
 | PR #445 head before merge | `0ce8074366d51cb4a67227b87f2f8622464a4127` |
 | PR #445 base | `16e27c4e6bc1ae09cc6fda2e3af4e085c9572ba5` |
@@ -319,12 +328,14 @@ is `09928b9f0d3b53d68940cf2670090b2560bfb4f1`, base
 at the time of this check.
 
 Latest exact-head workflow evidence:
+
 - [Enterprise Compliance & Security Audit Gate #292](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552394614): **success** (run ID `50552394614`).
 - [Klar Enterprise CI #2462](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552394567): **in progress** at the latest observation; Browser Acceptance was the active step. Do not mark the required CI as passed until the run completes successfully.
 
 The preceding exact head `c6e07ea9d5eafef3b1cf75b0d1101d6fe0ad1cfc` passed both Klar Enterprise CI #2461 and Enterprise Compliance & Security Audit Gate #291. The earlier accessibility failure on prior head `a1e15b5ac7641d7eaffa1eb6e07ff69d40a753b2` remains historical evidence and must not be erased from the record.
 
 The audit gate and CI are separate signals; both are required on the same exact head. PR #446 has not been merged. These documentation checks do not change production approval or close any P0 / Go-Live gate.
+
 ## 9.1 Final exact-head validation — 2026-12-20
 
 The previous subsection records an earlier observation and is superseded by this
@@ -332,7 +343,7 @@ final poll. PR #446 head
 `adb890a5b2bd0583e853c42e455098d5bb9e6bc5` was checked directly:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2463 | [50552983632](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552983632) | **success** |
 | Enterprise Compliance & Security Audit Gate #293 | [50552983607](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50552983607) | **success** |
 
@@ -341,6 +352,7 @@ earlier pending/in-progress status recorded for that SHA. Prior-head successes
 remain historical and are not used as substitutes.
 
 At this validation:
+
 - PR #446 is open, Draft, and not merged.
 - GitHub reports `mergeable=true`.
 - Base `main` is `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
@@ -360,7 +372,7 @@ the exact PR #446 head
 `ffc0c29eaee90032508d33bc70a18bcfc090893b`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2464 | [50554325941](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50554325941) | **success** |
 | Enterprise Compliance & Security Audit Gate #294 | [50554325966](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50554325966) | **success** |
 
@@ -395,7 +407,6 @@ newer SHA.
 
 This is a read-only configuration and source inspection. It is not a penetration test, legal opinion, security certification or proof that inaccessible controls are disabled.
 
-
 ## 9.3 Exact-head validation and Browser Acceptance failure — 2026-12-20
 
 The latest PR #446 validation was completed against head
@@ -407,7 +418,7 @@ base) for execution. The run records are associated with the exact PR head
 above.
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Enterprise Compliance & Security Audit Gate #295 | [50590587821](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50590587821) | **success** |
 | Klar Enterprise CI #2465 | [50590587812](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50590587812) | **failure** — Browser Acceptance |
 
@@ -433,6 +444,7 @@ then reported **34 passed / 1 failed**. The failing test was:
   timing, or emulator state.
 
 Diagnostic artifact:
+
 - `browser-diagnostics-50590587812-1`, artifact ID `17350979088`
 - SHA-256: `6ae7f34d1284e9ca07f75697596451718d0cde4ccad0a1e860390d1f43836b66`
 - Retention expiry reported by GitHub: 2026-12-27 06:27:43 UTC.
@@ -440,6 +452,7 @@ Diagnostic artifact:
   potentially sensitive operational evidence and restrict distribution.
 
 Required disposition:
+
 1. Keep PR #446 Draft and do not merge. A failed required CI is a hard stop.
 2. Do not retry merely to obtain a green result, waive the assertion, increase
    the timeout without diagnosis, or weaken the test.
@@ -459,14 +472,13 @@ this documentation update. No reviewer was invited, no repository settings
 were changed, and no production/cloud operation was performed. PR #446 remains
 Draft and unmerged. `productionApproved=false`; production remains **NO-GO**.
 
-
 ## 9.4 Exact-head validation — 2026-12-20
 
 Both required workflows completed successfully on the exact PR #446 head
 `621cf32b96928e698ecbfadca51e9f67ed8dcd0a`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2466 | [50591302740](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50591302740) | **success** |
 | Enterprise Compliance & Security Audit Gate #296 | [50591302783](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50591302783) | **success** |
 
@@ -492,7 +504,6 @@ resulting exact SHA. No merge, reviewer invitation, repository setting change,
 cloud operation or production mutation is authorized by these successful
 checks. `productionApproved=false`; production remains **NO-GO**.
 
-
 ## 9.5 Final exact-head validation — 2026-12-20
 
 The latest poll confirms that both required workflows completed successfully
@@ -500,7 +511,7 @@ on the same PR #446 head
 `070f46dd18669a2914db9afb764c7dcf50893276`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2467 | [50592553323](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50592553323) | **success** |
 | Enterprise Compliance & Security Audit Gate #297 | [50592553408](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50592553408) | **success** |
 
@@ -519,6 +530,7 @@ not prove that the separate onboarding issue was fixed in application code.
 The cause of that earlier failure remains undetermined.
 
 At this validation:
+
 - PR #446 is open, Draft, unmerged and reported mergeable.
 - Base `main` is `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head is `070f46dd18669a2914db9afb764c7dcf50893276`.
@@ -535,7 +547,6 @@ process. Do not invite a reviewer or change repository settings as part of
 this documentation update. `productionApproved=false`; production remains
 **NO-GO**. No P0 or Go-Live gate is closed.
 
-
 ## 9.6 Final exact-head validation — 2026-12-20
 
 A fresh poll of the pull-request workflow runs confirms that both required
@@ -543,7 +554,7 @@ workflows completed successfully on the same PR #446 head
 `125a52ce57a85a8c6e1b5cd00c7380e0901264ac`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2468 | [50594856199](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50594856199) | **success** |
 | Enterprise Compliance & Security Audit Gate #298 | [50594856205](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50594856205) | **success** |
 
@@ -565,6 +576,7 @@ earlier onboarding failure or prove an application-code fix. No failure was
 waived, retried solely to obtain a green result, or removed from the record.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `125a52ce57a85a8c6e1b5cd00c7380e0901264ac`.
@@ -592,7 +604,7 @@ Both required pull-request workflows completed successfully on the same
 PR #446 head `5983edc597bed5cd760cdb3d958204788af98fb1`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2469 | [50597007421](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50597007421) | **success** |
 | Enterprise Compliance & Security Audit Gate #299 | [50597007386](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50597007386) | **success** |
 
@@ -616,6 +628,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `5983edc597bed5cd760cdb3d958204788af98fb1`.
@@ -644,7 +657,7 @@ Both required pull-request workflows completed successfully on the same
 PR #446 head `8f621f2ff77696b66f1518f1df6695dcc27e37c2`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2470 | [50598675301](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50598675301) | **success** |
 | Enterprise Compliance & Security Audit Gate #300 | [50598675324](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50598675324) | **success** |
 
@@ -663,6 +676,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `8f621f2ff77696b66f1518f1df6695dcc27e37c2`.
@@ -685,14 +699,13 @@ Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
 
-
 ## 9.9 Final exact-head validation — 2026-12-20
 
 Both required pull-request workflows completed successfully on the same
 PR #446 head `bfeaead4d608c87e2cbc357134fd792b3e2b854d`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2471 | [50600742009](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50600742009) | **success** |
 | Enterprise Compliance & Security Audit Gate #301 | [50600741999](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50600741999) | **success** |
 
@@ -715,6 +728,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `bfeaead4d608c87e2cbc357134fd792b3e2b854d`.
@@ -737,14 +751,13 @@ Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
 
-
 ## 9.10 Final exact-head validation — 2026-12-20
 
 Both required pull-request workflows completed successfully on the same
 PR #446 head `b9ffda189c779018fbdb8c016f270d15d53f0f68`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2472 | [50602169070](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50602169070) | **success** |
 | Enterprise Compliance & Security Audit Gate #302 | [50602169154](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50602169154) | **success** |
 
@@ -768,6 +781,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `b9ffda189c779018fbdb8c016f270d15d53f0f68`.
@@ -790,14 +804,13 @@ Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
 
-
 ## 9.11 Final exact-head validation — 2026-12-20
 
 Both required pull-request workflows completed successfully on the same PR #446
 head `905097e528e7a5f6ff94f2ef0abf7ef299a5935f`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2473 | [50603574264](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50603574264) | **success** |
 | Enterprise Compliance & Security Audit Gate #303 | [50603574316](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50603574316) | **success** |
 
@@ -823,6 +836,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `905097e528e7a5f6ff94f2ef0abf7ef299a5935f`.
@@ -845,14 +859,13 @@ Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
 
-
 ## 9.12 Final exact-head validation — 2026-12-20
 
 Both required pull-request workflows completed successfully on the same PR #446
 head `30926822e83129a081f473650af8ba54755f7b22`:
 
 | Required workflow | Run | Exact-head result |
-|---|---:|---|
+| --- | ---: | --- |
 | Klar Enterprise CI #2474 | [50604631631](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50604631631) | **success** |
 | Enterprise Compliance & Security Audit Gate #304 | [50604631619](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/50604631619) | **success** |
 
@@ -878,6 +891,7 @@ documentation-only run does not establish that failure's root cause or prove
 an application-code fix. No failure was waived or suppressed.
 
 At this validation:
+
 - PR #446 was open, Draft, unmerged and reported mergeable.
 - Base `main` was `92029937f76d5ba0de4fcb0f8f997fccc880087c`.
 - Head was `30926822e83129a081f473650af8ba54755f7b22`.
@@ -900,7 +914,6 @@ Both required workflows must be checked again against that resulting exact
 SHA; the successful runs above are not substitutes for validation of the
 new head.
 
-
 ## 10. Follow-up read-only control verification — 2026-12-20
 
 ### Scope and evidence boundary
@@ -910,6 +923,7 @@ and the active repository ruleset. No repository setting, rule, permission,
 collaborator, secret, workflow, branch or cloud resource was changed.
 
 The repository metadata endpoint reconfirmed:
+
 - visibility is public and `allow_forking=true`;
 - `license=null` (no GitHub license metadata);
 - default branch is `main`;
@@ -930,6 +944,7 @@ details were available.
 Repository ruleset `25756841` (`main – CI und PR-Pflicht`) was fetched
 directly and remains `active`. Its include patterns are
 `refs/heads/main` and `refs/heads/release/*`. It enforces:
+
 - deletion and non-fast-forward restrictions;
 - strict required status check `validate`;
 - pull-request review policy with
@@ -953,6 +968,7 @@ possible administrative or organization-level path.
 
 The following read attempts were rejected by the connector's endpoint
 allowlist (HTTP 400, not a GitHub setting value):
+
 - repository Actions permissions and workflow permissions;
 - repository Environments;
 - vulnerability alerts and automated security fixes;
