@@ -140,7 +140,7 @@ describe('authoritative profile state', () => {
       persist.mockImplementationOnce(() => new Promise<void>(resolve => { finishPersistence = resolve; }));
       login.mockResolvedValue({} as Awaited<ReturnType<typeof signInWithEmailAndPassword>>);
       signup.mockResolvedValue({} as Awaited<ReturnType<typeof createUserWithEmailAndPassword>>);
-      const authentication = context[operation]('test@example.invalid', 'test-password');
+      const authentication = context.current[operation]('test@example.invalid', 'test-password');
       expect(login).not.toHaveBeenCalled();
       expect(signup).not.toHaveBeenCalled();
       await act(async () => { finishPersistence(); await authentication; });
@@ -272,7 +272,7 @@ describe('authoritative profile state', () => {
       vi.mocked(setPersistence).mockRejectedValueOnce(new Error('Persistence unavailable'));
       const authCall = operation === 'signInWithEmail' ? vi.mocked(signInWithEmailAndPassword) : vi.mocked(createUserWithEmailAndPassword);
       authCall.mockClear();
-      await expect(context[operation]('test@example.invalid', 'test-password')).rejects.toThrow('Persistence unavailable');
+      await expect(context.current[operation]('test@example.invalid', 'test-password')).rejects.toThrow('Persistence unavailable');
       expect(authCall).not.toHaveBeenCalled();
     },
   );
