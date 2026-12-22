@@ -116,6 +116,7 @@ export default function KlarPlus() {
         nicht mehr.
       </p>
 
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Owner-approved: required for keyboard scrolling of comparison table region (axe scrollable-region-focusable) */}
       <div role="region" aria-label="Klar und Klar+ Vergleichstabelle" tabIndex={0} className="overflow-x-auto rounded-2xl border border-line-ui">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../lib/AuthContext";
@@ -37,16 +37,19 @@ export function EinwilligungUndAlter({ onFertig, alterBereitsGeprueft = false }:
   const [schritt, setSchritt] = useState<"alter" | "einwilligung">(
     alterBereitsGeprueft ? "einwilligung" : "alter",
   );
+  const [vorherigesAlterBereitsGeprueft, setVorherigesAlterBereitsGeprueft] =
+    useState(alterBereitsGeprueft);
+
+  if (alterBereitsGeprueft !== vorherigesAlterBereitsGeprueft) {
+    setVorherigesAlterBereitsGeprueft(alterBereitsGeprueft);
+    setSchritt(alterBereitsGeprueft ? "einwilligung" : "alter");
+  }
   const [geburtsdatumTag, setGeburtsdatumTag] = useState("");
   const [geburtsdatumMonat, setGeburtsdatumMonat] = useState("");
   const [geburtsdatumJahr, setGeburtsdatumJahr] = useState("");
   const [zwecke, setZwecke] = useState<Zwecke>({ ki_auswertung: false, fehlerberichte: false, produktanalyse: false });
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
-
-  useEffect(() => {
-    setSchritt(alterBereitsGeprueft ? "einwilligung" : "alter");
-  }, [alterBereitsGeprueft]);
 
   async function alterSenden(e: React.FormEvent) {
     e.preventDefault();

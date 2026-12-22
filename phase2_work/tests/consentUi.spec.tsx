@@ -12,6 +12,17 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe('consent UI persistence acknowledgement', () => {
+  it('syncs the consent step when adult verification changes after mount', () => {
+    const { rerender } = render(<MemoryRouter><EinwilligungUndAlter /></MemoryRouter>);
+
+    expect(screen.getByRole('heading', { name: 'Wie alt bist du?' })).toBeInTheDocument();
+
+    rerender(<MemoryRouter><EinwilligungUndAlter alterBereitsGeprueft /></MemoryRouter>);
+
+    expect(screen.getByRole('heading', { name: 'Womit bist du einverstanden?' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Wie alt bist du?' })).not.toBeInTheDocument();
+  });
+
   it.each(['Nichts davon', 'Auswahl speichern'])('allows anonymous guest to continue after local decision: %s', async (label) => {
     authState.user = { uid: 'guest-1', isAnonymous: true };
     const done = vi.fn();
