@@ -43,7 +43,9 @@ export async function enterGuestPreview(page: Page) {
 }
 
 export async function completeAgeAndConsent(page: Page, next: 'navigation' | 'onboarding' = 'navigation', mode: 'guest' | 'registered' = 'guest') {
-  await page.getByLabel('Geburtsdatum').fill('1990-01-01');
+    await page.getByLabel('Tag', { exact: true }).fill('01');
+  await page.getByLabel('Monat', { exact: true }).fill('01');
+  await page.getByLabel('Jahr', { exact: true }).fill('1990');
   const ageResponse = page.waitForResponse(response =>
     new URL(response.url()).pathname === '/api/account/alter' && response.request().method() === 'POST',
   );

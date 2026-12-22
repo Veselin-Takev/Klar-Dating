@@ -9,7 +9,7 @@ export default function SafetyCenter() {
   return (
     <div className="flex flex-col h-full bg-stone-50 dark:bg-stone-950 overflow-y-auto">
       <div className="bg-white dark:bg-stone-800 border-b border-stone-200 dark:border-stone-700 p-4 sticky top-0 z-20 flex items-center gap-3">
-        <Link to="/profile" className="p-2 -ml-2 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+        <Link to="/profile" aria-label="Zurück zum Profil" className="p-2 -ml-2 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
           <ArrowLeft size={20} className="text-stone-700 dark:text-stone-300" />
         </Link>
         <div>

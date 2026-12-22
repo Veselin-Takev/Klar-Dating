@@ -32,7 +32,9 @@ test('magic link signs in on another device without trusting an email in the URL
     await receiver.getByRole('button', { name: 'Anmelden', exact: true }).click();
     // Email-link auth may create a new account; the mandatory age gate must run before onboarding.
     await expect(receiver.getByRole('heading', { name: 'Wie alt bist du?' })).toBeVisible({ timeout: 15000 });
-    await expect(receiver.getByLabel('Geburtsdatum')).toBeVisible();
+    await expect(receiver.getByLabel('Tag', { exact: true })).toBeVisible();
+    await expect(receiver.getByLabel('Monat', { exact: true })).toBeVisible();
+    await expect(receiver.getByLabel('Jahr', { exact: true })).toBeVisible();
     expect(new URL(receiver.url()).search).toBe('');
   } finally { await otherDevice.close(); }
 });

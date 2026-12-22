@@ -81,7 +81,9 @@ test('guest cannot initiate contact', async ({ page }) => {
 
 test('underage input is rejected without granting access', async ({ page }) => {
   await enterGuestPreview(page);
-  await page.getByLabel('Geburtsdatum').fill('2015-01-01');
+  await page.getByLabel('Tag', { exact: true }).fill('01');
+  await page.getByLabel('Monat', { exact: true }).fill('01');
+  await page.getByLabel('Jahr', { exact: true }).fill('2015');
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('mindestens 18');
   await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
