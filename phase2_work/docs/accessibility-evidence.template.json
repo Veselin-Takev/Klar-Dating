@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "standard": "WCAG 2.2 AA",
+  "environment": "preview",
   "buildSha": "0000000000000000000000000000000000000000",
   "evaluatedAt": "2026-09-29T00:00:00Z",
   "scope": {
