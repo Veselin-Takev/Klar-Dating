@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
 import { browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, setPersistence, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
@@ -104,7 +104,7 @@ describe('authoritative profile state', () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'bob', isAdult: false }));
     await signIn('bob');
     await act(async () => { finish(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant })); await oldRequest; });
-    expect(screen.getByRole('status').textContent).toContain('bob');
+    expect(context.current.profileData?.uid).toBe('bob');
     expect(context.current.profileData?.isAdult).toBe(false);
     expect(hasDiagnosticsConsent()).toBe(false);
   });
