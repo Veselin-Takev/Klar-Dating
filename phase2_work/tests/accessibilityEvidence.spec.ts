@@ -68,11 +68,13 @@ function runCli(
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'klar-accessibility-evidence-'));
   const evidencePath = join(directory, 'evidence.json');
-  writeFileSync(evidencePath, JSON.stringify(evidence), 'utf8');
+  const serializedEvidence = JSON.stringify(evidence);
+  if (!serializedEvidence) throw new Error('Failed to serialize evidence test fixture');
+  writeFileSync(evidencePath, serializedEvidence, 'utf8');
   const args = [
     '--evidence-path', evidencePath,
     '--expected-build-sha', overrides.expectedBuildSha ?? buildSha,
-    '--expected-environment', overrides.expectedEnvironment ?? evidence.environment,
+    '--expected-environment', overrides.expectedEnvironment ?? String(evidence.environment ?? 'staging'),
     '--approved-evidence-hosts', overrides.approvedEvidenceHosts ?? 'evidence.invalid',
     '--evidence-not-before', overrides.evidenceNotBefore ?? evidenceNotBefore,
     '--evidence-not-after', overrides.evidenceNotAfter ?? evidenceNotAfter,
@@ -83,7 +85,7 @@ function runCli(
       encoding: 'utf8',
     });
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory, { recursive: true });
   }
 }
 
