@@ -17,8 +17,9 @@ export function createTrustSignalsRouter(deps: TrustSignalsRouterDeps): ReturnTy
     const uid = typeof req.user?.uid === 'string' ? req.user.uid : '';
     if (!uid) return res.status(401).json({ code: 'unauthorized' });
 
-    // Anonymous Firebase sessions do not represent a verified SSO identity.
-    if (req.user?.firebase?.sign_in_provider === 'anonymous') return res.status(204).end();
+    // Only the Google SSO provider is in scope. Password and anonymous sessions
+    // must not be presented as provider-verified name evidence.
+    if (req.user?.firebase?.sign_in_provider !== 'google.com') return res.status(204).end();
 
     try {
       const profileRef = deps.getFirestore().collection('users').doc(uid);
