@@ -53,11 +53,13 @@ A public WCAG conformance statement or VPAT/ACR requires a completed manual matr
 
 ## Manual release evidence
 
-For production release evidence, use `docs/accessibility-evidence.template.json` as the starting record and validate the completed copy with:
+For manual accessibility evidence, use `docs/accessibility-evidence.template.json` as the starting record. Its canonical contract is `schemaVersion: 2` and a top-level deployment `environment` of `preview`, `staging`, or `production`. Preview is a separate **non-release** context: evidence marked `preview` validates only when the trusted expected environment is also `preview`; it can never satisfy a staging or production evaluation and cannot grant release or production approval.
 
-    npm run a11y:evidence -- path/to/completed-accessibility-evidence.json <exact-40-char-build-sha>
+From the repository root, validate a completed record with all six explicit inputs:
 
-The validator requires the evidence buildSha to match the exact build SHA supplied by the release/CI context, declared scope and environments, an independent reviewer, all seven manual matrix areas marked `pass` with notes and evidence links, and no unresolved Blocker/High findings. A template or partially completed record intentionally fails.
+    npm run a11y:evidence -- --evidence-path phase2_work/path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
+
+Use a comma-separated list of exact hostnames for `--approved-evidence-hosts`; wildcards, empty host lists, missing arguments, and unbounded time windows are rejected. The expected environment and time bounds must be trusted inputs for the evaluation, not copied blindly from the evidence file. The validator requires the evidence buildSha to match the exact build SHA, a declared scope, a reviewer independent from the implementer, all seven canonical manual matrix areas marked `pass` with notes and approved HTTPS evidence links, and no unresolved Blocker/High findings. A template or partially completed record intentionally fails.
 
 This structure follows the current W3C evaluation approach: define evaluation scope, identify representative functionality, perform human evaluation with relevant assistive technology, and report findings. Automated tools remain supplementary and cannot establish conformance on their own.
 

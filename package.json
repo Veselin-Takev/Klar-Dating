@@ -74,7 +74,7 @@
     "audit:inventory": "node scripts/audit-inventory.mjs",
     "load:staging": "tsx scripts/load-slo.ts",
     "audit:production-controls": "tsx scripts/audit-production-controls.ts",
-    "a11y:evidence": "tsx scripts/validate-accessibility-evidence.ts",
+    "a11y:evidence": "tsx phase2_work/scripts/validate-accessibility-evidence.ts",
     "check:date-prep-checklist": "node scripts/check-date-prep-checklist-boundary.mjs",
     "check:date-planner-boundary": "node scripts/check-date-planner-boundary.mjs",
     "check:privacy-screen": "node scripts/check-privacy-screen.mjs",
