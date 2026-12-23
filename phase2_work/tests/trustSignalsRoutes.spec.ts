@@ -55,6 +55,7 @@ afterEach(async () => {
 
 describe('trust-signals route', () => {
   it('stores only a separate trustSignals object and leaves KYC fields out of the write', async () => {
+    vi.stubEnv('TRUST_SIGNALS_UI_ENABLED', 'false');
     const { url, set } = await startServer('google.com', 'Alice Smith');
     const response = await fetch(url, { method: 'POST' });
     expect(response.status).toBe(200);

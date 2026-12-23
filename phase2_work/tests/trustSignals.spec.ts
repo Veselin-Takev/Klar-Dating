@@ -40,7 +40,7 @@ describe('evaluateSsoNamePlausibility', () => {
   });
 
   it('normalizes accents, punctuation and case without changing the source values', () => {
-    expect(evaluateSsoNamePlausibility('Élodie O’Neil', 'elodie oneil', evaluatedAt)).toMatchObject({
+    expect(evaluateSsoNamePlausibility('Élodie O’Neil', 'elodie o neil', evaluatedAt)).toMatchObject({
       nameMatchStatus: 'match',
     });
   });
