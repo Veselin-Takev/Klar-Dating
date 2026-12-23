@@ -83,4 +83,11 @@ describe('trust-signals route', () => {
     expect(response.status).toBe(204);
     expect(set).not.toHaveBeenCalled();
   });
+
+  it('does not treat password-authenticated names as Google SSO evidence', async () => {
+    const { url, set } = await startServer('password', 'Alice Smith');
+    const response = await fetch(url, { method: 'POST' });
+    expect(response.status).toBe(204);
+    expect(set).not.toHaveBeenCalled();
+  });
 });
