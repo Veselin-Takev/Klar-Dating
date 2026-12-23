@@ -245,7 +245,13 @@
                                             "tar":  "8.1.7"
                                         },
                       "ws":  "8.23.0",
-                      "websocket-driver":  "\u003e=0.8.3"
+                      "websocket-driver":  "\u003e=0.8.3",
+                      "@sendgrid/client":  {
+                                            "axios":  "1.22.0"
+                      },
+                      "recharts":  {
+                                            "es-toolkit":  "1.53.1"
+                      }
                   },
     "packageManager":  "bun@1.4.5"
 }
