@@ -44,6 +44,36 @@ describe('evaluateSsoNamePlausibility', () => {
       nameMatchStatus: 'match',
     });
   });
+
+  it('matches and mismatches Cyrillic names using Unicode letter tokens', () => {
+    expect(evaluateSsoNamePlausibility('Алексей Петров', 'алексей петров', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'match' });
+    expect(evaluateSsoNamePlausibility('Алексей Петров', 'Мария Иванова', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'mismatch' });
+  });
+
+  it('strips Arabic combining diacritics before comparing names', () => {
+    expect(evaluateSsoNamePlausibility('عَلِيّ مُحَمَّد', 'علي محمد', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'match' });
+  });
+
+  it('treats each space-free CJK name as one token rather than inventing a partial match', () => {
+    // Current implementation tokenizes only on whitespace: a shared CJK substring is not a shared token.
+    expect(evaluateSsoNamePlausibility('山田太郎', '山田花子', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'mismatch' });
+    expect(evaluateSsoNamePlausibility('山田太郎', '山田太郎', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'match' });
+  });
+
+  it.each(['', '   ', '!!!', '… — !!!'])('returns unavailable when a name contains no letters or numbers (%j)', invalidName => {
+    expect(evaluateSsoNamePlausibility(invalidName, 'Alice Smith', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'unavailable' });
+  });
+
+  it('returns unavailable when the registered name contains only punctuation', () => {
+    expect(evaluateSsoNamePlausibility('Alice Smith', '?! … —', evaluatedAt))
+      .toMatchObject({ nameMatchStatus: 'unavailable' });
+  });
 });
 
 describe('trust-signal UI feature flag', () => {
