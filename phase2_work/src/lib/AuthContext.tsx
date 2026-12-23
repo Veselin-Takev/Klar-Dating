@@ -122,6 +122,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Trust signals are optional metadata. Failures must never affect authentication.
+  const evaluateTrustSignals = async (currentUser: User) => {
+    if (currentUser.isAnonymous || typeof fetch !== 'function') return;
+    try {
+      const token = await currentUser.getIdToken();
+      await fetch('/api/trust-signals/evaluate', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // A trust-signal failure must never block or downgrade a valid session.
+    }
+  };
+
   const applyServerProfile = (data: JsonObject | null) => {
     const raw = data ? { ...data } : null;
     if (typeof raw?.photoURL === 'string' && raw.photoURL.includes('/_/upload/')) {
@@ -348,6 +362,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         } catch { /* claims are optional */ }
         const data = await fetchProfile(currentUser, true);
         if (!isCurrent()) return;
+        void evaluateTrustSignals(currentUser);
         void publishPublicProfile(currentUser.uid, data);
         void claimReferral();
         // Apply revocations and status downgrades while the account is open.

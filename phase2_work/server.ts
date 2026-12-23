@@ -133,6 +133,7 @@ import { createHealthRouter } from './src/server/routes/health';
 import { createAccountRouter } from './src/server/routes/account';
 import { createFeedbackRouter } from './src/server/routes/feedback';
 import { createProfileRecommendationsRouter } from './src/server/routes/profileRecommendations';
+import { createTrustSignalsRouter } from './src/server/routes/trustSignals';
 import { createProfileMediaRouter } from './src/server/platform/profileMedia';
 import { getAppBucket } from './src/server/storage';
 import { createChecklistRouter } from './src/server/routes/checklists';
@@ -606,6 +607,7 @@ const adminHealthCheckLimiter = rateLimit({
     "/api/einwilligung",
     "/api/einwilligung/widerruf",
     "/api/referral/claim",
+    "/api/trust-signals/evaluate",
     // Retired routes must consistently advertise deprecation, independent of account age.
     "/api/verification/verify",
     "/api/verification/status",
@@ -899,6 +901,7 @@ const adminHealthCheckLimiter = rateLimit({
   // Public feedback is intentionally anonymous and has its own strict payload boundary.
   app.use('/api', createFeedbackRouter({ getFirestore }));
 
+  app.use('/api', createTrustSignalsRouter({ getFirestore }));
   app.use('/api', createProfileMediaRouter({ getFirestore, getAuth: () => getAuth(), getBucket: getAppBucket }));
   app.use('/api', createProfileRecommendationsRouter({
     currentUserId,
