@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ import {
   type AccessibilityDeploymentEnvironment,
   type AccessibilityManualEvidence,
 } from '../src/server/platform/accessibilityEvidence';
+import { resolveEvidenceFilePath } from '../scripts/validate-accessibility-evidence';
 
 const buildSha = 'a'.repeat(40);
 const evidenceNotBefore = '2026-09-29T00:00:00Z';
@@ -261,5 +262,73 @@ describe('accessibility evidence CLI contract', () => {
     const wildcard = runCli(validEvidence(), { approvedEvidenceHosts: '*' });
     expect(wildcard.status).not.toBe(0);
     expect(wildcard.stderr).toMatch(/wildcards are not allowed/i);
+  });
+
+  it('resolves relative evidence paths against INIT_CWD and falls back to cwd', () => {
+    const repoDir = resolve(phase2Root, '..');
+    expect(resolveEvidenceFilePath('phase2_work/ev.json', repoDir, phase2Root))
+      .toBe(resolve(repoDir, 'phase2_work/ev.json'));
+    expect(resolveEvidenceFilePath('ev.json', undefined, phase2Root))
+      .toBe(resolve(phase2Root, 'ev.json'));
+    expect(resolveEvidenceFilePath('ev.json', '   ', phase2Root))
+      .toBe(resolve(phase2Root, 'ev.json'));
+    const absPath = resolve(phase2Root, 'absolute-evidence.json');
+    expect(resolveEvidenceFilePath(absPath, repoDir, phase2Root)).toBe(absPath);
+  });
+
+  it('resolves relative --evidence-path from INIT_CWD across repo-root, phase2_work, fallback, and absolute calls', () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'klar-a11y-init-cwd-'));
+    const fakeRepoRoot = join(tempRoot, 'repo');
+    const fakePhase2Dir = join(fakeRepoRoot, 'phase2_work');
+    const evidenceFile = join(fakePhase2Dir, 'evidence.json');
+    mkdirSync(fakePhase2Dir, { recursive: true });
+    writeFileSync(evidenceFile, JSON.stringify(validEvidence('preview')), 'utf8');
+
+    const runWithEnv = (evidencePathArg: string, cwd: string, initCwd: string | undefined) => {
+      const env: NodeJS.ProcessEnv = { ...process.env };
+      if (initCwd === undefined) {
+        delete env.INIT_CWD;
+      } else {
+        env.INIT_CWD = initCwd;
+      }
+      return spawnSync('bun', [
+        'run', cliPath,
+        '--evidence-path', evidencePathArg,
+        '--expected-build-sha', buildSha,
+        '--expected-environment', 'preview',
+        '--approved-evidence-hosts', 'evidence.invalid',
+        '--evidence-not-before', evidenceNotBefore,
+        '--evidence-not-after', evidenceNotAfter,
+      ], { cwd, env, encoding: 'utf8' });
+    };
+
+    try {
+      // 1. Called from repo root while script process runs inside phase2_work
+      const fromRoot = runWithEnv('phase2_work/evidence.json', fakePhase2Dir, fakeRepoRoot);
+      expect(fromRoot.error).toBeUndefined();
+      expect(fromRoot.status).toBe(0);
+
+      // 2. Called from phase2_work while script process runs at repo root
+      const fromPhase2 = runWithEnv('evidence.json', fakeRepoRoot, fakePhase2Dir);
+      expect(fromPhase2.error).toBeUndefined();
+      expect(fromPhase2.status).toBe(0);
+
+      // 3. INIT_CWD unset falls back to process.cwd()
+      const withoutInitCwd = runWithEnv('evidence.json', fakePhase2Dir, undefined);
+      expect(withoutInitCwd.error).toBeUndefined();
+      expect(withoutInitCwd.status).toBe(0);
+
+      // 4. Blank/whitespace INIT_CWD falls back to process.cwd()
+      const blankInitCwd = runWithEnv('evidence.json', fakePhase2Dir, '   ');
+      expect(blankInitCwd.error).toBeUndefined();
+      expect(blankInitCwd.status).toBe(0);
+
+      // 5. Absolute path stays absolute regardless of INIT_CWD
+      const absoluteCall = runWithEnv(evidenceFile, fakeRepoRoot, tempRoot);
+      expect(absoluteCall.error).toBeUndefined();
+      expect(absoluteCall.status).toBe(0);
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 });
