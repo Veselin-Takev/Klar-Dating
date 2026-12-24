@@ -138,3 +138,156 @@ export function getProfileWriteFailureMetadata(error: unknown): ProfileWriteFail
     accountStatusPhase: 'not_reached',
   };
 }
+
+export const PROFILE_WRITE_CONFIRMATION_TIMEOUT_MS = 5_000;
+
+export interface ProfileSnapshotLike {
+  exists: () => boolean;
+  data: () => Record<string, unknown> | undefined;
+  metadata: {
+    hasPendingWrites: boolean;
+    fromCache: boolean;
+  };
+}
+
+export class ProfileWriteConfirmationAbortedError extends Error {
+  constructor() {
+    super('Die Sitzung hat sich geändert.');
+    this.name = 'ProfileWriteConfirmationAbortedError';
+  }
+}
+
+export class ProfileWriteConfirmationTimeoutError<
+  TSnapshot extends ProfileSnapshotLike = ProfileSnapshotLike,
+> extends Error {
+  readonly latestSnapshot: TSnapshot;
+
+  constructor(latestSnapshot: TSnapshot) {
+    super('Die Profiländerung konnte nicht serverseitig bestätigt werden.');
+    this.name = 'ProfileWriteConfirmationTimeoutError';
+    this.latestSnapshot = latestSnapshot;
+  }
+}
+
+export interface WaitForServerConfirmedProfileSnapshotOptions<TSnapshot extends ProfileSnapshotLike> {
+  initialSnapshot: TSnapshot;
+  subscribe: (
+    onNext: (snapshot: TSnapshot) => void,
+    onError: (error: unknown) => void,
+  ) => () => void;
+  isCurrent: () => boolean;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  createTimeoutError?: (latestSnapshot: TSnapshot) => Error;
+}
+
+export function isServerConfirmedProfileSnapshot(snapshot: ProfileSnapshotLike): boolean {
+  return snapshot.metadata.fromCache === false && snapshot.metadata.hasPendingWrites === false;
+}
+
+export function waitForServerConfirmedProfileSnapshot<TSnapshot extends ProfileSnapshotLike>(
+  options: WaitForServerConfirmedProfileSnapshotOptions<TSnapshot>,
+): Promise<TSnapshot> {
+  const {
+    initialSnapshot,
+    subscribe,
+    isCurrent,
+    signal,
+    timeoutMs = PROFILE_WRITE_CONFIRMATION_TIMEOUT_MS,
+    createTimeoutError,
+  } = options;
+
+  if (!isCurrent() || signal?.aborted) {
+    return Promise.reject(new ProfileWriteConfirmationAbortedError());
+  }
+
+  if (isServerConfirmedProfileSnapshot(initialSnapshot)) {
+    return Promise.resolve(initialSnapshot);
+  }
+
+  return new Promise<TSnapshot>((resolve, reject) => {
+    let latestSnapshot = initialSnapshot;
+    let settled = false;
+    let pendingUnsubscribe = false;
+    let unsubscribe: (() => void) | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      signal?.removeEventListener('abort', handleAbort);
+      if (unsubscribe) {
+        const fn = unsubscribe;
+        unsubscribe = null;
+        fn();
+      } else {
+        pendingUnsubscribe = true;
+      }
+    };
+
+    const finishResolve = (snapshot: TSnapshot) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(snapshot);
+    };
+
+    const finishReject = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error);
+    };
+
+    const handleAbort = () => {
+      finishReject(new ProfileWriteConfirmationAbortedError());
+    };
+
+    const handleNext = (snapshot: TSnapshot) => {
+      if (settled) return;
+      if (!isCurrent() || signal?.aborted) {
+        finishReject(new ProfileWriteConfirmationAbortedError());
+        return;
+      }
+      latestSnapshot = snapshot;
+      if (isServerConfirmedProfileSnapshot(snapshot)) {
+        finishResolve(snapshot);
+      }
+    };
+
+    const handleError = (error: unknown) => {
+      if (settled) return;
+      if (!isCurrent() || signal?.aborted) {
+        finishReject(new ProfileWriteConfirmationAbortedError());
+        return;
+      }
+      finishReject(error);
+    };
+
+    signal?.addEventListener('abort', handleAbort, { once: true });
+
+    timeoutId = setTimeout(() => {
+      if (settled) return;
+      if (!isCurrent() || signal?.aborted) {
+        finishReject(new ProfileWriteConfirmationAbortedError());
+        return;
+      }
+      const timeoutError = createTimeoutError
+        ? createTimeoutError(latestSnapshot)
+        : new ProfileWriteConfirmationTimeoutError(latestSnapshot);
+      finishReject(timeoutError);
+    }, timeoutMs);
+
+    try {
+      const unsub = subscribe(handleNext, handleError);
+      unsubscribe = typeof unsub === 'function' ? unsub : null;
+      if (pendingUnsubscribe || settled) {
+        cleanup();
+      }
+    } catch (error) {
+      finishReject(error);
+    }
+  });
+}
