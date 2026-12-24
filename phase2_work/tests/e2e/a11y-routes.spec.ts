@@ -57,6 +57,30 @@ test.describe('WCAG 2.2 AA route coverage — 320 CSS px reflow and full-page Ax
         await expect(page.locator('html')).toHaveAttribute('lang', 'de');
         await expect(page).toHaveTitle(/Klar/);
       }
+      if (route.path === '/ai-coach') {
+        const coachInput = page.locator('#coach-nachricht');
+        await expect(coachInput).toBeVisible({ timeout: 15_000 });
+        const rowMetrics = await page.evaluate(() => {
+          const input = document.getElementById('coach-nachricht');
+          const row = input?.parentElement;
+          const send = document.querySelector('button[aria-label="Nachricht senden"]');
+          const sendRect = send?.getBoundingClientRect();
+          return {
+            hasRow: Boolean(row),
+            rowScrollW: row?.scrollWidth ?? 0,
+            rowClientW: row?.clientWidth ?? 0,
+            hasSend: Boolean(send),
+            sendWidth: sendRect?.width ?? 0,
+            sendScrollW: send?.scrollWidth ?? 0,
+            sendClientW: send?.clientWidth ?? 0,
+          };
+        });
+        expect(rowMetrics.hasRow, 'AI Coach input row must exist').toBe(true);
+        expect(rowMetrics.rowScrollW, 'AI Coach input row must not overflow at 320px').toBeLessThanOrEqual(rowMetrics.rowClientW + 1);
+        expect(rowMetrics.hasSend, 'AI Coach send button must exist').toBe(true);
+        expect(rowMetrics.sendWidth, 'AI Coach send button must not be crushed below 48px').toBeGreaterThanOrEqual(48);
+        expect(rowMetrics.sendScrollW, 'AI Coach send button icon must not overflow button').toBeLessThanOrEqual(rowMetrics.sendClientW + 1);
+      }
       await expectReflow(page, route.name);
       await expectNoWcag22AaViolations(page, `${route.name} route ${route.path}`);
     });
