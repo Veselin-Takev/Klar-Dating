@@ -4,11 +4,18 @@ import type { User } from 'firebase/auth';
 import { browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, setPersistence, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth';
 import { AuthProvider, useAuth } from '../src/lib/AuthContext';
 import { hasDiagnosticsConsent, setDiagnosticsConsent } from '../src/lib/telemetryPrivacy';
+import type { ProfileSnapshotLike } from '../src/lib/profileWriteConfirmation';
 
 const mocks = vi.hoisted(() => ({
   auth: { currentUser: null as User | null },
   listener: undefined as unknown as (user: User | null) => Promise<void>,
-  snapshot: undefined as unknown as (data: any) => void,
+  snapshot: undefined as unknown as (data: ProfileSnapshotLike) => void,
+  snapshotSubscriptions: [] as Array<{
+    options: unknown;
+    onNext: (data: ProfileSnapshotLike) => void;
+    onError?: (error: unknown) => void;
+    unsubscribe: ReturnType<typeof vi.fn>;
+  }>,
   read: vi.fn(),
   firestoreCalls: [] as string[],
   lastUpdatePayload: null as Record<string, unknown> | null,
@@ -27,7 +34,13 @@ vi.mock('firebase/firestore', () => ({
   },
   setDoc: vi.fn(), updateDoc: mocks.updateDoc,
   waitForPendingWrites: mocks.waitForPendingWrites,
-  onSnapshot: (_ref: unknown, _options: unknown, callback: typeof mocks.snapshot) => { mocks.snapshot = callback; return vi.fn(); },
+  onSnapshot: (_ref: unknown, options: unknown, onNext: typeof mocks.snapshot, onError?: (error: unknown) => void) => {
+    const unsubscribe = vi.fn();
+    mocks.snapshotSubscriptions.push({ options, onNext, onError, unsubscribe });
+    if (mocks.snapshotSubscriptions.length === 1) mocks.snapshot = onNext;
+    mocks.firestoreCalls.push('onSnapshot');
+    return unsubscribe;
+  },
 }));
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (_auth: unknown, callback: typeof mocks.listener) => { mocks.listener = callback; return vi.fn(); },
@@ -48,6 +61,8 @@ beforeEach(() => {
   localStorage.clear();
   mocks.read.mockReset();
   mocks.firestoreCalls.length = 0;
+  mocks.snapshotSubscriptions.length = 0;
+  mocks.snapshot = undefined as unknown as (data: ProfileSnapshotLike) => void;
   mocks.lastUpdatePayload = null;
   mocks.lastReadMetadata = null;
   mocks.updateDoc.mockReset();
@@ -63,7 +78,7 @@ beforeEach(() => {
   setDiagnosticsConsent(false);
   context = renderHook(() => useAuth(), { wrapper: AuthProvider }).result;
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); setDiagnosticsConsent(false); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); setDiagnosticsConsent(false); });
 
 describe('authoritative profile state', () => {
   it('ignores every legacy browser age, consent and profile override', async () => {
@@ -153,13 +168,24 @@ describe('authoritative profile state', () => {
   it('rejects profile save confirmation when the server view still has pending writes', async () => {
     mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
     await signIn('alice');
+    vi.useFakeTimers();
     mocks.read.mockImplementationOnce(() => ({
       ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
       metadata: { fromCache: false, hasPendingWrites: true },
     }));
+    let assertion!: Promise<void>;
     await act(async () => {
-      await expect(context.current.updateProfileData({ interests: ['Musik'] })).rejects.toThrow('serverseitig bestätigt');
+      const save = context.current.updateProfileData({ interests: ['Musik'] });
+      assertion = expect(save).rejects.toThrow('serverseitig bestätigt');
+      await Promise.resolve();
     });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+      await assertion;
+    });
+    expect(mocks.snapshotSubscriptions).toHaveLength(2);
+    expect(mocks.snapshotSubscriptions[1]?.options).toEqual({ includeMetadataChanges: true });
+    expect(mocks.snapshotSubscriptions[1]?.unsubscribe).toHaveBeenCalledTimes(1);
   });
 
   it('emits a distinct fail-closed code and PII-free diagnostics when expected fields do not match', async () => {
@@ -208,15 +234,25 @@ describe('authoritative profile state', () => {
       metadata: { fromCache: false, hasPendingWrites: true },
     }));
 
+    vi.useFakeTimers();
+    let assertion!: Promise<void>;
     await act(async () => {
-      await expect(context.current.updateProfileData({
+      const save = context.current.updateProfileData({
         interests: ['Musik'],
         musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
-      })).rejects.toMatchObject({
+      });
+      assertion = expect(save).rejects.toMatchObject({
         code: 'ERR_PROFILE_PENDING_WRITES',
         message: 'Die Profiländerung konnte nicht serverseitig bestätigt werden.',
       });
+      await Promise.resolve();
     });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+      await assertion;
+    });
+    expect(mocks.snapshotSubscriptions).toHaveLength(2);
+    expect(mocks.snapshotSubscriptions[1]?.unsubscribe).toHaveBeenCalledTimes(1);
 
     expect(context.current.profileData).toBeNull();
     expect(hasDiagnosticsConsent()).toBe(false);
@@ -265,6 +301,151 @@ describe('authoritative profile state', () => {
     expect(context.current.profileData?.musicPreferences).toEqual({
       genres: ['Jazz'], concertGoer: true, playingInstrument: false,
     });
+  });
+
+  it('confirms a single write when getDocFromServer is still pending and a later metadata snapshot becomes clean', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
+    await signIn('alice');
+    mocks.firestoreCalls.length = 0;
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', isAdult: true, einwilligung: grant, ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    let save!: Promise<void>;
+    await act(async () => {
+      save = context.current.updateProfileData({
+        interests: ['Musik'],
+        musicPreferences: { genres: ['Jazz'], concertGoer: true, playingInstrument: false },
+      });
+      for (let i = 0; i < 10 && mocks.snapshotSubscriptions.length < 2; i++) await Promise.resolve();
+    });
+
+    expect(mocks.snapshotSubscriptions).toHaveLength(2);
+    expect(mocks.updateDoc).toHaveBeenCalledTimes(1);
+    const waiter = mocks.snapshotSubscriptions[1]!;
+    expect(waiter.options).toEqual({ includeMetadataChanges: true });
+
+    await act(async () => {
+      waiter.onNext(snapshot({
+        uid: 'alice',
+        isAdult: true,
+        einwilligung: grant,
+        ...(mocks.lastUpdatePayload ?? {}),
+      }));
+      await save;
+    });
+
+    expect(waiter.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(context.current.profileData?.interests).toEqual(['Musik']);
+    expect(context.current.profileData?.isAdult).toBe(true);
+    expect(hasDiagnosticsConsent()).toBe(true);
+  });
+
+  it('fails closed with ERR_PROFILE_FIELD_MISMATCH after a pending snapshot resolves with wrong fields', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    let save!: Promise<void>;
+    let assertion!: Promise<void>;
+    await act(async () => {
+      save = context.current.updateProfileData({ interests: ['Musik'] });
+      assertion = expect(save).rejects.toMatchObject({ code: 'ERR_PROFILE_FIELD_MISMATCH' });
+      for (let i = 0; i < 10 && mocks.snapshotSubscriptions.length < 2; i++) await Promise.resolve();
+    });
+    const waiter = mocks.snapshotSubscriptions[1]!;
+    await act(async () => {
+      waiter.onNext(snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}), interests: ['Reisen'] }));
+      await assertion;
+    });
+
+    expect(waiter.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(context.current.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+  });
+
+  it('propagates listener errors from the confirmation waiter and cleans up', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    let assertion!: Promise<void>;
+    await act(async () => {
+      const save = context.current.updateProfileData({ interests: ['Musik'] });
+      assertion = expect(save).rejects.toThrow('listener-boom');
+      for (let i = 0; i < 10 && mocks.snapshotSubscriptions.length < 2; i++) await Promise.resolve();
+    });
+    const waiter = mocks.snapshotSubscriptions[1]!;
+    await act(async () => {
+      waiter.onError?.(new Error('listener-boom'));
+      await assertion;
+    });
+
+    expect(waiter.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(context.current.profileData).toBeNull();
+    expect(hasDiagnosticsConsent()).toBe(false);
+  });
+
+  it('aborts an active confirmation waiter on account switch without touching the new account', async () => {
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true, einwilligung: grant }));
+    await signIn('alice');
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+
+    let assertion!: Promise<void>;
+    await act(async () => {
+      const save = context.current.updateProfileData({ interests: ['Musik'] });
+      assertion = expect(save).rejects.toThrow('Die Sitzung hat sich geändert.');
+      for (let i = 0; i < 10 && mocks.snapshotSubscriptions.length < 2; i++) await Promise.resolve();
+    });
+    const aliceWaiter = mocks.snapshotSubscriptions[1]!;
+    mocks.read.mockResolvedValue(snapshot({ uid: 'bob', isAdult: false }));
+    await signIn('bob');
+    await act(async () => {
+      await assertion;
+    });
+
+    expect(aliceWaiter.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(context.current.profileData?.uid).toBe('bob');
+    expect(context.current.profileData?.isAdult).toBe(false);
+    expect(hasDiagnosticsConsent()).toBe(false);
+  });
+
+  it('aborts and unsubscribes an active confirmation waiter on unmount', async () => {
+    vi.useFakeTimers();
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    mocks.read.mockResolvedValue(snapshot({ uid: 'alice', isAdult: true }));
+    await act(async () => {
+      mocks.auth.currentUser = account('alice');
+      await mocks.listener(mocks.auth.currentUser);
+    });
+    mocks.read.mockImplementationOnce(() => ({
+      ...snapshot({ uid: 'alice', ...(mocks.lastUpdatePayload ?? {}) }),
+      metadata: { fromCache: false, hasPendingWrites: true },
+    }));
+    const countBefore = mocks.snapshotSubscriptions.length;
+    let assertion!: Promise<void>;
+    await act(async () => {
+      const save = result.current.updateProfileData({ interests: ['Musik'] });
+      assertion = expect(save).rejects.toThrow('Die Sitzung hat sich geändert.');
+      for (let i = 0; i < 10 && mocks.snapshotSubscriptions.length <= countBefore; i++) await Promise.resolve();
+    });
+    const waiter = mocks.snapshotSubscriptions[mocks.snapshotSubscriptions.length - 1]!;
+    unmount();
+    await act(async () => {
+      await assertion;
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(waiter.unsubscribe).toHaveBeenCalledTimes(1);
   });
 
   it.each(['signInWithEmail', 'signUpWithEmail'] as const)(

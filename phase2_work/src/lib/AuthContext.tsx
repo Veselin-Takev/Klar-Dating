@@ -12,7 +12,15 @@ import { authFetch } from './authFetch';
 import { clearApiMemoryCache } from './api';
 import { CostOptimizationService } from '../services/costOptimizationService';
 import { zweckErlaubt } from '../server/pure';
-import { createProfileWriteConfirmationError, getProfileWriteFailureMetadata, omitUndefinedFields, profileContainsExpectedFields } from './profileWriteConfirmation';
+import {
+  PROFILE_WRITE_CONFIRMATION_TIMEOUT_MS,
+  ProfileWriteConfirmationAbortedError,
+  createProfileWriteConfirmationError,
+  getProfileWriteFailureMetadata,
+  omitUndefinedFields,
+  profileContainsExpectedFields,
+  waitForServerConfirmedProfileSnapshot,
+} from './profileWriteConfirmation';
 import { isRecord, type JsonObject } from '../types/strict';
 import { clearLegacyUserStorage, setUserStorageItem, klarStorage, clearUserStorageForUid, clearSessionStorageForApp } from './userScopedStorage';
 import {
@@ -86,6 +94,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [claims, setClaims] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const profileRequest = useRef(0);
+  const profileWaitAbortRef = useRef<AbortController | null>(null);
   const serverStatusRef = useRef<{
     uid: string;
     isAdult?: boolean;
@@ -159,7 +168,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const abortPendingProfileWait = () => {
+    profileWaitAbortRef.current?.abort();
+    profileWaitAbortRef.current = null;
+  };
+
   const fetchProfile = async (currentUser: User, createIfMissing = false, expectedFields?: Record<string, unknown>) => {
+    abortPendingProfileWait();
+    const waitController = new AbortController();
+    profileWaitAbortRef.current = waitController;
     const request = ++profileRequest.current;
     const isCurrent = () => request === profileRequest.current && auth.currentUser?.uid === currentUser.uid;
     let accountStatusPhase: 'before_account_status_check' | 'after_account_status_check' | 'account_status_check_skipped' = 'before_account_status_check';
@@ -186,6 +203,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const isTestEnv =
         import.meta.env?.MODE === 'test' ||
         (typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || Boolean(process.env?.VITEST)));
+      type ServerStatusPatch = {
+        uid: string;
+        isAdult?: boolean;
+        geburtsdatum?: string;
+        einwilligung?: unknown;
+      };
+      const mergeServerStatusPatch = (baseData: JsonObject, patch: ServerStatusPatch | null): JsonObject => (
+        patch
+          ? {
+              ...baseData,
+              ...(patch.isAdult === true ? { isAdult: true } : {}),
+              ...(patch.geburtsdatum ? { geburtsdatum: patch.geburtsdatum } : {}),
+              ...(patch.einwilligung ? { einwilligung: patch.einwilligung } : {}),
+            }
+          : baseData
+      );
+      let serverPatch: ServerStatusPatch | null = null;
       const shouldCheckAccountStatus = !isTestEnv && typeof window !== 'undefined' && typeof fetch === 'function';
       if (shouldCheckAccountStatus) {
         try {
@@ -195,27 +229,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           });
           if (statusRes.ok) {
             const statusData = await statusRes.json().catch(() => null);
-            if (statusData?.ok && auth.currentUser?.uid === currentUser.uid) {
-              const serverPatch: {
-                uid: string;
-                isAdult?: boolean;
-                geburtsdatum?: string;
-                einwilligung?: unknown;
-              } = { uid: currentUser.uid };
-              if (statusData.isAdult === true) serverPatch.isAdult = true;
+            if (statusData?.ok && isCurrent()) {
+              const nextPatch: ServerStatusPatch = { uid: currentUser.uid };
+              if (statusData.isAdult === true) nextPatch.isAdult = true;
               if (typeof statusData.geburtsdatum === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(statusData.geburtsdatum)) {
-                serverPatch.geburtsdatum = statusData.geburtsdatum;
+                nextPatch.geburtsdatum = statusData.geburtsdatum;
               }
               if (statusData.einwilligung && typeof statusData.einwilligung === 'object') {
-                serverPatch.einwilligung = statusData.einwilligung;
+                nextPatch.einwilligung = statusData.einwilligung;
               }
-              serverStatusRef.current = serverPatch;
-              data = {
-                ...data,
-                ...(serverPatch.isAdult === true ? { isAdult: true } : {}),
-                ...(serverPatch.geburtsdatum ? { geburtsdatum: serverPatch.geburtsdatum } : {}),
-                ...(serverPatch.einwilligung ? { einwilligung: serverPatch.einwilligung } : {}),
-              };
+              serverPatch = nextPatch;
+              serverStatusRef.current = nextPatch;
+              data = mergeServerStatusPatch(data, serverPatch);
             }
           }
         } catch {
@@ -223,6 +248,35 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
       accountStatusPhase = shouldCheckAccountStatus ? 'after_account_status_check' : 'account_status_check_skipped';
+      if (expectedFields && (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache)) {
+        snapshot = await waitForServerConfirmedProfileSnapshot<DocumentSnapshot>({
+          initialSnapshot: snapshot,
+          isCurrent,
+          signal: waitController.signal,
+          timeoutMs: PROFILE_WRITE_CONFIRMATION_TIMEOUT_MS,
+          subscribe: (onNext, onError) =>
+            onSnapshot(
+              docRef,
+              { includeMetadataChanges: true },
+              (nextSnapshot: DocumentSnapshot) => onNext(nextSnapshot),
+              (error) => onError(error),
+            ),
+          createTimeoutError: (latestSnapshot) =>
+            createProfileWriteConfirmationError({
+              code: 'ERR_PROFILE_PENDING_WRITES',
+              profile: mergeServerStatusPatch(latestSnapshot.data() ?? {}, serverPatch),
+              expectedFields,
+              hasPendingWrites: latestSnapshot.metadata.hasPendingWrites === true,
+              fromCache: latestSnapshot.metadata.fromCache === true,
+              accountStatusPhase,
+            }),
+        });
+        if (!isCurrent()) throw new ProfileWriteConfirmationAbortedError();
+        if (!snapshot.exists()) {
+          throw new Error('Das gespeicherte Profil konnte nicht bestätigt werden.');
+        }
+        data = mergeServerStatusPatch(snapshot.data() ?? {}, serverPatch);
+      }
       if (expectedFields && !profileContainsExpectedFields(data, expectedFields)) {
         throw createProfileWriteConfirmationError({
           code: 'ERR_PROFILE_FIELD_MISMATCH',
@@ -256,6 +310,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error) {
       if (isCurrent()) applyServerProfile(null);
       throw error;
+    } finally {
+      if (profileWaitAbortRef.current === waitController) {
+        profileWaitAbortRef.current = null;
+      }
     }
   };
 
@@ -336,6 +394,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser: User | null) => {
       const version = ++authVersion;
       ++profileRequest.current;
+      abortPendingProfileWait();
       stopProfile();
       setDiagnosticsConsent(false);
       setUser(currentUser);
@@ -401,6 +460,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       stopped = true;
       ++profileRequest.current;
+      abortPendingProfileWait();
       setDiagnosticsConsent(false);
       stopProfile();
       unsubscribe();
