@@ -223,6 +223,7 @@ jobs:
         if: steps.scope.outputs.full == 'true'
         run: |
           bun run check:enterprise
+          bun run check:admin-route-boundaries
           bun run check:release-workflow
           bun run check:release-provenance
       - name: Typecheck
