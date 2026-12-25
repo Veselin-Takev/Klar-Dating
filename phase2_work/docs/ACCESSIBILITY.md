@@ -59,7 +59,9 @@ Relative `--evidence-path` values resolve against the directory from which npm w
 
 From the repository root, validate a completed record with all six explicit inputs:
 
-    npm run a11y:evidence -- --evidence-path phase2_work/path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
+    npm --prefix phase2_work run a11y:evidence -- --evidence-path phase2_work/path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
+
+The direct invocation from `phase2_work/` shown below is also supported. A bare repository-root invocation without `--prefix phase2_work` is not currently supported because the repository root has no `node_modules/tsx` installation (Linux CI: exit 127, `sh: 1: tsx: not found`).
 
 From `phase2_work/`, pass the path relative to `phase2_work/`:
 
