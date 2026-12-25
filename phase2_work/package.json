@@ -152,7 +152,8 @@
                     "check:profile-media-cutover-readiness":  "node --test scripts/check-profile-media-cutover-readiness.test.mjs",
                     "profile-media:cutover-readiness":  "node scripts/check-profile-media-cutover-readiness.mjs",
                     "check:verification-writer-boundary":  "node scripts/check-verification-writer-boundary.mjs \u0026\u0026 node --test scripts/check-verification-writer-boundary.test.mjs",
-                    "check:verification-deletion-cutover-readiness":  "node scripts/check-verification-deletion-cutover-readiness.mjs --policy-check \u0026\u0026 node --test scripts/check-verification-deletion-cutover-readiness.test.mjs"
+                    "check:verification-deletion-cutover-readiness":  "node scripts/check-verification-deletion-cutover-readiness.mjs --policy-check \u0026\u0026 node --test scripts/check-verification-deletion-cutover-readiness.test.mjs",
+                    "check:admin-route-boundaries":  "node --test scripts/check-admin-route-boundaries.test.mjs && node scripts/check-admin-route-boundaries.mjs"
                 },
     "dependencies":  {
                          "@google/genai":  "^2.24.0",
