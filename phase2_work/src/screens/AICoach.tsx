@@ -652,13 +652,13 @@ Halte es ermutigend und hilfreich.`;
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Frag nach Tipps oder sprich..."
-                className="flex-1 bg-stone-100 dark:bg-stone-900 border border-transparent dark:border-stone-700 rounded-xl px-4 py-3 text-sm focus:outline-none"
+                className="flex-1 min-w-0 bg-stone-100 dark:bg-stone-900 border border-transparent dark:border-stone-700 rounded-xl px-4 py-3 text-sm focus:outline-none"
               />
               <button
                 aria-label="Nachricht senden"
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
-                className="px-4 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl disabled:opacity-50 transition-opacity"
+                className="px-4 bg-brand dark:bg-brand-light text-white dark:text-stone-900 rounded-xl disabled:opacity-50 transition-opacity shrink-0"
               >
                 <Send size={20} />
               </button>
