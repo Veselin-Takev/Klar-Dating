@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { log } from 'node:console';
+import process from 'node:process';
 
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'use']);
 const ADMIN_PREFIX = '/api/admin';
@@ -297,9 +299,15 @@ function inspectPurgeException(serverSource, complianceSource, appCalls, add) {
 
   const hmacIndex = hmacLine ? complianceSource.indexOf(hmacLine) : -1;
   const dbIndex = complianceSource.indexOf('const db = deps.getDb();', Math.max(interlockStart, 0));
+  const purgeRoute = purgeRouteCalls[0];
+  const routeStart = purgeRoute?.index ?? -1;
+  const routeEnd = purgeRoute?.closingIndex ?? -1;
+  const anchorsInsideRoute = routeStart >= 0 && routeEnd > routeStart
+    && hmacIndex > routeStart && interlockStart > hmacIndex
+    && dbIndex > interlockStart && dbIndex < routeEnd;
   if (hmacIndex < 0 || interlockStart < 0 || dbIndex < 0
-    || hmacIndex >= interlockStart || interlockStart >= dbIndex) {
-    fail(complianceSource, 'validComplianceRequest', 'HMAC verification and the production 503 interlock must both precede Firestore access', 'src/server/routes/complianceStorage.ts');
+    || hmacIndex >= interlockStart || interlockStart >= dbIndex || !anchorsInsideRoute) {
+    fail(complianceSource, 'validComplianceRequest', 'HMAC verification and the production 503 interlock must both precede Firestore access inside the exact purge POST handler', 'src/server/routes/complianceStorage.ts');
   }
 
   return valid && purgeMounts.length === 1 && rawBodyMounts.length === 1
@@ -331,14 +339,25 @@ function inspectHoldException(serverSource, holdSource, appCalls, allowlist, add
   const definitionIndex = holdSource.indexOf('async function authorizeHoldField(');
   const authorizationCall = 'await authorizeHoldField(req, res, selectedField)';
   const authorizationIndex = holdSource.indexOf(authorizationCall);
+  const holdRoute = holdRouteCalls[0];
+  const routeStart = holdRoute?.openingIndex ?? -1;
+  const routeEnd = holdRoute?.closingIndex ?? -1;
+  const handlerPrefix = routeStart >= 0 && authorizationIndex > routeStart
+    ? holdSource.slice(routeStart + 1, authorizationIndex) : '';
+  const prematureIo = /\\b(?:deps\\.(?:getDb|getBucket)|readVerificationDeletionFence|file\\.(?:getMetadata|setMetadata)|bucket\\.file|beginVerificationDeletionHold|confirmVerificationDeletionHold|getFirestore|getStorage)\\s*\\(/.test(handlerPrefix);
   const dbIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('const db = deps.getDb();', authorizationIndex);
   const bucketIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('deps.getBucket(', authorizationIndex);
   const metadataIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('file.getMetadata()', authorizationIndex);
   const authMatrixPresent = holdSource.includes('return authorizeFreshRole(req, res, roles);')
     && holdSource.includes('if (roles.length === 0)')
     && holdSource.includes('verification_deletion_hold_field_internal_only');
-  if (definitionIndex < 0 || authorizationIndex < 0 || !authMatrixPresent) {
-    fail(holdSource, 'authorizeHoldField', 'async field-specific authorization and the internal-only deny branch are mandatory', 'src/server/routes/verificationDeletionHold.ts');
+  const authorizationInsideRoute = routeStart >= 0 && routeEnd > routeStart
+    && authorizationIndex > routeStart && authorizationIndex < routeEnd;
+  if (definitionIndex < 0 || authorizationIndex < 0 || !authMatrixPresent || !authorizationInsideRoute) {
+    fail(holdSource, 'authorizeHoldField', 'async field-specific authorization and the internal-only deny branch are mandatory inside the hold POST handler', 'src/server/routes/verificationDeletionHold.ts');
+  }
+  if (prematureIo) {
+    fail(holdSource, authorizationCall, 'Firestore/GCS access must not occur before hold field authorization', 'src/server/routes/verificationDeletionHold.ts');
   }
   if (authorizationIndex < 0 || dbIndex < 0 || dbIndex < authorizationIndex
     || (bucketIndex >= 0 && bucketIndex < authorizationIndex)
@@ -450,5 +469,5 @@ export function runAdminRouteBoundaryCheck(root = path.resolve(path.dirname(file
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const result = runAdminRouteBoundaryCheck();
-  console.log('Admin route boundary: PASS (' + result.inspectedCalls + ' Express app call sites inspected)');
+  log('Admin route boundary: PASS (' + result.inspectedCalls + ' Express app call sites inspected)');
 }

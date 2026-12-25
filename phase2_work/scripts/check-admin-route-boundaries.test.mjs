@@ -65,6 +65,14 @@ test('rejects removal of the hold authorizeHoldField call', () => {
   expectViolation({ verificationDeletionHoldSource }, 'missing field authorization must fail closed');
 });
 
+test('rejects Firestore or GCS access before hold field authorization', () => {
+  const verificationDeletionHoldSource = baseline.verificationDeletionHoldSource.replace(
+    'const selectedField = holdField as VerificationDeletionHoldField;',
+    'deps.getDb();\\n    const selectedField = holdField as VerificationDeletionHoldField;',
+  );
+  expectViolation({ verificationDeletionHoldSource }, 'pre-authorization storage access must fail closed');
+});
+
 test('rejects adding the hold endpoint to the public allowlist', () => {
   const serverSource = baseline.serverSource.replace(
     '"/api/admin/purge-verification-storage",',
