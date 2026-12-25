@@ -28,11 +28,13 @@ const makeReq = (user?: Record<string, unknown>) => ({ user } as unknown as Requ
 function makeRes() {
   let statusCode = 200; let body: unknown; let doneFn!: () => void;
   const done = new Promise<void>(r => { doneFn = r; });
-  const res = {
+  interface MockRes { headersSent: boolean; status(code: number): MockRes; json(payload: unknown): MockRes; }
+  const mockRes: MockRes = {
     headersSent: false,
-    status(code: number) { statusCode = code; return this; },
-    json(payload: unknown) { body = payload; this.headersSent = true; doneFn(); return this; },
-  } as unknown as Response;
+    status(code: number) { statusCode = code; return mockRes; },
+    json(payload: unknown) { body = payload; mockRes.headersSent = true; doneFn(); return mockRes; },
+  };
+  const res = mockRes as unknown as Response;
   return { res, getStatus: () => statusCode, getBody: () => body, done, finish: doneFn };
 }
 async function runMw(handler: ReturnType<typeof requireRole>, req: Request) {
