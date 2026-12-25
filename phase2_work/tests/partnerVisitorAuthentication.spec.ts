@@ -6,8 +6,11 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { createPartnerReferralPublicRouter, createPartnerReferralRouter } from '../src/server/routes/partnerReferrals';
 import { derivePartnerReferralToken, partnerReferralDocumentId } from '../src/server/partnerReferralCore';
 
-const auth = vi.hoisted(() => ({ verify: vi.fn(), getAuth: vi.fn() }));
-vi.mock('firebase-admin/auth', () => ({ getAuth: auth.getAuth }));
+const auth = vi.hoisted(() => ({ verify: vi.fn(), getUser: vi.fn(), getAuth: vi.fn() }));
+vi.mock('firebase-admin/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase-admin/auth')>()),
+  getAuth: auth.getAuth,
+}));
 vi.mock('../src/server/db', () => ({
   getServerFirebaseApp: () => ({}),
   getDb: () => { throw new Error('Test must supply its own Firestore'); },
@@ -87,8 +90,9 @@ function untracked(result: Awaited<ReturnType<typeof request>>) {
 }
 
 beforeEach(() => {
-  auth.verify.mockReset(); auth.getAuth.mockReset();
-  auth.getAuth.mockReturnValue({ verifyIdToken: auth.verify });
+  auth.verify.mockReset(); auth.getUser.mockReset(); auth.getAuth.mockReset();
+  auth.getUser.mockResolvedValue({ uid: 'visitor', disabled: false, customClaims: { role: 'admin' } });
+  auth.getAuth.mockReturnValue({ verifyIdToken: auth.verify, getUser: auth.getUser });
   auth.verify.mockResolvedValue({ uid: 'visitor', firebase: { sign_in_provider: 'password' } });
 });
 afterEach(async () => {

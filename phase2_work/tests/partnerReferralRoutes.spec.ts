@@ -2,6 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import express, { type Request } from 'express';
 import type { AddressInfo } from 'node:net';
+const rbacAuth = vi.hoisted(() => ({ getUser: vi.fn(), getAuth: vi.fn() }));
+vi.mock('firebase-admin/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase-admin/auth')>()),
+  getAuth: rbacAuth.getAuth,
+}));
+vi.mock('../src/server/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/server/db')>()),
+  getServerFirebaseApp: () => ({ name: 'partner-referral-routes-test' }),
+}));
 import { createPartnerReferralPublicRouter, createPartnerReferralRouter } from '../src/server/routes/partnerReferrals';
 
 const servers: ReturnType<ReturnType<typeof express>['listen']>[] = [];
@@ -41,6 +50,12 @@ function makeDb(seed: Array<{ collection: string; id: string; data: Record<strin
 }
 
 async function requestAdmin(claims: Record<string, unknown>) {
+  rbacAuth.getUser.mockReset().mockResolvedValue({
+    uid: String(claims.uid),
+    disabled: false,
+    customClaims: { ...claims },
+  });
+  rbacAuth.getAuth.mockReset().mockReturnValue({ getUser: rbacAuth.getUser });
   const getFirestore = vi.fn(() => makeDb());
   const app = express();
   app.use((req, _res, next) => {

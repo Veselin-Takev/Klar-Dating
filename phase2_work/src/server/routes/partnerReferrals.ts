@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from 'express'
 import { getAuth } from 'firebase-admin/auth';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { distributedRateLimit } from '../distributedRateLimiter';
+import { requireStrictAdminClaim } from '../authorization';
 import { getServerFirebaseApp } from '../db';
 import {
   PartnerReferralError,
@@ -56,13 +57,11 @@ function requirePartnerAccount(deps: PartnerReferralRouteDeps) {
   };
 }
 
-/** Admin access is intentionally stricter than generic role fallbacks: Firebase custom claim admin:true is mandatory. */
-function requireStrictPartnerAdmin(req: Request, res: Response, next: NextFunction) {
-  const user = (req as Request & { user?: Record<string, unknown> }).user;
-  if (!user) return res.status(401).json({ code: 'unauthorized', error: 'Bitte melde dich an.' });
-  if (user.admin !== true) return res.status(403).json({ code: 'admin_claim_required', error: 'Für diese Aktion ist die Firebase-Admin-Berechtigung erforderlich.' });
-  return next();
-}
+/** Admin access is intentionally stricter than generic role fallbacks: fresh Firebase custom claim admin:true is mandatory. */
+const requireStrictPartnerAdmin = requireStrictAdminClaim({
+  unauthorizedBody: { code: 'unauthorized', error: 'Bitte melde dich an.' },
+  forbiddenBody: { code: 'admin_claim_required', error: 'Für diese Aktion ist die Firebase-Admin-Berechtigung erforderlich.' },
+});
 
 function optionalVisitorUid(req: Request): Promise<string | null> {
   // Anonymous Firebase authentication must not grant partner attribution.
