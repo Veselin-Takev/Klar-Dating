@@ -344,7 +344,7 @@ function inspectHoldException(serverSource, holdSource, appCalls, allowlist, add
   const routeEnd = holdRoute?.closingIndex ?? -1;
   const handlerPrefix = routeStart >= 0 && authorizationIndex > routeStart
     ? holdSource.slice(routeStart + 1, authorizationIndex) : '';
-  const prematureIo = /\\b(?:deps\\.(?:getDb|getBucket)|readVerificationDeletionFence|file\\.(?:getMetadata|setMetadata)|bucket\\.file|beginVerificationDeletionHold|confirmVerificationDeletionHold|getFirestore|getStorage)\\s*\\(/.test(handlerPrefix);
+  const prematureIo = /\b(?:deps\.(?:getDb|getBucket)|readVerificationDeletionFence|file\.(?:getMetadata|setMetadata)|bucket\.file|beginVerificationDeletionHold|confirmVerificationDeletionHold|getFirestore|getStorage)\s*\(/.test(handlerPrefix);
   const dbIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('const db = deps.getDb();', authorizationIndex);
   const bucketIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('deps.getBucket(', authorizationIndex);
   const metadataIndex = authorizationIndex < 0 ? -1 : holdSource.indexOf('file.getMetadata()', authorizationIndex);
