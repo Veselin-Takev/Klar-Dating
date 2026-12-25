@@ -104,7 +104,15 @@ describe.runIf(enabled)('privileged RBAC claim freshness over baueApp() and Fire
       expect((await authReq('/api/admin/partners', staleToken)).status).toBe(403);
       expectNoPrivilegedAccess(dbSpy);
     } finally { dbSpy.mockRestore(); }
+    // Firebase auth_time/revocation comparison has second precision. Cross the
+    // issued token's second boundary, rather than relying on an arbitrary sleep.
+    const tokenClaims = await auth.verifyIdToken(staleToken, true);
+    const remainingMs = (tokenClaims.auth_time + 1) * 1000 - Date.now();
+    if (remainingMs >= 0) {
+      await new Promise(resolve => setTimeout(resolve, remainingMs + 25));
+    }
     await auth.revokeRefreshTokens(account.uid);
+    expect((await auth.getUser(account.uid)).tokensValidAfterTime).toBeTruthy();
     expect((await authReq('/api/admin/build-info', staleToken)).status).toBe(401);
     const freshToken = await signIn(account);
     expect((await authReq('/api/admin/build-info', freshToken)).status).toBe(403);
