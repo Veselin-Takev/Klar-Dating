@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import type { Firestore } from 'firebase-admin/firestore';
-import { currentUserId, requireRole } from '../authorization';
+import { authorizeFreshRole, currentUserId, type KlarRole } from '../authorization';
 import { logSafeFailure } from '../safeErrorLog';
 import {
   beginVerificationDeletionHold,
@@ -87,7 +87,7 @@ function statusForError(error: unknown): number {
   return 503;
 }
 
-function rolesForHoldField(field: VerificationDeletionHoldField): Parameters<typeof requireRole> {
+function rolesForHoldField(field: VerificationDeletionHoldField): KlarRole[] {
   if (field === 'legalHoldActive') return ['trust_safety', 'admin', 'super_admin'];
   if (field === 'moderationHoldActive') return ['moderator', 'trust_safety', 'admin', 'super_admin'];
   // Account erasure state is written by the account-erasure workflow, not by
@@ -95,21 +95,17 @@ function rolesForHoldField(field: VerificationDeletionHoldField): Parameters<typ
   return [];
 }
 
-function authorizeHoldField(
+async function authorizeHoldField(
   req: Request,
   res: Response,
   field: VerificationDeletionHoldField,
-): boolean {
+): Promise<boolean> {
   const roles = rolesForHoldField(field);
   if (roles.length === 0) {
     res.status(403).json({ code: 'verification_deletion_hold_field_internal_only' });
     return false;
   }
-  let allowed = false;
-  requireRole(...roles)(req, res, () => {
-    allowed = true;
-  });
-  return allowed;
+  return authorizeFreshRole(req, res, roles);
 }
 
 export function createVerificationDeletionHoldRouter(
@@ -159,7 +155,7 @@ export function createVerificationDeletionHoldRouter(
     }
 
     const selectedField = holdField as VerificationDeletionHoldField;
-    if (!authorizeHoldField(req, res, selectedField)) return;
+    if (!(await authorizeHoldField(req, res, selectedField))) return;
 
     try {
       const db = deps.getDb();

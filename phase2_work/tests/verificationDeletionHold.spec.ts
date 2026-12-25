@@ -20,6 +20,15 @@ vi.mock('../src/server/platform/verificationDeletionFence', () => ({
   confirmVerificationDeletionHold: holdMocks.confirmVerificationDeletionHold,
 }));
 
+const rbacAuth = vi.hoisted(() => ({ getUser: vi.fn(), getAuth: vi.fn() }));
+vi.mock('firebase-admin/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('firebase-admin/auth')>()),
+  getAuth: rbacAuth.getAuth,
+}));
+vi.mock('../src/server/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/server/db')>()),
+  getServerFirebaseApp: () => ({ name: 'verification-deletion-hold-test' }),
+}));
 import { createVerificationDeletionHoldRouter } from '../src/server/routes/verificationDeletionHold';
 
 const OBJECT_KEY = 'a'.repeat(64);
@@ -85,7 +94,10 @@ async function postHold(input: {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    req.user = { uid: 'moderator-1', role: input.role ?? 'moderator' } as unknown as typeof req.user;
+    const role = input.role ?? 'moderator';
+    rbacAuth.getUser.mockReset().mockResolvedValue({ uid: 'moderator-1', disabled: false, customClaims: { role } });
+    rbacAuth.getAuth.mockReset().mockReturnValue({ getUser: rbacAuth.getUser });
+    req.user = { uid: 'moderator-1', role } as unknown as typeof req.user;
     next();
   });
   app.use(createVerificationDeletionHoldRouter({
