@@ -124,9 +124,18 @@ function usage(): string {
     '--evidence-not-after <ISO-8601-with-timezone>';
 }
 
+export function resolveEvidenceFilePath(
+  evidencePath: string,
+  initCwd = process.env.INIT_CWD,
+  fallbackCwd = process.cwd(),
+): string {
+  const invocationCwd = initCwd?.trim() || fallbackCwd;
+  return resolve(invocationCwd, evidencePath);
+}
+
 async function main(args = process.argv.slice(2)): Promise<void> {
   const options = parseCliArguments(args);
-  const raw = await readFile(resolve(options.evidencePath), 'utf8');
+  const raw = await readFile(resolveEvidenceFilePath(options.evidencePath), 'utf8');
   const evidence: unknown = JSON.parse(raw);
   const result = validateAccessibilityManualEvidence(
     evidence,

@@ -83,6 +83,124 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-bun-1.4.5-java-21-${{ hashFiles('phase2_work/bun.lock', 'phase2_work/functions/package-lock.json') }}
       - name: Install dependencies
         run: bun ci
+      - name: Smoke-test npm run a11y:evidence INIT_CWD contract
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tmp_dir="$(mktemp -d "$RUNNER_TEMP/klar-a11y-smoke-XXXXXX")"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          evidence_file="$tmp_dir/preview-evidence.json"
+          probe_file="$tmp_dir/print-init-cwd.cjs"
+
+          cat > "$evidence_file" <<'JSON'
+          {
+            "schemaVersion": 2,
+            "standard": "WCAG 2.2 AA",
+            "buildSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "environment": "preview",
+            "evaluatedAt": "2026-09-29T18:00:00Z",
+            "scope": {
+              "product": "Klar web app",
+              "environments": ["Linux CI synthetic fixture"],
+              "flows": ["synthetic a11y:evidence INIT_CWD smoke"]
+            },
+            "reviewer": {
+              "name": "Independent Accessibility Reviewer",
+              "role": "Accessibility specialist"
+            },
+            "implementer": {
+              "name": "CI Synthetic Fixture Generator"
+            },
+            "checks": [
+              { "area": "keyboard", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "screen_reader", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "reflow_zoom", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "visual", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "motion", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "input", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] },
+              { "area": "cognitive", "status": "pass", "environments": ["Linux CI synthetic fixture"], "notes": "Synthetic smoke fixture only; not a manual conformance claim.", "evidenceLinks": ["https://evidence.invalid/item"] }
+            ],
+            "findings": [],
+            "conclusion": "pass"
+          }
+          JSON
+
+          printf '%s\n' 'console.log("[INIT_CWD_PROBE] " + (process.env.INIT_CWD || "<unset>"));' > "$probe_file"
+          repo_root="$(pwd)"
+          expected_phase2_work="$(cd phase2_work && pwd)"
+          rel_root="$(node -e 'const path = require("node:path"); process.stdout.write(path.relative(process.cwd(), path.resolve(process.argv[1])));' "$evidence_file")"
+          rel_pw="$(node -e 'const path = require("node:path"); process.stdout.write(path.relative(path.resolve("phase2_work"), path.resolve(process.argv[1])));' "$evidence_file")"
+          build_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          common_args=(
+            --expected-build-sha "$build_sha"
+            --approved-evidence-hosts evidence.invalid
+            --evidence-not-before 2026-09-29T00:00:00Z
+            --evidence-not-after 2026-09-29T23:59:59Z
+          )
+
+          if [ -d node_modules ]; then
+            echo 'Refusing to run case B because repository-root node_modules already exists; this smoke must not install root dependencies.'
+            exit 1
+          fi
+
+          set +e
+          case_a_output="$(cd phase2_work && NODE_OPTIONS="--require=$probe_file" npm run a11y:evidence -- --evidence-path "$rel_pw" "${common_args[@]}" --expected-environment preview 2>&1)"
+          case_a_rc=$?
+          set -e
+          printf '%s\n' "$case_a_output"
+          case_a_init_cwd="$(printf '%s\n' "$case_a_output" | sed -n 's/^\[INIT_CWD_PROBE\] //p' | tail -n 1)"
+          case_a_last_line="$(printf '%s\n' "$case_a_output" | tail -n 1)"
+          printf 'CASE_A_EXIT=%s\nCASE_A_INIT_CWD=%s\nCASE_A_LAST_LINE=%s\n' "$case_a_rc" "$case_a_init_cwd" "$case_a_last_line"
+          if [ "$case_a_rc" -ne 0 ]; then
+            echo 'Case A failed; the phase2_work npm invocation must succeed.'
+            exit 1
+          fi
+          if [ "$case_a_init_cwd" != "$expected_phase2_work" ]; then
+            echo "Case A INIT_CWD mismatch: expected $expected_phase2_work."
+            exit 1
+          fi
+
+          set +e
+          case_b_output="$(NODE_OPTIONS="--require=$probe_file" npm run a11y:evidence -- --evidence-path "$rel_root" "${common_args[@]}" --expected-environment preview 2>&1)"
+          case_b_rc=$?
+          set -e
+          printf '%s\n' "$case_b_output"
+          case_b_init_cwd="$(printf '%s\n' "$case_b_output" | sed -n 's/^\[INIT_CWD_PROBE\] //p' | tail -n 1)"
+          case_b_last_line="$(printf '%s\n' "$case_b_output" | tail -n 1)"
+          printf 'CASE_B_ROOT_EXIT=%s\nCASE_B_INIT_CWD=%s\nCASE_B_LAST_LINE=%s\n' "$case_b_rc" "$case_b_init_cwd" "$case_b_last_line"
+
+          set +e
+          case_c_output="$(NODE_OPTIONS="--require=$probe_file" npm --prefix phase2_work run a11y:evidence -- --evidence-path "$rel_root" "${common_args[@]}" --expected-environment preview 2>&1)"
+          case_c_rc=$?
+          set -e
+          printf '%s\n' "$case_c_output"
+          case_c_init_cwd="$(printf '%s\n' "$case_c_output" | sed -n 's/^\[INIT_CWD_PROBE\] //p' | tail -n 1)"
+          case_c_last_line="$(printf '%s\n' "$case_c_output" | tail -n 1)"
+          printf 'CASE_C_EXIT=%s\nCASE_C_INIT_CWD=%s\nCASE_C_LAST_LINE=%s\n' "$case_c_rc" "$case_c_init_cwd" "$case_c_last_line"
+          if [ "$case_c_rc" -ne 0 ]; then
+            echo 'Case C failed; npm --prefix phase2_work from the repository root must succeed.'
+            exit 1
+          fi
+          if [ "$case_c_init_cwd" != "$repo_root" ]; then
+            echo "Case C INIT_CWD mismatch: expected $repo_root."
+            exit 1
+          fi
+
+          set +e
+          case_d_output="$(cd phase2_work && NODE_OPTIONS="--require=$probe_file" npm run a11y:evidence -- --evidence-path "$rel_pw" "${common_args[@]}" --expected-environment staging 2>&1)"
+          case_d_rc=$?
+          set -e
+          printf '%s\n' "$case_d_output"
+          case_d_init_cwd="$(printf '%s\n' "$case_d_output" | sed -n 's/^\[INIT_CWD_PROBE\] //p' | tail -n 1)"
+          case_d_last_line="$(printf '%s\n' "$case_d_output" | tail -n 1)"
+          printf 'CASE_D_EXIT=%s\nCASE_D_INIT_CWD=%s\nCASE_D_LAST_LINE=%s\n' "$case_d_rc" "$case_d_init_cwd" "$case_d_last_line"
+          if [ "$case_d_rc" -eq 0 ]; then
+            echo 'Case D unexpectedly accepted preview evidence for staging.'
+            exit 1
+          fi
+          echo 'Case D rejected preview evidence for staging as expected.'
       - name: Install Functions dependencies
         if: steps.scope.outputs.full == 'true'
         run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund

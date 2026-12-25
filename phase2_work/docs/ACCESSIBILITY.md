@@ -55,9 +55,17 @@ A public WCAG conformance statement or VPAT/ACR requires a completed manual matr
 
 For manual accessibility evidence, use `docs/accessibility-evidence.template.json` as the starting record. Its canonical contract is `schemaVersion: 2` and a top-level deployment `environment` of `preview`, `staging`, or `production`. Preview is a separate **non-release** context: evidence marked `preview` validates only when the trusted expected environment is also `preview`; it can never satisfy a staging or production evaluation and cannot grant release or production approval.
 
+Relative `--evidence-path` values resolve against the directory from which npm was originally invoked (`INIT_CWD`). Absolute paths remain supported. If `INIT_CWD` is unset or blank (for example, direct `bun` or `tsx` execution), relative paths fall back to `process.cwd()`.
+
 From the repository root, validate a completed record with all six explicit inputs:
 
-    npm run a11y:evidence -- --evidence-path phase2_work/path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
+    npm --prefix phase2_work run a11y:evidence -- --evidence-path phase2_work/path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
+
+The direct invocation from `phase2_work/` shown below is also supported. A bare repository-root invocation without `--prefix phase2_work` is not currently supported because the repository root has no `node_modules/tsx` installation (Linux CI: exit 127, `sh: 1: tsx: not found`).
+
+From `phase2_work/`, pass the path relative to `phase2_work/`:
+
+    npm run a11y:evidence -- --evidence-path path/to/completed-accessibility-evidence.json --expected-build-sha <exact-40-char-build-sha> --expected-environment production --approved-evidence-hosts evidence.example.com --evidence-not-before 2026-09-29T00:00:00Z --evidence-not-after 2026-09-29T23:59:59Z
 
 Use a comma-separated list of exact hostnames for `--approved-evidence-hosts`; wildcards, empty host lists, missing arguments, and unbounded time windows are rejected. The expected environment and time bounds must be trusted inputs for the evaluation, not copied blindly from the evidence file. The validator requires the evidence buildSha to match the exact build SHA, a declared scope, a reviewer independent from the implementer, all seven canonical manual matrix areas marked `pass` with notes and approved HTTPS evidence links, and no unresolved Blocker/High findings. A template or partially completed record intentionally fails.
 
