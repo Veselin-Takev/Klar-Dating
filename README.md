@@ -36,7 +36,7 @@ The green checks do not constitute Enterprise readiness, WCAG certification, or 
 ## Requirements
 
 - Node.js **22.23.3** or a compatible Node 22 release satisfying `phase2_work/package.json#engines`
-- Bun 1.4.5 for the app dependency graph; npm 10.9.2 for Functions
+- Bun 1.5.0 for the app dependency graph; npm 10.9.2 for Functions
 - Java 21 for Firebase emulators
 - Docker for production-image verification
 - Firebase project with Auth, Firestore, and Storage
@@ -44,23 +44,28 @@ The green checks do not constitute Enterprise readiness, WCAG certification, or 
 
 ## Local development
 
-Install the locked dependency graph:
+Run this from the repository root in Windows PowerShell:
 
-```bash
-cd phase2_work
+```powershell
+Set-Location .\phase2_work
 bun ci
-```
-
-Create the local environment file from the checked-in example. Never commit the result:
-
-```bash
-cp .env.example .env.local
+if (-not (Test-Path .env.local)) {
+    Copy-Item .env.example .env.local
+}
 npm run dev:lokal
 ```
 
-For an isolated Auth and Firestore emulator environment, use the same `npm run dev:lokal` path. Emulator traffic must use an isolated `demo-*` project and the default database; it must never point at production.
+The local launcher starts the Auth, Firestore, and Storage emulators against the
+isolated `demo-klar` project. Use synthetic data only; do not replace the demo
+project with a real Firebase project.
 
-See [Developer guide](phase2_work/docs/DEVELOPMENT.md) for emulator usage, validation commands, architecture boundaries, and contribution rules.
+For browser E2E, stop any manually started local server with Ctrl+C before
+running `npx playwright test`. Playwright then owns server startup and applies
+the test-only environment configured in `playwright.config.ts`.
+
+See [Developer guide](phase2_work/docs/DEVELOPMENT.md) for the exact emulator startup contract,
+Playwright environment isolation, validation commands, architecture
+boundaries, and contribution rules.
 
 ## Quality gates
 
@@ -75,7 +80,7 @@ npx playwright test
 npm run build
 ```
 
-CI also verifies secret hygiene, high/critical dependency findings in the full and production graphs, emulator-backed tests, and the production container. CI and local emulator work use Java 21 with Firebase CLI 15.30.2.
+CI also verifies secret hygiene, high/critical dependency findings in the full and production graphs, emulator-backed tests, and the production container. CI and local emulator work use Java 21 with Firebase CLI 15.31.0.
 
 ## Security and secrets
 
