@@ -36,4 +36,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-process.stdout.write(`CI toolchain pin gate PASS: supported GitHub workflows pin Node ${expectedNode} and Bun 1.5.0.\n`);
+fs.writeSync(1, `CI toolchain pin gate PASS: supported GitHub workflows pin Node ${expectedNode} and Bun 1.5.0.\n`);
