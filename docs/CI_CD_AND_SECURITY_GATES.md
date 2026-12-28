@@ -873,16 +873,36 @@ After toolchain-pin checks passed on the first remediation head, CI found a seco
 - Local verification (`bun 1.4.5`, Windows PowerShell 5.1): `bun install --frozen-lockfile` ExitCode `0` (`1574` installs / `1433` packages); `bun audit --prod --audit-level=high` ExitCode `0` (`549` packages, `0` High/Critical, `8` below high); `bun audit --audit-level=high` ExitCode `1` (`21` high, `tar@7.5.24` only — `parse5` cleared); `check:dependency-locks` ExitCode `0`; `check:firebase-tools-tar` ExitCode `0` (`1/1`); Vitest smoke `6/6` files (`32/32` tests) ExitCode `0`; `typecheck` ExitCode `0`; `build` ExitCode `0` (bundle budget passed, `dist/server.cjs` `826.3kb`). Full `test:ci`, WCAG, Enterprise Compliance Audit, and Vercel preview verification run on the pull request.
 - Out of scope: repository-root `bun.lock` also resolves `parse5@8.0.1` (tracked under #464); dev-only `node-gyp/tar@7.5.24` (`21` high advisories) remains tracked under #470 (related: #440); the `8` moderate production advisories remain tracked under #460. Governance flag remains `productionApproved=false` (NO-GO).
 
-## Bun 1.5.0 toolchain migration — validation status (2026-12-28)
+## Bun 1.5.0 toolchain migration — exact-head validation status (2026-12-28)
 
-The repository's target Bun version is `1.5.0`. The migration updates both Docker build contexts to the same immutable image digest (`oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8`), both package-manager declarations, policy/checker fixtures, Codespaces and local preflight, all six GitHub Actions workflows, and both GitLab CI files. The `oven-sh/setup-bun` action remains pinned to immutable SHA `0c5077e51419868618aeaa5fe8019c62421857d6`; workflow version values and Bun-version cache keys are aligned to `1.5.0`.
+The repository target is Bun `1.5.0`. Both Docker build contexts use the same immutable image digest (`oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8`); both package-manager declarations, central Docker/toolchain policies, tests, Codespaces bootstrap, local preflight, six GitHub Actions workflows and both GitLab CI files are aligned. The `oven-sh/setup-bun` action remains pinned to immutable SHA `0c5077e51419868618aeaa5fe8019c62421857d6`.
 
-- Core migration commit prepared for PR #482: `5411fa3484e85d1b1bc88988e95c1aa7742855c7` (parent `cdbef769ba64e752511a14650757592bacd030a3`).
-- Windows workflow revision prepared for PR #481: `a08ac015059be84e3d68c90e5588d838c8b88d35`.
-- Frozen dependency lockfiles are unchanged by design. CI must demonstrate that Bun 1.5.0 installs the existing committed graph without rewriting `bun.lock`; container builds must use the exact pinned digest.
-- The previous Windows run #52381102818 used Bun 1.4.5 and is retained as historical evidence only. A new native Windows emulator/Playwright run is required for Bun 1.5.0.
-- **Current disposition:** migration commits are prepared but not yet published; exact-head CI, compliance/security audit, container build and Windows acceptance are therefore pending, not passed. The full supply-chain audit remains separately reported according to the existing policy; do not suppress findings or downgrade hard-fail checks.
-- Bun 1.5.0 release notes: [official release notes](https://bun.sh/blog/release-notes/bun-v1.5.0). Documented behavior changes include `Bun.serve()`/`bun build` defaults, CLDR 49 locale formatting and Windows native-addon compatibility. Code review found no direct `Bun.serve()`/`Bun.build()` API usage or direct `zeromq`, `deasync`, or `koffi` dependency; exact-head regression and Windows testing remain required.
+### PR stack
+
+| PR | Base | Exact head | Change set |
+|---|---|---|---|
+| [#482](https://github.com/Veselin-Takev/Klar-Dating/pull/482) | `main@c9361f649ac4d60b1f0da217c0ad6cfe9839294f` | `a872e5b75ed2d0f98df8fd86df8e1c25022ad6c1` | 24 toolchain / policy files |
+| [#481](https://github.com/Veselin-Takev/Klar-Dating/pull/481) | #482 at `a872e5b75ed2d0f98df8fd86df8e1c25022ad6c1` | `1966968cd8887150e0d334e94da09b4d370f4eb3` | Windows acceptance workflow only |
+| [#480](https://github.com/Veselin-Takev/Klar-Dating/pull/480) | #481 at `1966968cd8887150e0d334e94da09b4d370f4eb3` | `978273906d481a9e4772db85ac70e2ae42600c3c` | Six Markdown files |
+
+All PRs remain Draft / Open / Unmerged and mergeable. The current `main` ref remains `c9361f649ac4d60b1f0da217c0ad6cfe9839294f`.
+
+### Required gates — exact-head results
+
+- Compliance & Security Audit completed **SUCCESS** on all three exact heads: #482 [run #52399111926](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399111926), #481 [run #52399139782](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399139782), #480 [run #52399154937](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399154937). Frozen install, Quality/TypeScript, Unit Tests, Compliance & Security, Gitleaks, production dependency High+ audit and Production Build passed.
+- Production dependency audit checked 549 packages and found no High/Critical issues (8 below the High threshold). Full Supply-Chain Audit including development dependencies reported 21 High `tar` findings as **ADVISORY** under existing policy. Do not suppress or downgrade the production gate.
+- WCAG 2.2 AA Accessibility Gate completed **SUCCESS** on all three exact heads: #482 [run #52399112169](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399112169), #481 [run #52399139860](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399139860), #480 [run #52399154974](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399154974).
+- Enterprise CI was still in progress at this snapshot. On #482 [run #52399112169](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399112169), lint, Enterprise static gates, TypeScript, Functions build, Unit Tests, app Build and Production Smoke passed; Browser Acceptance remained in progress. On #481 [run #52399139860](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399139860) and #480 [run #52399154974](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399154974), lint, Enterprise static gates, TypeScript and Functions build passed; Unit Tests remained in progress. Do not count either incomplete validate job as SUCCESS.
+- Native Windows Bun 1.5.0 acceptance: PR #481 [Windows run #52399139765](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52399139765) passed frozen install, pinned-toolchain verification, emulator-port preflight and Chromium installation. Emulator-backed Playwright E2E remained in progress. The platform gate stays OPEN until exact-head success.
+- Vercel Preview is **SUCCESS** for #482 ([Preview](https://vercel.com/ves3/klar-dating/Gfq4ccAFedeJRou8ZZP14PK6hCJo)), #481 ([Preview](https://vercel.com/ves3/klar-dating/Cxu4asxPhyD2xoVpHBVwM3EjkADr)) and #480 ([Preview](https://vercel.com/ves3/klar-dating/9HNCL5u8JPamjDmzMc454dzqreHa)); these are previews, not production evidence.
+
+The ESLint ratchet blocker on earlier intermediate heads was fixed by using `fs.writeSync` via the already-imported `node:fs` module. All three current heads passed diff-scoped ESLint and Markdownlint. The Compliance & Security workflow now runs on pull requests regardless of base branch while push remains main/release-only; the Windows PR trigger likewise supports stacked bases while retaining its path filter and main-only push trigger.
+
+### Lockfiles and compatibility
+
+The root and Phase-2 Bun lockfiles and Functions npm lockfile are unchanged. Bun 1.5.0 frozen installs succeeded in the exact-head audit workflows. The official [Bun 1.5.0 release notes](https://bun.sh/blog/release-notes/bun-v1.5.0) document changes to `Bun.serve()` / `bun build` defaults, CLDR 49 locale output and Windows native-addon compatibility. Source review found no direct `Bun.serve()` / `Bun.build()` usage or direct `zeromq`, `deasync` or `koffi` dependency; native Windows E2E is still required. Historical Windows run #52381102818 used Bun 1.4.5 and is not evidence for this migration.
+
+`productionApproved=false`; production remains **NO-GO**. All P0 and Go-Live gates remain open. No live cloud or production mutation is authorized or evidenced. Manual WCAG/assistive-technology acceptance and independent review remain separate requirements.
 
 ## PR #479 — Windows-compatible emulator and Playwright startup (2026-12-28)
 
