@@ -15,7 +15,7 @@ const valid = `jobs:
           node-version: '22.23.3'
       - uses: oven-sh/setup-bun@${APPROVED_SETUP_BUN}
         with:
-          bun-version: '1.4.5'
+          bun-version: '1.5.0'
 `;
 
 test('accepts exact active immutable action pins', () => {
@@ -31,9 +31,9 @@ test('rejects extra setup-node step with unapproved pin', () => {
 test('rejects commented-out Bun pin', () => {
   const tampered = valid.replace(`      - uses: oven-sh/setup-bun@${APPROVED_SETUP_BUN}
         with:
-          bun-version: '1.4.5'`, `# - uses: oven-sh/setup-bun@${APPROVED_SETUP_BUN}
+          bun-version: '1.5.0'`, `# - uses: oven-sh/setup-bun@${APPROVED_SETUP_BUN}
         with:
-          bun-version: '1.4.5'`);
+          bun-version: '1.5.0'`);
   assert.ok(checkWorkflowToolchain(tampered, 'ci.yml').some(x => x.includes('setup-bun')));
 });
 test('rejects wrong active Node version', () => {
@@ -41,7 +41,7 @@ test('rejects wrong active Node version', () => {
 });
 
 test('rejects mixed, missing or mutable Bun versions despite an approved comment', () => {
-  for (const altered of [valid.replace("bun-version: '1.4.5'", "bun-version: '1.4.2'"), valid.replace("bun-version: '1.4.5'", "bun-version: latest"), valid.replace("bun-version: '1.4.5'", "# bun-version: '1.4.5'"), valid + "\n          bun-version: '1.4.2'\n"]) {
-    assert.ok(checkWorkflowToolchain(altered, 'ci.yml').some(x => x.includes('Bun 1.4.5')));
+  for (const altered of [valid.replace("bun-version: '1.5.0'", "bun-version: '1.4.2'"), valid.replace("bun-version: '1.5.0'", "bun-version: latest"), valid.replace("bun-version: '1.5.0'", "# bun-version: '1.5.0'"), valid + "\n          bun-version: '1.4.2'\n"]) {
+    assert.ok(checkWorkflowToolchain(altered, 'ci.yml').some(x => x.includes('Bun 1.5.0')));
   }
 });
