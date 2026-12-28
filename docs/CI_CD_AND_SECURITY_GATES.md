@@ -880,7 +880,7 @@ The repository target is Bun `1.5.0`. Both Docker build contexts use the same im
 ### PR stack
 
 | PR | Base | Exact head | Change set |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [#482](https://github.com/Veselin-Takev/Klar-Dating/pull/482) | `main@c9361f649ac4d60b1f0da217c0ad6cfe9839294f` | `a872e5b75ed2d0f98df8fd86df8e1c25022ad6c1` | 24 toolchain / policy files |
 | [#481](https://github.com/Veselin-Takev/Klar-Dating/pull/481) | #482 at `a872e5b75ed2d0f98df8fd86df8e1c25022ad6c1` | `1966968cd8887150e0d334e94da09b4d370f4eb3` | Windows acceptance workflow only |
 | [#480](https://github.com/Veselin-Takev/Klar-Dating/pull/480) | #481 at `1966968cd8887150e0d334e94da09b4d370f4eb3` | `978273906d481a9e4772db85ac70e2ae42600c3c` | Six Markdown files |
