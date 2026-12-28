@@ -345,13 +345,13 @@ PR [#397](https://github.com/Veselin-Takev/Klar-Dating/pull/397) merged into `ma
 
 ## 5-minute quickstart
 
-Prerequisites: Node.js **22.23.3**, Bun **1.4.5**, Java 21 for Firebase Emulator workflows.
+Prerequisites: Node.js **22.23.3**, Bun **1.5.0**, Java 21 for Firebase Emulator workflows.
 
 ```bash
 git clone https://github.com/Veselin-Takev/Klar-Dating.git
 cd Klar-Dating/phase2_work
 node --version       # v22.23.3
-bun --version        # 1.4.5
+bun --version        # 1.5.0
 bun ci               # frozen install from committed lockfile
 bun run check:ci-toolchain-pins
 bun run typecheck
@@ -914,3 +914,70 @@ The first CI run after setup-node/toolchain remediation passed the pin checks bu
   7. Cognitive accessibility: consistent instructions, time limits and authentication burden across critical journeys.
 - Record manual evidence against the exact post-sync build SHA, including date, browsers/assistive-technology versions, user flows, defects, evidence links and an independent reviewer. No manual result is inferred from CI. Independent technical review remains outstanding; PR remains Draft/Open/Unmerged until review and explicit owner approval.
 - `productionApproved=false`; production remains **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, scheduler, secret, token, deployment or production mutation is authorized.
+
+## PR #479 — Windows-safe local emulator and Playwright startup (2026-12-28)
+
+- PR [#479](https://github.com/Veselin-Takev/Klar-Dating/pull/479) merged on
+  2026-12-28. Merge commit:
+  `c9361f649ac4d60b1f0da217c0ad6cfe9839294f`. The current `main` ref was
+  verified identical to this commit before this documentation update.
+- Final PR head:
+  `4fb53af4f83ad6f9e7445bd2c4c34a7443de4fca`. The implementation changed
+  exactly three paths: `phase2_work/package.json`,
+  `phase2_work/playwright.config.ts`, and
+  `phase2_work/scripts/run-local-server.mjs`. No dependency manifest version,
+  lockfile, application workflow or production runtime configuration changed.
+- Exact-head PR evidence:
+  - Klar Enterprise CI [run #52368790623](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52368790623)
+    completed SUCCESS on the final PR head. Browser Acceptance and the
+    WCAG 2.2 AA Accessibility Gate completed successfully.
+  - Enterprise Compliance & Security Audit Gate
+    [run #52368790495](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52368790495)
+    completed SUCCESS on the same head. The hard-fail checks passed; the
+    full supply-chain audit including development dependencies was reported
+    as advisory.
+- Post-merge evidence on the merge commit:
+  - Klar Enterprise CI [run #52371255128](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52371255128)
+    completed SUCCESS on exact `head_sha=c9361f649ac4d60b1f0da217c0ad6cfe9839294f`.
+    The `validate` job, Browser Acceptance step, and WCAG 2.2 AA gate passed.
+  - Enterprise Compliance & Security Audit Gate
+    [run #52371255126](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52371255126)
+    completed SUCCESS on that same merge SHA. Frozen dependency installation,
+    TypeScript/quality, unit tests, compliance/security, Gitleaks, the
+    production High+ dependency gate, and production build passed. The full
+    supply-chain audit including development dependencies remains advisory.
+    Its PR-comment publication step was skipped on the `push` event and is
+    not represented as a passed check.
+  - Both post-merge workflows used `ubuntu-latest`.
+- **Native Windows acceptance: CLOSED for the automated CI platform gate** on exact PR #481 head `5175373cefb67b06fb72260e8ccee6a7ab4d14d3`.
+  - Windows workflow [run #52381102818](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102818): **SUCCESS** on Windows Server 2025. All steps passed: pinned Node.js `22.23.3`, Bun `1.4.5`, Java `21.0.13`, Firebase CLI `15.31.0`; frozen `bun ci`; emulator port preflight (`3000`, `4000`, `8080`, `9099`, `9199`); Chromium installation; and Playwright E2E against the Firebase Auth, Firestore and Storage emulators.
+  - Playwright completed **60/60 tests passed** (`60 passed`, one worker, approximately 5.3 minutes). The configured Playwright web server reached readiness at `http://127.0.0.1:3000/api/health`; emulator/browser execution completed without failure.
+  - The initial Windows failure was the `.cmd` shim invocation. The corrected workflow uses `bun run firebase --version`; the exact workflow log confirms Firebase CLI `15.31.0` and successful completion of the toolchain verification step.
+  - Local corroboration (Windows PowerShell 5.1, `E:\repos\Klar-Dating\phase2_work`): `bun run firebase --version` returned `15.31.0`, `$LASTEXITCODE=0`.
+- Same exact PR #481 head: Klar Enterprise CI [run #52381102808](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102808) **SUCCESS**, including `validate`, Browser Acceptance and WCAG 2.2 AA Accessibility Gate. Enterprise Compliance & Security Audit [run #52381102772](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102772) **SUCCESS**; hard-fail checks passed. Full supply-chain audit including dev dependencies remains advisory.
+- This closes the automated native-Windows acceptance gap for the workflow. It does not constitute manual cross-browser/accessibility sign-off, independent review, release approval or production authorization.
+- `productionApproved=false`; production remains **NO-GO**. All P0
+  #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN.
+  No live Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler,
+  secret, token, deployment or production mutation was performed.
+
+## PR #480 — exact-head documentation validation (2026-12-28)
+
+- Documentation PR: [#480](https://github.com/Veselin-Takev/Klar-Dating/pull/480), branch `docs/windows-emulator-playwright-postmerge`, base `main@c9361f649ac4d60b1f0da217c0ad6cfe9839294f`.
+- Exact documentation head at validation: `e0a9a293c633f822388a8bbfdd3caeeaf3b93681`; compare against main: **3 ahead / 0 behind**. Exactly five Markdown paths are in the PR diff: `README.md`, `phase2_work/README.md`, `phase2_work/docs/DEVELOPMENT.md`, `docs/HANDOVER_STATUS.md`, and `docs/CI_CD_AND_SECURITY_GATES.md`.
+- Klar Enterprise CI [run #52384687267](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52384687267): **SUCCESS** on the exact head. The `validate` and WCAG 2.2 AA jobs passed; the validation job includes the diff-scoped ESLint and Markdownlint ratchets, enterprise static gates, typecheck, Functions build, tests, app build, production smoke and Browser Acceptance.
+- Enterprise Compliance & Security Audit Gate [run #52384687286](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52384687286): **SUCCESS** on the same exact head. Frozen dependency installation, quality/TypeScript, unit tests, compliance/security, Gitleaks, production dependency audit (High+ hard-fail) and production build passed. Full supply-chain audit including development dependencies remains advisory; the PR-comment publication job completed successfully.
+- Vercel Preview status for the same head: **SUCCESS** (deployment completed); this is a Preview, not a production deployment.
+- The underlying native Windows acceptance evidence is PR #481 Windows workflow [run #52381102818](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102818): Windows Server 2025, pinned Node.js 22.23.3 / Bun 1.4.5 / Java 21.0.13 / Firebase CLI 15.31.0, emulator port preflight, Chromium installation and 60/60 Playwright E2E tests passed. See the Windows acceptance record above.
+- Disposition: the documentation PR's exact-head automated CI and audit gates passed. PR #480 remains **Draft / Open / Unmerged** pending independent review and explicit merge authorization. No manual cross-browser/assistive-technology sign-off is inferred.
+- `productionApproved=false`; production remains **NO-GO**. All P0 #47/#48/#55/#56/#70/#202/#254/#371/#373/#374 and Go-Live #8 remain OPEN. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed.
+
+## Bun 1.5.0 toolchain migration — coordinated PR stack (2026-12-28)
+
+- Core migration prepared on PR #482 branch `dependabot/docker/phase2_work/container-dependencies-d43f4c2ead`: commit `5411fa3484e85d1b1bc88988e95c1aa7742855c7`, parented by Dependabot head `cdbef769ba64e752511a14650757592bacd030a3`.
+- The migration aligns both Docker build stages, both `packageManager` declarations, centralized Docker/toolchain policies and tests, Codespaces bootstrap/preflight, six GitHub Actions workflows, and both GitLab CI files on Bun `1.5.0`. The setup-bun action remains pinned to immutable SHA `0c5077e51419868618aeaa5fe8019c62421857d6`; its requested version and the cache keys are updated.
+- Both Dockerfiles use `oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8`. Root and Phase-2 `bun.lock` files and the Functions npm lockfile are intentionally unchanged; frozen-install CI must prove compatibility.
+- Coordinated Windows workflow revision prepared as `a08ac015059be84e3d68c90e5588d838c8b88d35`, with Bun `1.5.0`; its native Windows run has not yet been executed on that head. Prior PR #481 run #52381102818 is Bun 1.4.5 historical evidence only.
+- **Validation state:** commits are prepared but not yet published to their PR branches; no Bun 1.5.0 CI, Docker build, Codespaces bootstrap, or Windows E2E result is claimed. Do not mark the migration accepted until all exact-head checks pass.
+- Bun 1.5.0 release notes document changes to `Bun.serve()`/`bun build` defaults, CLDR 49 locale output and Windows native-addon compatibility. The code review found no direct `Bun.serve()`/`Bun.build()` API use or direct `zeromq`, `deasync`, or `koffi` dependency. Full test and Windows acceptance remain mandatory.
+- `productionApproved=false`; production remains **NO-GO**. No live Cloud, IAM, Firebase, Firestore, Storage, Rules, TTL, scheduler, secret, token, deployment or production mutation was performed.

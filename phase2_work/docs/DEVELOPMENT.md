@@ -7,7 +7,7 @@ This guide is the shortest safe path from a clean checkout to a reviewable chang
 ## Prerequisites
 
 - Node.js 22.23.3 or a compatible Node 22 release satisfying `package.json#engines`
-- Bun 1.4.5 for the app; npm 10.9.2 for the separately locked Functions package
+- Bun 1.5.0 for the app; npm 10.9.2 for the separately locked Functions package
 - Java 21
 - Docker
 - Firebase CLI dependencies installed through `bun ci`
@@ -40,9 +40,56 @@ npm run dev:lokal
 
 Use the emulator path for feature and test work with synthetic data. Emulator hosts require a demo-prefixed project and use the default database; they cannot silently inherit the production project or named database. Database initialization failures return service unavailable rather than replacing durable storage.
 
+### Windows and Playwright-managed startup
+
+The local emulator command is designed to avoid shell-specific environment
+assignment syntax. From Windows PowerShell at the repository root:
+
+```powershell
+Set-Location .\phase2_work
+npm run dev:lokal
+```
+
+The script performs the port preflight, then runs Firebase Emulator Suite with
+project `demo-klar` and only Auth, Firestore, and Storage. Keep this demo project
+ID and synthetic data; do not substitute a real Firebase project. Firebase
+recommends demo projects because they have no live resources and prevent
+accidental interaction with non-emulated services
+([Firebase Emulator Suite guidance](https://firebase.google.com/docs/emulator-suite/connect_functions)).
+
+`scripts/run-local-server.mjs` imports `env` from `node:process`, sets
+`VITE_EMULATOR=true`, and only then dynamically imports `server.ts`. Do not
+replace this with POSIX-only inline assignments such as
+`VITE_EMULATOR=true node ...`, and do not set the emulator flag globally.
+
+For browser E2E, stop any manually started `dev:lokal` server with Ctrl+C, then
+run from `phase2_work/`:
+
+```powershell
+npx playwright test
+```
+
+Playwright owns startup through `webServer.command`, waits for
+`http://127.0.0.1:3000/api/health`, and supplies test-only values through
+`webServer.env` (`NODE_ENV`, `KLAR_TEST_SAFETY_MODE`,
+`ENABLE_FUNNEL_ANALYTICS`, and `CONSENT_AUDIT_SECRET`). Keep these values in
+the Playwright configuration; do not move them into shared shell, user or
+machine-wide environment settings. The configured audit secret is test-only,
+not a production secret. Stop manually started servers before E2E because
+local `reuseExistingServer` may otherwise reuse a process that was not started
+with the Playwright test environment. See
+[Playwright webServer configuration](https://playwright.dev/docs/test-webserver)
+and [Node.js process environment documentation](https://nodejs.org/api/process.html).
+
+The original native Windows acceptance baseline is recorded in PR #481 [run #52381102818](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102818): Windows Server 2025 with Bun 1.4.5 and 60/60 emulator-backed Playwright tests passed on workflow head `5175373cefb67b06fb72260e8ccee6a7ab4d14d3`. This is historical 1.4.5 evidence only; it is not evidence for the Bun 1.5.0 migration. The Windows workflow is being aligned with the new toolchain in the coordinated PR #481 stack, and its exact-head Windows run must pass before 1.5.0 Windows acceptance is marked complete. Continue to use `bun run firebase --version` for the local Firebase CLI check in PowerShell; invoking the `.cmd` shim directly is not portable across the workflow's shell resolution. See the [handover record](../../docs/HANDOVER_STATUS.md) and [CI/security gate evidence](../../docs/CI_CD_AND_SECURITY_GATES.md).
+
 For integrated cloud development, use Application Default Credentials and the explicit project/database configuration. Consent persistence requires a 32-character-or-longer signing secret; provision it through the secret manager for production.
 
 Browser Sentry tracing is disabled. Error reporting requires current consent and emits only allowlisted technical error fields. Do not re-enable default SDK integrations without reviewing their data flows.
+
+### Bun 1.5.0 migration considerations
+
+The repository toolchain is pinned to Bun 1.5.0. Bun's [official 1.5.0 release notes](https://bun.sh/blog/release-notes/bun-v1.5.0) document behavior changes including `Bun.serve()` and `bun build` defaults, CLDR 49 locale output, and native-addon compatibility differences on Windows. The current app build command runs Vite and esbuild, while the production runtime remains Node.js 22.23.3; repository source search found no direct `Bun.serve()` or `Bun.build()` API usage and no direct `zeromq`, `deasync` or `koffi` dependency. These scope checks do not replace the required frozen install, full tests, container build, and native Windows Playwright run on the exact migration head.
 
 ## Trust, chat and release contracts
 

@@ -354,7 +354,7 @@ The application dependency workspace is `phase2_work/`.
 | Tool | Required version | Source of truth |
 |---|---|---|
 | Node.js | `22.23.3` | `phase2_work/package.json#engines` and workflow `node-version` |
-| Bun | `1.4.5` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
+| Bun | `1.5.0` | `phase2_work/package.json#packageManager` and workflow `bun-version` |
 | Java | 21 | Firebase Emulator / CI setup |
 
 Install dependencies with `bun ci` using the committed lockfile. Do not use another Bun version or hand-edit `bun.lock`.
@@ -370,7 +370,7 @@ The package script runs policy regression tests and `scripts/check-ci-toolchain-
 - `actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1`
 - `oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6`
 - Node `22.23.3`
-- Bun `1.4.5`
+- Bun `1.5.0`
 
 ## Immutable GitHub Actions policy
 
@@ -872,3 +872,83 @@ After toolchain-pin checks passed on the first remediation head, CI found a seco
 - Transitive major update: `parse5@8.1.1` moves `entities` from `8.1.0` (`^8.0.0`) to `9.0.0` (`^9.0.0`, `engines.node >=20.19.0`; Klar CI pins Node `22.23.3`). `markdown-it@14.3.3` remains isolated on `entities@4.5.0`. No first-party source code imports `parse5` or `entities`.
 - Local verification (`bun 1.4.5`, Windows PowerShell 5.1): `bun install --frozen-lockfile` ExitCode `0` (`1574` installs / `1433` packages); `bun audit --prod --audit-level=high` ExitCode `0` (`549` packages, `0` High/Critical, `8` below high); `bun audit --audit-level=high` ExitCode `1` (`21` high, `tar@7.5.24` only — `parse5` cleared); `check:dependency-locks` ExitCode `0`; `check:firebase-tools-tar` ExitCode `0` (`1/1`); Vitest smoke `6/6` files (`32/32` tests) ExitCode `0`; `typecheck` ExitCode `0`; `build` ExitCode `0` (bundle budget passed, `dist/server.cjs` `826.3kb`). Full `test:ci`, WCAG, Enterprise Compliance Audit, and Vercel preview verification run on the pull request.
 - Out of scope: repository-root `bun.lock` also resolves `parse5@8.0.1` (tracked under #464); dev-only `node-gyp/tar@7.5.24` (`21` high advisories) remains tracked under #470 (related: #440); the `8` moderate production advisories remain tracked under #460. Governance flag remains `productionApproved=false` (NO-GO).
+
+## Bun 1.5.0 toolchain migration — validation status (2026-12-28)
+
+The repository's target Bun version is `1.5.0`. The migration updates both Docker build contexts to the same immutable image digest (`oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8`), both package-manager declarations, policy/checker fixtures, Codespaces and local preflight, all six GitHub Actions workflows, and both GitLab CI files. The `oven-sh/setup-bun` action remains pinned to immutable SHA `0c5077e51419868618aeaa5fe8019c62421857d6`; workflow version values and Bun-version cache keys are aligned to `1.5.0`.
+
+- Core migration commit prepared for PR #482: `5411fa3484e85d1b1bc88988e95c1aa7742855c7` (parent `cdbef769ba64e752511a14650757592bacd030a3`).
+- Windows workflow revision prepared for PR #481: `a08ac015059be84e3d68c90e5588d838c8b88d35`.
+- Frozen dependency lockfiles are unchanged by design. CI must demonstrate that Bun 1.5.0 installs the existing committed graph without rewriting `bun.lock`; container builds must use the exact pinned digest.
+- The previous Windows run #52381102818 used Bun 1.4.5 and is retained as historical evidence only. A new native Windows emulator/Playwright run is required for Bun 1.5.0.
+- **Current disposition:** migration commits are prepared but not yet published; exact-head CI, compliance/security audit, container build and Windows acceptance are therefore pending, not passed. The full supply-chain audit remains separately reported according to the existing policy; do not suppress findings or downgrade hard-fail checks.
+- Bun 1.5.0 release notes: [official release notes](https://bun.sh/blog/release-notes/bun-v1.5.0). Documented behavior changes include `Bun.serve()`/`bun build` defaults, CLDR 49 locale formatting and Windows native-addon compatibility. Code review found no direct `Bun.serve()`/`Bun.build()` API usage or direct `zeromq`, `deasync`, or `koffi` dependency; exact-head regression and Windows testing remain required.
+
+## PR #479 — Windows-compatible emulator and Playwright startup (2026-12-28)
+
+### Scope and final refs
+
+- PR [#479](https://github.com/Veselin-Takev/Klar-Dating/pull/479) merged
+  with commit
+  `c9361f649ac4d60b1f0da217c0ad6cfe9839294f`.
+- Exact final PR head:
+  `4fb53af4f83ad6f9e7445bd2c4c34a7443de4fca`.
+- The implementation is limited to `phase2_work/package.json`,
+  `phase2_work/playwright.config.ts`, and
+  `phase2_work/scripts/run-local-server.mjs`; no dependency versions or
+  lockfiles changed.
+
+### Exact-head pull-request gates
+
+- Klar Enterprise CI
+  [run #52368790623](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52368790623):
+  **SUCCESS** on the exact final PR head. Browser Acceptance and the
+  WCAG 2.2 AA Accessibility Gate passed.
+- Enterprise Compliance & Security Audit Gate
+  [run #52368790495](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52368790495):
+  **SUCCESS** on the same exact PR head. The required hard-fail checks
+  passed. The full supply-chain audit including development dependencies
+  was advisory, not a hard-fail gate.
+
+### Post-merge main gates
+
+- Main head and merge commit:
+  `c9361f649ac4d60b1f0da217c0ad6cfe9839294f`.
+- Klar Enterprise CI
+  [run #52371255128](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52371255128):
+  **SUCCESS** on that exact SHA. Both `validate` and the WCAG 2.2 AA
+  Accessibility Gate jobs passed; Browser Acceptance passed. Both jobs ran
+  on `ubuntu-latest`.
+- Enterprise Compliance & Security Audit Gate
+  [run #52371255126](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52371255126):
+  **SUCCESS** on the same exact SHA. Frozen install, quality/TypeScript,
+  unit tests, compliance/security, Gitleaks, production dependency audit
+  (High+ hard-fail threshold), and production build passed. The full
+  supply-chain audit including development dependencies remains advisory.
+  The reporting-only PR-comment job was skipped for this push-triggered run;
+  it is not counted as a passed gate.
+
+### Residual platform gate
+
+The PR #481 Windows workflow [run #52381102818](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102818) completed **SUCCESS** on exact head `5175373cefb67b06fb72260e8ccee6a7ab4d14d3` using **Windows Server 2025**. The pinned toolchain verification passed with Node.js `22.23.3`, Bun `1.4.5`, Java `21.0.13` and Firebase CLI `15.31.0`. Frozen dependency installation, emulator-port preflight (`3000`, `4000`, `8080`, `9099`, `9199`), Chromium installation, Playwright-managed server readiness at `http://127.0.0.1:3000/api/health`, and the emulator-backed Playwright suite all passed. Result: **60/60 Playwright tests passed** (one worker; approximately 5.3 minutes).
+
+The initial Windows run failed only at Firebase CLI executable resolution because it invoked `node_modules\\.bin\\firebase.cmd` directly. The workflow now resolves the CLI through `bun run firebase --version`; the corrected exact-head run confirms `15.31.0` and passes the toolchain step. Local Windows PowerShell 5.1 corroboration from `phase2_work/` also returned Firebase CLI `15.31.0` with exit code `0`.
+
+The same exact PR #481 head passed Klar Enterprise CI [run #52381102808](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102808), including `validate`, Browser Acceptance and WCAG 2.2 AA Accessibility Gate, and Enterprise Compliance & Security Audit [run #52381102772](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102772). The required hard-fail audit checks passed; the full supply-chain audit including development dependencies remains advisory.
+
+**Disposition:** the automated native-Windows CI acceptance gate is closed for this exact workflow head. This evidence does not substitute for manual browser/assistive-technology testing or independent review.
+
+The merge and all green automated checks do not authorize deployment or
+production operations. `productionApproved=false`; production remains
+**NO-GO**.
+
+## PR #480 documentation follow-up — exact-head gates (2026-12-28)
+
+PR [#480](https://github.com/Veselin-Takev/Klar-Dating/pull/480) was validated on exact documentation head `e0a9a293c633f822388a8bbfdd3caeeaf3b93681`, based on `main@c9361f649ac4d60b1f0da217c0ad6cfe9839294f` (3 ahead / 0 behind; five Markdown files).
+
+- Klar Enterprise CI [run #52384687267](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52384687267): **SUCCESS**. The `validate` and WCAG 2.2 AA jobs passed. The validation job covered diff-scoped ESLint and Markdownlint, enterprise static gates, TypeScript, Functions build, tests, app build, production smoke and Browser Acceptance.
+- Enterprise Compliance & Security Audit Gate [run #52384687286](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52384687286): **SUCCESS**. Frozen install, quality/TypeScript, unit tests, compliance/security, Gitleaks, production dependency High+ hard-fail audit, production build and audit-result publication passed. The full supply-chain audit including development dependencies is advisory.
+- Vercel Preview status for the same head: **SUCCESS** (deployment completed). This is a preview deployment only and is not production evidence.
+- The native Windows evidence referenced by this documentation is PR #481 Windows acceptance [run #52381102818](https://github.com/Veselin-Takev/Klar-Dating/actions/runs/52381102818): Windows Server 2025; Node.js 22.23.3, Bun 1.4.5, Java 21.0.13, Firebase CLI 15.31.0; emulator port preflight and Chromium installation passed; Playwright E2E completed 60/60 tests successfully.
+- **Disposition:** exact-head automated checks for PR #480 passed. PR #480 remains Draft/Open/Unmerged pending independent review and explicit merge authorization. Automated WCAG checks do not substitute for manual browser and assistive-technology testing. No deployment or production approval is implied.
+- `productionApproved=false`; production remains **NO-GO**. No live cloud or production mutation is authorized or evidenced.
