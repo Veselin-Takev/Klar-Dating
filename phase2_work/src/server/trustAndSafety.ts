@@ -508,6 +508,10 @@ export async function purgeAccountData(meineUid: string, deletionRequestId: stri
     await loescheAbfrage(db.collection('mail_queue').where('uid', '==', meineUid));
     await loescheAbfrage(db.collection('verification_requests').where('uid', '==', meineUid));
     await loescheAbfrage(db.collection('verification_events').where('uid', '==', meineUid));
+    // Art. 17 legacy-only exception: remove historical audit_logs records that
+    // still contain a direct plaintext `userId`. New entries written via
+    // `appendAuditLog()` use a strict pseudonymized schema (`actorPseudonym`,
+    // no `userId` field) and therefore remain append-only and retained.
     await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));
     await loescheAbfrage(db.collection('activation_events').where('actorUid', '==', meineUid));
     await loescheAbfrage(db.collection('referral_events').where('inviterUid', '==', meineUid));

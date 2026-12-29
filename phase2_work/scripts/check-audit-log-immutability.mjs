@@ -15,29 +15,48 @@
  *   (`firebase.sign_in_provider`, `email_verified`) and rejects bare/aliased/bracket/CEL
  *   map introspection (`get`, `keys`, `values`, `size`, `diff`) on `request`,
  *   `request.auth`, and `request.auth.token`.
- * - Preserves server-side append-only `audit_logs` write checks (`ref.create(payload)`,
- *   consent pseudonymization, no direct update/delete in checked server modules).
+ * - Inspects server and Cloud Functions TypeScript sources (`server.ts`, `src/server/**`,
+ *   `functions/src/**`) via the TypeScript Compiler API AST:
+ *   - `src/server/platform/auditLog.ts`: sole authorized append-only writer
+ *     (`auditEventSchema.strict()` with `actorPseudonym`, no `userId`, symbol-resolved
+ *     `const payload = auditEventSchema.parse(...)` -> single `ref.create(payload)`
+ *     without reassignment, shadowing, payload mutation, or extra `.create(...)` calls,
+ *     forbidding `set`/`update`/`delete`/`add`/`batch`/`runTransaction`/`recursiveDelete`/
+ *     `bulkWriter`).
+ *   - `src/server/routes/auditLogs.ts`: sole authorized read-only query route.
+ *   - `src/server/trustAndSafety.ts`: sole explicitly modeled Art. 17 legacy-only erasure
+ *     exception — allows ONLY `loescheAbfrage(db.collection('audit_logs').where('userId', '==', <uidParam>))`
+ *     inside `purgeAccountData` (rejects unbounded deletion, `actorPseudonym` queries,
+ *     updates, aliasing, or extra `audit_logs` references).
+ *   - All other server/Functions TS modules: zero direct `audit_logs` collection/document
+ *     references permitted (including aliases, batches, document paths, and static string
+ *     concatenations such as `'audit' + '_logs'`).
+ * - Preserves consent-audit pseudonymization checks (`subjectPseudonym`, never raw `userId`).
  *
  * Supported vs unsupported constructs (fail-closed):
  * - Supports standard `service cloud.firestore`, `rules_version` `'1'`/`'2'`, literal
  *   hyphenated/dotted path segments, emulator-validated `/databases/(default)/documents`,
  *   and standard `request.auth == null` / `request.auth.uid` expressions.
- * - Intentionally fails closed on malformed syntax, unbalanced delimiters, missing `;`,
- *   non-allowlisted `request.auth.token` paths, aliasing of `request`/`request.auth`,
- *   non-literal false expressions (`!true`, `false || false`), and non-default
- *   parenthesized path segments.
+ * - Intentionally fails closed on malformed Rules or TypeScript syntax, unbalanced
+ *   delimiters, missing `;`, non-allowlisted `request.auth.token` paths, aliasing of
+ *   `request`/`request.auth` or `audit_logs` collection references, non-literal false
+ *   expressions (`!true`, `false || false`), and non-default parenthesized path segments.
  *
  * Limitations & maintenance:
- * - This gate is a narrow structural/lexical contract, NOT a full CEL evaluator,
- *   whole-program formal verifier, or interprocedural taint analyzer.
- * - Any intentional refactor of Firestore Rules or allowlisted claims must update
- *   this contract and `check-audit-log-immutability.test.mjs` together.
+ * - This gate is a narrow structural/AST contract, NOT a full CEL evaluator,
+ *   whole-program formal verifier, or complete interprocedural taint analyzer (for
+ *   example, collection names assembled purely at runtime from environment/DB values or
+ *   mutations inside external npm packages are outside static AST inspection).
+ * - Any intentional refactor of Firestore Rules, allowlisted claims, or the Art. 17
+ *   legacy erasure path must update this contract and `check-audit-log-immutability.test.mjs`
+ *   together.
  */
 import { error as logError, log } from 'node:console';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
 
 const ALLOWED_AUTH_TOKEN_PATHS = [
   ['firebase', 'sign_in_provider'],
@@ -903,6 +922,592 @@ export function inspectAuditLogsRuleBoundary(rulesSource) {
   };
 }
 
+const AUDIT_WRITER_FORBIDDEN_METHODS = new Set([
+  'set',
+  'update',
+  'delete',
+  'add',
+  'batch',
+  'runTransaction',
+  'recursiveDelete',
+  'bulkWriter',
+]);
+
+const AUDIT_READER_FORBIDDEN_METHODS = new Set([
+  ...AUDIT_WRITER_FORBIDDEN_METHODS,
+  'create',
+]);
+
+const AUDIT_LOGS_PATH_RE = /(^|\/)audit_logs(\/|$)/;
+
+function normalizePosixPath(filePath) {
+  return String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function walkTsAst(node, visitor) {
+  if (!node) return;
+  visitor(node);
+  ts.forEachChild(node, (child) => walkTsAst(child, visitor));
+}
+
+function unwrapTsExpr(expr) {
+  let current = expr;
+  while (current) {
+    if (ts.isParenthesizedExpression(current) || ts.isAsExpression(current) || ts.isNonNullExpression(current)) {
+      current = current.expression;
+      continue;
+    }
+    break;
+  }
+  return current;
+}
+
+function resolveStaticTsString(expr) {
+  const target = unwrapTsExpr(expr);
+  if (!target) return null;
+  if (ts.isStringLiteral(target) || ts.isNoSubstitutionTemplateLiteral(target)) {
+    return target.text;
+  }
+  if (ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = resolveStaticTsString(target.left);
+    const right = resolveStaticTsString(target.right);
+    if (left !== null && right !== null) return left + right;
+  }
+  if (ts.isCallExpression(target) && ts.isPropertyAccessExpression(target.expression)
+    && target.expression.name.text === 'join' && target.arguments.length <= 1) {
+    const arr = unwrapTsExpr(target.expression.expression);
+    const sep = target.arguments.length === 1 ? resolveStaticTsString(target.arguments[0]) : ',';
+    if (arr && ts.isArrayLiteralExpression(arr) && sep !== null) {
+      const parts = arr.elements.map((el) => resolveStaticTsString(el));
+      if (parts.every((p) => p !== null)) return parts.join(sep);
+    }
+  }
+  return null;
+}
+
+function isTsIdentifierNamed(expr, name) {
+  const target = unwrapTsExpr(expr);
+  return Boolean(target && ts.isIdentifier(target) && target.text === name);
+}
+
+function isTsAncestor(ancestor, node) {
+  let cur = node;
+  while (cur) {
+    if (cur === ancestor) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function parseTsServerFile(label, source) {
+  if (typeof source !== 'string') {
+    return { sourceFile: null, error: `${label}: TypeScript source must be a string` };
+  }
+  const sourceFile = ts.createSourceFile(label, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const diagnostics = sourceFile.parseDiagnostics ?? [];
+  if (diagnostics.length > 0) {
+    const msg = ts.flattenDiagnosticMessageText(diagnostics[0].messageText, ' ');
+    return { sourceFile: null, error: `${label}: TypeScript parse error: ${msg}` };
+  }
+  return { sourceFile, error: null };
+}
+
+function findAuditLogsStringNodes(sourceFile) {
+  const hits = [];
+  walkTsAst(sourceFile, (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (AUDIT_LOGS_PATH_RE.test(node.text)) {
+        hits.push({ node, text: node.text });
+      }
+      return;
+    }
+    if (ts.isTemplateExpression(node)) {
+      const headText = node.head.text;
+      const spanTexts = node.templateSpans.map((s) => s.literal.text);
+      const joined = [headText, ...spanTexts].join('/');
+      if (AUDIT_LOGS_PATH_RE.test(headText) || spanTexts.some((t) => AUDIT_LOGS_PATH_RE.test(t)) || AUDIT_LOGS_PATH_RE.test(joined)) {
+        hits.push({ node, text: node.getText(sourceFile) });
+      }
+      return;
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      // Only check outermost string-concat expression to avoid duplicate nested hits.
+      if (node.parent && ts.isBinaryExpression(node.parent) && node.parent.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+        return;
+      }
+      const folded = resolveStaticTsString(node);
+      if (folded !== null && AUDIT_LOGS_PATH_RE.test(folded)) {
+        hits.push({ node, text: folded });
+      }
+      return;
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+      && node.expression.name.text === 'join') {
+      const folded = resolveStaticTsString(node);
+      if (folded !== null && AUDIT_LOGS_PATH_RE.test(folded)) {
+        hits.push({ node, text: folded });
+      }
+    }
+  });
+  return hits;
+}
+
+function isCryptoHmacUpdate(propAccessNode) {
+  if (propAccessNode.name.text !== 'update') return false;
+  const recv = unwrapTsExpr(propAccessNode.expression);
+  return Boolean(
+    recv && ts.isCallExpression(recv) && ts.isPropertyAccessExpression(recv.expression)
+    && recv.expression.name.text === 'createHmac'
+    && isTsIdentifierNamed(recv.expression.expression, 'crypto'),
+  );
+}
+
+function inspectForbiddenFirestoreMutators(sourceFile, label, forbiddenMethods, violations) {
+  walkTsAst(sourceFile, (node) => {
+    if (ts.isPropertyAccessExpression(node) && forbiddenMethods.has(node.name.text)) {
+      if (isCryptoHmacUpdate(node)) return;
+      violations.push(`${label}: forbidden Firestore mutator property ".${node.name.text}" on audit_logs module`);
+    }
+    if (ts.isElementAccessExpression(node)) {
+      const staticKey = resolveStaticTsString(node.argumentExpression);
+      if (staticKey !== null && forbiddenMethods.has(staticKey)) {
+        violations.push(`${label}: forbidden computed Firestore mutator access ["${staticKey}"] on audit_logs module`);
+      } else if (!ts.isNumericLiteral(unwrapTsExpr(node.argumentExpression))) {
+        violations.push(`${label}: dynamic or computed bracket access is forbidden on audit_logs module (fail-closed)`);
+      }
+    }
+    if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+      const keyName = node.propertyName
+        ? (ts.isIdentifier(node.propertyName) || ts.isStringLiteral(node.propertyName) ? node.propertyName.text : null)
+        : (ts.isIdentifier(node.name) ? node.name.text : null);
+      if (keyName && forbiddenMethods.has(keyName)) {
+        violations.push(`${label}: forbidden destructured Firestore mutator "${keyName}" on audit_logs module`);
+      }
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const targetObj = unwrapTsExpr(node.expression.expression);
+      const method = node.expression.name.text;
+      if ((isTsIdentifierNamed(targetObj, 'Reflect') && method === 'get')
+        || (isTsIdentifierNamed(targetObj, 'Object') && method === 'getOwnPropertyDescriptor')) {
+        violations.push(`${label}: reflective property access (${targetObj.text}.${method}) is forbidden on audit_logs module`);
+      }
+    }
+  });
+}
+
+function createSingleFileChecker(fileName, sourceFile) {
+  const host = {
+    getSourceFile: (name) => (name === fileName ? sourceFile : undefined),
+    writeFile: () => {},
+    getCurrentDirectory: () => '',
+    getDirectories: () => [],
+    fileExists: (name) => name === fileName,
+    readFile: (name) => (name === fileName ? sourceFile.text : undefined),
+    getCanonicalFileName: (name) => name,
+    useCaseSensitiveFileNames: () => true,
+    getNewLine: () => '\n',
+    getDefaultLibFileName: () => 'lib.d.ts',
+  };
+  const program = ts.createProgram([fileName], { noLib: true, target: ts.ScriptTarget.Latest }, host);
+  return program.getTypeChecker();
+}
+
+function isConstVariableDeclaration(decl) {
+  return Boolean(
+    decl && ts.isVariableDeclaration(decl)
+    && decl.parent && ts.isVariableDeclarationList(decl.parent)
+    && (decl.parent.flags & ts.NodeFlags.Const) !== 0,
+  );
+}
+
+function isSchemaParseCall(expr, checker, schemaSymbol) {
+  const target = unwrapTsExpr(expr);
+  if (!target || !ts.isCallExpression(target) || !ts.isPropertyAccessExpression(target.expression)) {
+    return false;
+  }
+  if (target.expression.name.text !== 'parse' || target.arguments.length !== 1) return false;
+  const receiver = unwrapTsExpr(target.expression.expression);
+  if (!receiver || !ts.isIdentifier(receiver)) return false;
+  return checker.getSymbolAtLocation(receiver) === schemaSymbol;
+}
+
+function isAuditLogsDocRefExpr(expr, checker, firestoreParamSymbol) {
+  const target = unwrapTsExpr(expr);
+  if (!target || !ts.isCallExpression(target) || !ts.isPropertyAccessExpression(target.expression)) {
+    return false;
+  }
+  if (target.expression.name.text !== 'doc') return false;
+  const colCall = unwrapTsExpr(target.expression.expression);
+  if (!colCall || !ts.isCallExpression(colCall) || !ts.isPropertyAccessExpression(colCall.expression)) {
+    return false;
+  }
+  if (colCall.expression.name.text !== 'collection' || colCall.arguments.length !== 1) return false;
+  if (resolveStaticTsString(colCall.arguments[0]) !== 'audit_logs') return false;
+  const dbIdent = unwrapTsExpr(colCall.expression.expression);
+  return Boolean(dbIdent && ts.isIdentifier(dbIdent) && checker.getSymbolAtLocation(dbIdent) === firestoreParamSymbol);
+}
+
+function inspectCentralAuditWriterAst(label, sourceFile, violations) {
+  inspectForbiddenFirestoreMutators(sourceFile, label, AUDIT_WRITER_FORBIDDEN_METHODS, violations);
+
+  const checker = createSingleFileChecker(label, sourceFile);
+
+  // 1. Locate top-level `const auditEventSchema = ...` and verify strict schema without raw userId.
+  let schemaDecl = null;
+  let appendFn = null;
+  for (const stmt of sourceFile.statements) {
+    if (ts.isVariableStatement(stmt) && (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.name.text === 'auditEventSchema' && decl.initializer) {
+          schemaDecl = decl;
+        }
+      }
+    }
+    if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === 'appendAuditLog') {
+      appendFn = stmt;
+    }
+  }
+
+  let schemaHasStrict = false;
+  let schemaHasActorPseudonym = false;
+  let schemaHasUserId = false;
+  if (schemaDecl?.initializer) {
+    walkTsAst(schemaDecl.initializer, (inner) => {
+      if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)
+        && inner.expression.name.text === 'strict') {
+        schemaHasStrict = true;
+      }
+      if (ts.isPropertyAssignment(inner)) {
+        const key = ts.isIdentifier(inner.name) || ts.isStringLiteral(inner.name) ? inner.name.text : null;
+        if (key === 'actorPseudonym') schemaHasActorPseudonym = true;
+        if (key === 'userId') schemaHasUserId = true;
+      }
+    });
+  }
+
+  if (!schemaDecl || !schemaHasStrict || !schemaHasActorPseudonym) {
+    violations.push(`${label}: auditEventSchema must enforce strict() schema with actorPseudonym`);
+  }
+  if (schemaHasUserId) {
+    violations.push(`${label}: auditEventSchema must never persist a raw userId field`);
+  }
+
+  if (!appendFn || !appendFn.body || appendFn.parameters.length < 1 || !ts.isIdentifier(appendFn.parameters[0].name)) {
+    violations.push('central append-only audit writer missing');
+    return;
+  }
+
+  const schemaSymbol = schemaDecl ? checker.getSymbolAtLocation(schemaDecl.name) : undefined;
+  const firestoreParamSymbol = checker.getSymbolAtLocation(appendFn.parameters[0].name);
+  if (!schemaSymbol || !firestoreParamSymbol) {
+    violations.push(`${label}: failed to resolve TypeScript symbols for auditEventSchema / appendAuditLog`);
+    return;
+  }
+
+  // 2. Collect EVERY `.create(...)` call across the entire central writer module (no hidden unvalidated creates).
+  const createCalls = [];
+  walkTsAst(sourceFile, (node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+      && node.expression.name.text === 'create') {
+      createCalls.push(node);
+    }
+  });
+
+  if (createCalls.length === 0) {
+    violations.push('central append-only audit writer missing');
+    return;
+  }
+  if (createCalls.length > 1) {
+    violations.push(`${label}: expected exactly 1 validated ref.create(...) call in central audit writer (found ${createCalls.length})`);
+  }
+
+  let validBoundCreateCount = 0;
+  const boundPayloadSymbols = new Set();
+
+  for (const createCall of createCalls) {
+    if (!isTsAncestor(appendFn.body, createCall)) {
+      violations.push(`${label}: ref.create(...) outside appendAuditLog is forbidden`);
+      continue;
+    }
+    if (createCall.arguments.length !== 1) {
+      violations.push(`${label}: appendAuditLog ref.create(...) must pass exactly 1 validated payload argument`);
+      continue;
+    }
+
+    // Verify receiver resolves to a const `firestore.collection('audit_logs').doc()` ref inside appendAuditLog.
+    const refExpr = unwrapTsExpr(createCall.expression.expression);
+    let refValid = false;
+    if (isAuditLogsDocRefExpr(refExpr, checker, firestoreParamSymbol)) {
+      refValid = true;
+    } else if (refExpr && ts.isIdentifier(refExpr)) {
+      const refSym = checker.getSymbolAtLocation(refExpr);
+      const refDecl = refSym?.valueDeclaration;
+      if (refDecl && isConstVariableDeclaration(refDecl) && isTsAncestor(appendFn.body, refDecl)
+        && isAuditLogsDocRefExpr(refDecl.initializer, checker, firestoreParamSymbol)) {
+        refValid = true;
+      }
+    }
+    if (!refValid) {
+      violations.push(`${label}: appendAuditLog .create(...) must target a const firestore.collection('audit_logs').doc() reference`);
+      continue;
+    }
+
+    // Verify argument 0 resolves via TypeScript symbol binding to a const initialized by `auditEventSchema.parse(...)`
+    // (or is directly inline `auditEventSchema.parse(...)`).
+    const argExpr = unwrapTsExpr(createCall.arguments[0]);
+    if (isSchemaParseCall(argExpr, checker, schemaSymbol)) {
+      validBoundCreateCount += 1;
+      continue;
+    }
+
+    if (argExpr && ts.isIdentifier(argExpr)) {
+      const argSym = checker.getSymbolAtLocation(argExpr);
+      const argDecl = argSym?.valueDeclaration;
+      if (!argSym || !argDecl || !isTsAncestor(appendFn.body, argDecl)) {
+        violations.push(`${label}: appendAuditLog ref.create(...) argument must resolve to a local const initialized by auditEventSchema.parse(...)`);
+        continue;
+      }
+      if (!isConstVariableDeclaration(argDecl)) {
+        violations.push(`${label}: appendAuditLog payload binding passed to ref.create(...) must be declared const (non-const binding rejected)`);
+        continue;
+      }
+      if (!isSchemaParseCall(argDecl.initializer, checker, schemaSymbol)) {
+        violations.push(`${label}: appendAuditLog ref.create(...) argument "${argExpr.text}" must be initialized directly by auditEventSchema.parse(...)`);
+        continue;
+      }
+      boundPayloadSymbols.add(argSym);
+      validBoundCreateCount += 1;
+      continue;
+    }
+
+    violations.push(`${label}: appendAuditLog ref.create(...) must pass the exact const binding initialized by auditEventSchema.parse(...)`);
+  }
+
+  // 3. Reject any reassignment or in-place mutation of the validated payload symbol inside appendAuditLog.
+  if (boundPayloadSymbols.size > 0) {
+    walkTsAst(appendFn.body, (node) => {
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+        const lhs = unwrapTsExpr(node.left);
+        if (lhs && ts.isIdentifier(lhs) && boundPayloadSymbols.has(checker.getSymbolAtLocation(lhs))) {
+          violations.push(`${label}: validated audit payload binding "${lhs.text}" must not be reassigned`);
+        }
+        if (lhs && (ts.isPropertyAccessExpression(lhs) || ts.isElementAccessExpression(lhs))) {
+          const obj = unwrapTsExpr(lhs.expression);
+          if (obj && ts.isIdentifier(obj) && boundPayloadSymbols.has(checker.getSymbolAtLocation(obj))) {
+            violations.push(`${label}: validated audit payload binding "${obj.text}" must not be mutated after auditEventSchema.parse(...)`);
+          }
+        }
+      }
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const targetObj = unwrapTsExpr(node.expression.expression);
+        const method = node.expression.name.text;
+        const mutatesArg0 = (isTsIdentifierNamed(targetObj, 'Object') && (method === 'assign' || method === 'defineProperty' || method === 'defineProperties' || method === 'setPrototypeOf'))
+          || (isTsIdentifierNamed(targetObj, 'Reflect') && (method === 'set' || method === 'defineProperty' || method === 'deleteProperty' || method === 'setPrototypeOf'));
+        if (mutatesArg0 && node.arguments.length >= 1) {
+          const a0 = unwrapTsExpr(node.arguments[0]);
+          if (a0 && ts.isIdentifier(a0) && boundPayloadSymbols.has(checker.getSymbolAtLocation(a0))) {
+            violations.push(`${label}: validated audit payload binding "${a0.text}" must not be mutated via ${targetObj.text}.${method}(...)`);
+          }
+        }
+      }
+    });
+  }
+
+  if (validBoundCreateCount !== 1) {
+    violations.push(`${label}: appendAuditLog must have exactly 1 schema-validated ref.create(payload) call`);
+  }
+}
+
+function inspectTrustAndSafetyArt17ExceptionAst(label, sourceFile, violations) {
+  let purgeFn = null;
+  let loescheAbfrageFn = null;
+  for (const stmt of sourceFile.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === 'purgeAccountData') purgeFn = stmt;
+    if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === 'loescheAbfrage') loescheAbfrageFn = stmt;
+  }
+
+  if (!purgeFn || !purgeFn.body || purgeFn.parameters.length < 1 || !ts.isIdentifier(purgeFn.parameters[0].name)) {
+    violations.push(`${label}: exported purgeAccountData(uid, ...) missing for Art. 17 legacy audit_logs boundary`);
+    return;
+  }
+  const uidParam = purgeFn.parameters[0].name.text;
+
+  // Verify loescheAbfrage(query) only reads query.limit(BATCH).get() and deletes matched refs via batch.delete(d.ref).
+  if (!loescheAbfrageFn || !loescheAbfrageFn.body || loescheAbfrageFn.parameters.length !== 1 || !ts.isIdentifier(loescheAbfrageFn.parameters[0].name)) {
+    violations.push(`${label}: loescheAbfrage(query) helper missing or malformed`);
+    return;
+  }
+  const queryParam = loescheAbfrageFn.parameters[0].name.text;
+  let helperQueriesParam = false;
+  let helperMutatesViaUpdateOrSet = false;
+  let helperHardcodesCollection = false;
+  walkTsAst(loescheAbfrageFn.body, (node) => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const m = node.expression.name.text;
+      if (m === 'limit' && isTsIdentifierNamed(node.expression.expression, queryParam)) {
+        helperQueriesParam = true;
+      }
+      if (m === 'update' || m === 'set' || m === 'create' || m === 'add') {
+        helperMutatesViaUpdateOrSet = true;
+      }
+      if (m === 'collection') {
+        helperHardcodesCollection = true;
+      }
+    }
+  });
+  if (!helperQueriesParam || helperMutatesViaUpdateOrSet || helperHardcodesCollection) {
+    violations.push(`${label}: loescheAbfrage(query) must only delete documents matched by the caller-supplied query`);
+  }
+
+  // Locate EVERY `audit_logs` string/template/concat reference in trustAndSafety.ts.
+  const hits = findAuditLogsStringNodes(sourceFile);
+  if (hits.length === 0) {
+    violations.push(`${label}: expected bounded Art. 17 legacy audit_logs.where('userId', '==', ${uidParam}) exception missing`);
+    return;
+  }
+  if (hits.length > 1) {
+    violations.push(`${label}: multiple (${hits.length}) audit_logs references found; only the single bounded Art. 17 legacy userId deletion exception is permitted`);
+  }
+
+  let validArt17LegacyDeleteCount = 0;
+  for (const { node } of hits) {
+    // Must sit strictly inside purgeAccountData.
+    if (!isTsAncestor(purgeFn.body, node)) {
+      violations.push(`${label}: audit_logs access outside purgeAccountData is forbidden`);
+      continue;
+    }
+
+    // Exact AST chain required:
+    // loescheAbfrage(<db>.collection('audit_logs').where('userId', '==', <uidParam>))
+    const colCall = node.parent;
+    const isCollectionCall = Boolean(
+      colCall && ts.isCallExpression(colCall)
+      && colCall.arguments.length === 1 && unwrapTsExpr(colCall.arguments[0]) === node
+      && ts.isPropertyAccessExpression(colCall.expression)
+      && colCall.expression.name.text === 'collection'
+      && resolveStaticTsString(node) === 'audit_logs',
+    );
+    if (!isCollectionCall) {
+      violations.push(`${label}: audit_logs must not be aliased, concatenated, or accessed outside collection('audit_logs').where('userId', '==', ${uidParam})`);
+      continue;
+    }
+
+    const whereProp = colCall.parent;
+    const whereCall = whereProp?.parent;
+    const isStrictLegacyWhere = Boolean(
+      whereProp && ts.isPropertyAccessExpression(whereProp) && whereProp.name.text === 'where'
+      && whereCall && ts.isCallExpression(whereCall) && whereCall.expression === whereProp
+      && whereCall.arguments.length === 3
+      && resolveStaticTsString(whereCall.arguments[0]) === 'userId'
+      && resolveStaticTsString(whereCall.arguments[1]) === '=='
+      && isTsIdentifierNamed(whereCall.arguments[2], uidParam),
+    );
+    if (!isStrictLegacyWhere) {
+      violations.push(`${label}: Art. 17 audit_logs exception must be strictly bounded to .where('userId', '==', ${uidParam}) (unbounded deletion, actorPseudonym queries, updates, or aliasing are forbidden)`);
+      continue;
+    }
+
+    const outerCall = whereCall.parent;
+    const isLoescheAbfrageCall = Boolean(
+      outerCall && ts.isCallExpression(outerCall)
+      && isTsIdentifierNamed(outerCall.expression, 'loescheAbfrage')
+      && outerCall.arguments.length === 1
+      && unwrapTsExpr(outerCall.arguments[0]) === whereCall,
+    );
+    if (!isLoescheAbfrageCall) {
+      violations.push(`${label}: Art. 17 legacy audit_logs query must be passed directly to loescheAbfrage(...) without aliasing or mutation`);
+      continue;
+    }
+
+    validArt17LegacyDeleteCount += 1;
+  }
+
+  if (validArt17LegacyDeleteCount !== 1) {
+    violations.push(`${label}: expected exactly 1 valid bounded Art. 17 legacy audit_logs.where('userId', '==', ${uidParam}) deletion`);
+  }
+}
+
+export function inspectServerAuditLogMutationBoundary(serverFiles) {
+  const violations = [];
+  if (!Array.isArray(serverFiles) || serverFiles.length === 0) {
+    return { ok: false, violations: ['server audit_logs AST boundary: no server TypeScript files provided'], inspectedFiles: 0 };
+  }
+
+  let sawWriter = false;
+  for (const entry of serverFiles) {
+    const label = normalizePosixPath(entry.path);
+    const { sourceFile, error } = parseTsServerFile(label, entry.source);
+    if (error || !sourceFile) {
+      violations.push(error ?? `${label}: TypeScript parse error`);
+      continue;
+    }
+
+    if (label === 'src/server/platform/auditLog.ts') {
+      sawWriter = true;
+      inspectCentralAuditWriterAst(label, sourceFile, violations);
+      continue;
+    }
+
+    if (label === 'src/server/routes/auditLogs.ts') {
+      inspectForbiddenFirestoreMutators(sourceFile, label, AUDIT_READER_FORBIDDEN_METHODS, violations);
+      continue;
+    }
+
+    if (label === 'src/server/trustAndSafety.ts') {
+      inspectTrustAndSafetyArt17ExceptionAst(label, sourceFile, violations);
+      continue;
+    }
+
+    // All other server and Cloud Functions files must NEVER reference `audit_logs` directly
+    // (operational writes must flow exclusively through appendAuditLog).
+    const hits = findAuditLogsStringNodes(sourceFile);
+    if (hits.length > 0) {
+      violations.push(
+        `${label}: direct "audit_logs" collection/document reference is forbidden outside auditLog.ts, auditLogs.ts, and the bounded Art. 17 exception in trustAndSafety.ts (found: ${hits[0].text})`,
+      );
+    }
+  }
+
+  if (!sawWriter) {
+    violations.push('central append-only audit writer missing');
+  }
+
+  return {
+    ok: violations.length === 0,
+    violations: [...new Set(violations)],
+    inspectedFiles: serverFiles.length,
+  };
+}
+
+export function collectServerAuditLogFiles(rootDir) {
+  const results = [];
+  const serverEntry = resolve(rootDir, 'server.ts');
+  if (existsSync(serverEntry)) {
+    results.push({ path: 'server.ts', source: readFileSync(serverEntry, 'utf8') });
+  }
+
+  function walkDir(dirPath) {
+    if (!existsSync(dirPath)) return;
+    const entries = readdirSync(dirPath).sort();
+    for (const name of entries) {
+      const fullPath = join(dirPath, name);
+      const st = statSync(fullPath);
+      if (st.isDirectory()) {
+        if (name === 'node_modules' || name === 'dist' || name === 'lib') continue;
+        walkDir(fullPath);
+      } else if (st.isFile() && name.endsWith('.ts')) {
+        const relPath = normalizePosixPath(relative(rootDir, fullPath));
+        results.push({ path: relPath, source: readFileSync(fullPath, 'utf8') });
+      }
+    }
+  }
+
+  walkDir(resolve(rootDir, 'src/server'));
+  walkDir(resolve(rootDir, 'functions/src'));
+  results.sort((a, b) => a.path.localeCompare(b.path));
+  return results;
+}
+
 export function inspectAuditLogImmutability(sources) {
   const violations = [];
   const rulesResult = inspectAuditLogsRuleBoundary(sources.rulesSource);
@@ -918,39 +1523,51 @@ export function inspectAuditLogImmutability(sources) {
     violations.push('consent audit pseudonym boundary missing');
   }
 
-  for (const [label, source] of [
-    ['src/server/messages.ts', sources.messagesSource ?? ''],
-    ['src/server/passwordReset.ts', sources.passwordResetSource ?? ''],
-  ]) {
-    if (/collection\(['"]audit_logs['"]\)\.(?:doc\([^)]*\)\.)?(?:update|delete)/.test(source)) {
-      violations.push(`${label} mutates audit_logs directly`);
+  let serverFiles;
+  if (Array.isArray(sources.serverFiles)) {
+    serverFiles = sources.serverFiles;
+  } else {
+    serverFiles = [];
+    if (sources.auditLogSource !== undefined) {
+      serverFiles.push({ path: 'src/server/platform/auditLog.ts', source: sources.auditLogSource });
+    }
+    if (sources.messagesSource !== undefined) {
+      serverFiles.push({ path: 'src/server/messages.ts', source: sources.messagesSource });
+    }
+    if (sources.passwordResetSource !== undefined) {
+      serverFiles.push({ path: 'src/server/passwordReset.ts', source: sources.passwordResetSource });
+    }
+    if (sources.trustAndSafetySource !== undefined) {
+      serverFiles.push({ path: 'src/server/trustAndSafety.ts', source: sources.trustAndSafetySource });
+    }
+    if (sources.auditLogsRouteSource !== undefined) {
+      serverFiles.push({ path: 'src/server/routes/auditLogs.ts', source: sources.auditLogsRouteSource });
     }
   }
 
-  if (!(sources.auditLogSource ?? '').includes('ref.create(payload)')) {
-    violations.push('central append-only audit writer missing');
-  }
+  const serverResult = inspectServerAuditLogMutationBoundary(serverFiles);
+  violations.push(...serverResult.violations);
 
   return {
     ok: violations.length === 0,
     violations: [...new Set(violations)],
     rulesVersion: rulesResult.rulesVersion,
+    inspectedServerFiles: serverResult.inspectedFiles,
   };
 }
 
 function runCli() {
+  const phase2Dir = process.cwd();
   const result = inspectAuditLogImmutability({
     rulesSource: readFileSync('firestore.rules', 'utf8'),
     consentSource: readFileSync('src/server/platform/consentEngine.ts', 'utf8'),
-    messagesSource: readFileSync('src/server/messages.ts', 'utf8'),
-    passwordResetSource: readFileSync('src/server/passwordReset.ts', 'utf8'),
-    auditLogSource: readFileSync('src/server/platform/auditLog.ts', 'utf8'),
+    serverFiles: collectServerAuditLogFiles(phase2Dir),
   });
   if (!result.ok) {
     for (const v of result.violations) logError(`AUDIT-LOG BOUNDARY FAIL: ${v}`);
     process.exit(1);
   }
-  log(`Audit log append-only boundary: PASS (rules_version=${result.rulesVersion})`);
+  log(`Audit log append-only boundary: PASS (rules_version=${result.rulesVersion}; ${result.inspectedServerFiles} server/Functions TS files AST-verified)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

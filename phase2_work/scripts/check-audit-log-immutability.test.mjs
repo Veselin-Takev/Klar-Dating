@@ -6,8 +6,10 @@ import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 import {
+  collectServerAuditLogFiles,
   inspectAuditLogImmutability,
   inspectAuditLogsRuleBoundary,
+  inspectServerAuditLogMutationBoundary,
   parseFirestoreRules,
   tokenizeFirestoreRules,
 } from './check-audit-log-immutability.mjs';
@@ -21,10 +23,37 @@ function loadBaselineSources() {
   return {
     rulesSource: readRepoFile('firestore.rules'),
     consentSource: readRepoFile('src/server/platform/consentEngine.ts'),
-    messagesSource: readRepoFile('src/server/messages.ts'),
-    passwordResetSource: readRepoFile('src/server/passwordReset.ts'),
-    auditLogSource: readRepoFile('src/server/platform/auditLog.ts'),
+    serverFiles: collectServerAuditLogFiles(phase2Root),
   };
+}
+
+function mutateServerFile(baselineFiles, relPath, mutateFn, label) {
+  let matched = false;
+  const updated = baselineFiles.map((entry) => {
+    if (entry.path !== relPath) return entry;
+    matched = true;
+    const nextSource = mutateFn(entry.source);
+    assert.notEqual(nextSource, entry.source, `[${label}] mutation on ${relPath} did not change source`);
+    return { ...entry, source: nextSource };
+  });
+  assert.equal(matched, true, `[${label}] target file ${relPath} not found in serverFiles`);
+  return updated;
+}
+
+function assertSemanticServerFailure(relPath, mutateFn, expectedPattern, label) {
+  const baseline = loadBaselineSources();
+  const mutatedFiles = mutateServerFile(baseline.serverFiles, relPath, mutateFn, label);
+  const result = inspectAuditLogImmutability({ ...baseline, serverFiles: mutatedFiles });
+  assert.equal(result.ok, false, `[${label}] expected failure but got ok=true`);
+  assert.equal(
+    result.violations.some((v) => /parse failure|parse error/i.test(v)),
+    false,
+    `[${label}] failed due to accidental parse error instead of semantic invariant: ${result.violations.join('; ')}`,
+  );
+  assert.ok(
+    result.violations.some((v) => expectedPattern.test(v)),
+    `[${label}] expected violation matching ${expectedPattern}, got: ${result.violations.join('; ')}`,
+  );
 }
 
 function mutateAuditReadRule(baseRules, replacement) {
@@ -58,10 +87,11 @@ function assertRulesParseFailure(mutated, baseline, expectedPattern, label) {
   );
 }
 
-test('positive: checked-in repository baseline passes all audit-log immutability and rules checks', () => {
+test('positive: checked-in repository baseline passes all audit-log immutability, rules, and full server AST checks', () => {
   const result = inspectAuditLogImmutability(loadBaselineSources());
   assert.equal(result.ok, true, `Unexpected violations: ${result.violations.join('; ')}`);
   assert.equal(result.rulesVersion, '2');
+  assert.ok(result.inspectedServerFiles >= 100, `Expected >=100 inspected server/Functions TS files, got ${result.inspectedServerFiles}`);
 });
 
 test('positive: handles escaped quotes, comment-like strings, allowlisted email_verified, hyphenated paths, subtraction, and parenthesized (false) [F-P4/R-6]', () => {
@@ -344,22 +374,267 @@ test('negative: fails closed with parse error on unbalanced braces, unterminated
   }
 });
 
-test('negative: preserves append-only server-side write checks', () => {
-  const missingCreate = loadBaselineSources();
-  const baseAudit = missingCreate.auditLogSource;
-  missingCreate.auditLogSource = baseAudit.replace('ref.create(payload)', 'ref.set(payload)');
-  assert.notEqual(missingCreate.auditLogSource, baseAudit);
-  const res1 = inspectAuditLogImmutability(missingCreate);
-  assert.equal(res1.ok, false);
-  assert.equal(res1.violations.some((v) => /parse failure/i.test(v)), false);
-  assert.ok(res1.violations.some((v) => /central append-only audit writer missing/.test(v)));
+test('positive [M-2 Art. 17]: permits narrowly bounded legacy userId deletion in trustAndSafety.ts alongside strict appendAuditLog writer', () => {
+  const minimalServerFiles = [
+    { path: 'src/server/platform/auditLog.ts', source: readRepoFile('src/server/platform/auditLog.ts') },
+    { path: 'src/server/routes/auditLogs.ts', source: readRepoFile('src/server/routes/auditLogs.ts') },
+    { path: 'src/server/trustAndSafety.ts', source: readRepoFile('src/server/trustAndSafety.ts') },
+  ];
+  const result = inspectServerAuditLogMutationBoundary(minimalServerFiles);
+  assert.equal(result.ok, true, `Unexpected violations: ${result.violations.join('; ')}`);
+  assert.equal(result.inspectedFiles, 3);
+});
 
-  const mutatesInMessages = loadBaselineSources();
-  const baseMessages = mutatesInMessages.messagesSource;
-  mutatesInMessages.messagesSource += "\ndb.collection('audit_logs').doc('x').delete();\n";
-  assert.notEqual(mutatesInMessages.messagesSource, baseMessages);
-  const res2 = inspectAuditLogImmutability(mutatesInMessages);
-  assert.equal(res2.ok, false);
-  assert.equal(res2.violations.some((v) => /parse failure/i.test(v)), false);
-  assert.ok(res2.violations.some((v) => /src\/server\/messages\.ts mutates audit_logs directly/.test(v)));
+test('negative [M-2 Art. 17]: rejects unbounded deletion, actorPseudonym deletion, updates, aliasing, or extra audit_logs access in trustAndSafety.ts', () => {
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));",
+      "await loescheAbfrage(db.collection('audit_logs'));",
+    ),
+    /Art\. 17 audit_logs exception must be strictly bounded to \.where\('userId', '==', meineUid\)/,
+    'M-2 unbounded audit_logs delete',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));",
+      "await loescheAbfrage(db.collection('audit_logs').where('actorPseudonym', '==', meineUid));",
+    ),
+    /Art\. 17 audit_logs exception must be strictly bounded to \.where\('userId', '==', meineUid\)/,
+    'M-2 actorPseudonym deletion',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));",
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '!=', ''));",
+    ),
+    /Art\. 17 audit_logs exception must be strictly bounded to \.where\('userId', '==', meineUid\)/,
+    'M-2 non-equality operator',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));",
+      "const col = db.collection('audit_logs');\n    await loescheAbfrage(col.where('userId', '==', meineUid));",
+    ),
+    /Art\. 17 audit_logs exception must be strictly bounded to \.where\('userId', '==', meineUid\)/,
+    'M-2 aliased collection in trustAndSafety.ts',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));",
+      "await loescheAbfrage(db.collection('audit_logs').where('userId', '==', meineUid));\n    await db.collection('audit_logs').doc('x').update({ type: 'tampered' });",
+    ),
+    /multiple \(2\) audit_logs references found/,
+    'M-2 extra update in trustAndSafety.ts',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/trustAndSafety.ts',
+    (src) => src.replace(
+      'export async function handleReport(',
+      "async function sneakAudit() { await getFirestore().collection('audit_logs').doc('x').delete(); }\nvoid sneakAudit;\nexport async function handleReport(",
+    ),
+    /audit_logs access outside purgeAccountData is forbidden/,
+    'M-2 audit_logs access outside purgeAccountData',
+  );
+});
+
+test('negative [M-2 server-wide]: rejects direct, aliased, batch, doc-path, concat, join, and variable-indirected audit_logs mutations across all other server/Functions files', () => {
+  assertSemanticServerFailure(
+    'src/server/accountDeletion.ts',
+    (src) => src + "\nexport async function badDelete(db: { collection: (n: string) => { doc: (id: string) => { delete: () => Promise<void> } } }) { await db.collection('audit_logs').doc('x').delete(); }\n",
+    /src\/server\/accountDeletion\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 direct delete in accountDeletion.ts',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/messages.ts',
+    (src) => src + "\nexport async function badBatch(db: any) { const col = db.collection('audit_logs'); const b = db.batch(); b.delete(col.doc('x')); await b.commit(); }\n",
+    /src\/server\/messages\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 aliased batch delete in messages.ts',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/passwordReset.ts',
+    (src) => src + "\nexport async function badDoc(db: any) { await db.doc('audit_logs/entry-1').update({ type: 'x' }); }\n",
+    /src\/server\/passwordReset\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 shorthand doc() update in passwordReset.ts',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/messages.ts',
+    (src) => src + "\nexport async function badConcat(db: any) { await db.collection('audit' + '_logs').doc('x').delete(); }\n",
+    /src\/server\/messages\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 concat obfuscation in messages.ts',
+  );
+
+  assertSemanticServerFailure(
+    'functions/src/retention.ts',
+    (src) => src + "\nexport async function badJoin(db: any) { await db.collection(['audit', 'logs'].join('_')).doc('x').delete(); }\n",
+    /functions\/src\/retention\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 array-join obfuscation in functions/src/retention.ts',
+  );
+
+  assertSemanticServerFailure(
+    'functions/src/retention.ts',
+    (src) => src + "\nexport async function badVar(db: any) { const target = 'audit_logs'; await db.collection(target).doc('x').delete(); }\n",
+    /functions\/src\/retention\.ts: direct "audit_logs" collection\/document reference is forbidden/,
+    'M-2 variable indirection in functions/src/retention.ts',
+  );
+});
+
+test('negative [M-2 central writer]: enforces append-only schema and create-only writes in auditLog.ts and fails closed on malformed TypeScript', () => {
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace('ref.create(payload)', 'ref.set(payload)'),
+    /forbidden Firestore mutator property "\.set"|central append-only audit writer missing/,
+    'M-2 ref.set replaces ref.create',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace('actorPseudonym: z.string().regex(/^[a-f0-9]{64}$/),', 'actorPseudonym: z.string().regex(/^[a-f0-9]{64}$/), userId: z.string(),'),
+    /auditEventSchema must never persist a raw userId field/,
+    'M-2 raw userId added to auditEventSchema',
+  );
+
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace('return ref.id;', 'await ref.delete(); return ref.id;'),
+    /forbidden Firestore mutator property "\.delete"/,
+    'M-2 ref.delete in auditLog.ts',
+  );
+
+  const baseline = loadBaselineSources();
+  const brokenTs = mutateServerFile(
+    baseline.serverFiles,
+    'src/server/messages.ts',
+    (src) => src + '\nexport function brokenSyntax( {\n',
+    'M-2 malformed TS',
+  );
+  const parseRes = inspectAuditLogImmutability({ ...baseline, serverFiles: brokenTs });
+  assert.equal(parseRes.ok, false);
+  assert.ok(
+    parseRes.violations.some((v) => /TypeScript parse error/.test(v)),
+    `Expected TypeScript parse error, got: ${parseRes.violations.join('; ')}`,
+  );
+});
+
+test('negative [PC-1]: enforces symbol-resolved auditEventSchema.parse(...) -> ref.create(payload) binding in auditLog.ts', () => {
+  // 1. Exact previously reported M2_1_bypass_schema_parse mutation (unused parse + raw object literal)
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'await ref.create(payload);',
+      'void payload;\n  await ref.create({ userId: input.actorUid, type: input.type });',
+    ),
+    /appendAuditLog ref\.create\(\.\.\.\) must pass the exact const binding initialized by auditEventSchema\.parse/,
+    'PC-1 M2_1_bypass_schema_parse raw literal',
+  );
+
+  // 2. Parse stored in payload, but a different variable passed to ref.create(other)
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'await ref.create(payload);',
+      'void payload;\n  const unvalidated = { userId: input.actorUid, type: input.type };\n  await ref.create(unvalidated);',
+    ),
+    /appendAuditLog ref\.create\(\.\.\.\) argument "unvalidated" must be initialized directly by auditEventSchema\.parse/,
+    'PC-1 unrelated variable passed to ref.create',
+  );
+
+  // 3. Unused schema parse statement followed by direct unvalidated create
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'const payload = auditEventSchema.parse({',
+      'auditEventSchema.parse({',
+    ).replace(
+      'await ref.create(payload);',
+      'await ref.create({ userId: input.actorUid });',
+    ),
+    /appendAuditLog ref\.create\(\.\.\.\) must pass the exact const binding initialized by auditEventSchema\.parse/,
+    'PC-1 unused schema parse + unvalidated create',
+  );
+
+  // 4. Reassigned non-const payload binding
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'const payload = auditEventSchema.parse({',
+      'let payload: Record<string, unknown> = auditEventSchema.parse({',
+    ).replace(
+      'await ref.create(payload);',
+      'payload = { userId: input.actorUid };\n  await ref.create(payload);',
+    ),
+    /appendAuditLog payload binding passed to ref\.create\(\.\.\.\) must be declared const/,
+    'PC-1 reassigned let payload binding',
+  );
+
+  // 5. Block-shadowed const payload (same identifier text, different symbol)
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'await ref.create(payload);',
+      'void payload;\n  {\n    const payload = { userId: input.actorUid };\n    await ref.create(payload);\n  }',
+    ),
+    /appendAuditLog ref\.create\(\.\.\.\) argument "payload" must be initialized directly by auditEventSchema\.parse/,
+    'PC-1 block-shadowed payload symbol',
+  );
+
+  // 6. Shadowed auditEventSchema inside appendAuditLog (same identifier text, different symbol)
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'const payload = auditEventSchema.parse({',
+      'const auditEventSchema = { parse: (v: unknown) => v };\n  const payload = auditEventSchema.parse({',
+    ),
+    /appendAuditLog ref\.create\(\.\.\.\) argument "payload" must be initialized directly by auditEventSchema\.parse/,
+    'PC-1 shadowed auditEventSchema symbol',
+  );
+
+  // 7. In-place mutation of validated payload before ref.create(payload)
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'await ref.create(payload);',
+      'Object.assign(payload, { userId: input.actorUid });\n  await ref.create(payload);',
+    ),
+    /validated audit payload binding "payload" must not be mutated via Object\.assign/,
+    'PC-1 in-place Object.assign payload mutation',
+  );
+
+  // 8. Additional unvalidated ref.create(...) call
+  assertSemanticServerFailure(
+    'src/server/platform/auditLog.ts',
+    (src) => src.replace(
+      'await ref.create(payload);',
+      'await ref.create(payload);\n  await firestore.collection(\'audit_logs\').doc().create({ userId: input.actorUid });',
+    ),
+    /expected exactly 1 validated ref\.create\(\.\.\.\) call in central audit writer \(found 2\)/,
+    'PC-1 additional unvalidated create call',
+  );
+
+  // 9. Malformed TypeScript inside auditLog.ts fails closed with TypeScript parse error
+  const baseline = loadBaselineSources();
+  const brokenAuditLog = mutateServerFile(
+    baseline.serverFiles,
+    'src/server/platform/auditLog.ts',
+    (src) => src + '\nexport async function broken( {\n',
+    'PC-1 malformed TS in auditLog.ts',
+  );
+  const parseRes = inspectAuditLogImmutability({ ...baseline, serverFiles: brokenAuditLog });
+  assert.equal(parseRes.ok, false);
+  assert.ok(
+    parseRes.violations.some((v) => /TypeScript parse error/.test(v)),
+    `Expected TypeScript parse error in auditLog.ts, got: ${parseRes.violations.join('; ')}`,
+  );
 });
