@@ -137,6 +137,45 @@ describe.runIf(enabled)('privileged RBAC claim freshness over baueApp() and Fire
       expectNoPrivilegedAccess(dbSpy);
     } finally { dbSpy.mockRestore(); }
   });
+  it('serves GET /api/admin/audit-logs for fresh privileged claims and denies stale token after claim removal without revocation', async () => {
+    const auth = getAuth(getServerFirebaseApp());
+    const db = getDb();
+    const auditId = `pr-a1-audit-${randomUUID()}`;
+    await db.collection('audit_logs').doc(auditId).create({
+      schemaVersion: 1,
+      type: 'rbac.audit.read.test',
+      actorPseudonym: 'a'.repeat(64),
+      timestamp: new Date(),
+      metadata: {},
+    });
+    try {
+      const account = await createAccount();
+      await auth.setCustomUserClaims(account.uid, { admin: true });
+      const staleToken = await signIn(account);
+
+      const allowedRes = await authReq('/api/admin/audit-logs', staleToken);
+      expect(allowedRes.status).toBe(200);
+      const allowedBody = await allowedRes.json() as { logs: Array<{ id: string; type: string }> };
+      expect(allowedBody.logs.some(entry => entry.id === auditId && entry.type === 'rbac.audit.read.test')).toBe(true);
+
+      await auth.setCustomUserClaims(account.uid, {});
+      // Prove the previously issued token itself is still valid, unrevoked, and carries stale admin:true.
+      const stillValidToken = await auth.verifyIdToken(staleToken, true);
+      expect(stillValidToken.admin).toBe(true);
+
+      const dbSpy = vi.spyOn(getFirestore(), 'collection');
+      try {
+        const deniedRes = await authReq('/api/admin/audit-logs', staleToken);
+        expect(deniedRes.status).toBe(403);
+        expect(await deniedRes.text()).not.toContain(auditId);
+        expect(dbSpy).not.toHaveBeenCalledWith('audit_logs');
+      } finally {
+        dbSpy.mockRestore();
+      }
+    } finally {
+      await db.collection('audit_logs').doc(auditId).delete().catch(() => undefined);
+    }
+  });
   it('fails closed with 503 on Auth SDK outage without leaking error details', async () => {
     const auth = getAuth(getServerFirebaseApp()); const account = await createAccount();
     await auth.setCustomUserClaims(account.uid, { admin: true });

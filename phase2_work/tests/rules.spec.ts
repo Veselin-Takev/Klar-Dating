@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, addDoc } from 'firebase/firestore';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Firestore-Regeln gegen den Emulator
@@ -709,12 +709,23 @@ describe('Vorgabe ist Verweigerung', () => {
 });
 
 describe('Enterprise RBAC and append-only audit logs', () => {
-  const alsAdmin = (uid: string) => env.authenticatedContext(uid, { roles: ['admin'] }).firestore();
-  const alsTrustSafety = (uid: string) => env.authenticatedContext(uid, { roles: ['trust_safety'] }).firestore();
+  const privilegedClaimCases: ReadonlyArray<{ label: string; claims: Record<string, unknown> }> = [
+    { label: 'admin boolean claim', claims: { admin: true } },
+    { label: 'admin role string claim', claims: { role: 'admin' } },
+    { label: 'admin roles array claim', claims: { roles: ['admin'] } },
+    { label: 'super_admin boolean claim', claims: { super_admin: true } },
+    { label: 'super_admin role and roles claims', claims: { role: 'super_admin', roles: ['super_admin'] } },
+    { label: 'trust_safety boolean claim', claims: { trust_safety: true } },
+    { label: 'trust_safety role and roles claims', claims: { role: 'trust_safety', roles: ['trust_safety'] } },
+    { label: 'moderator boolean claim', claims: { moderator: true } },
+    { label: 'moderator role and roles claims', claims: { role: 'moderator', roles: ['moderator'] } },
+    { label: 'support role and roles claims', claims: { support: true, role: 'support', roles: ['support'] } },
+    { label: 'finance role and roles claims', claims: { finance: true, role: 'finance', roles: ['finance'] } },
+  ];
 
-  it('custom-claim admin can read audit logs', async () => {
+  async function seedAuditLog(id: string) {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'audit_logs/a1'), {
+      await setDoc(doc(ctx.firestore(), `audit_logs/${id}`), {
         schemaVersion: 1,
         type: 'test.audit',
         actorPseudonym: 'a'.repeat(64),
@@ -722,39 +733,42 @@ describe('Enterprise RBAC and append-only audit logs', () => {
         metadata: {},
       });
     });
-    await assertSucceeds(getDoc(doc(alsAdmin(ANNA), 'audit_logs/a1')));
-  });
+  }
 
-  it('ordinary users cannot read audit logs', async () => {
+  it('denies unauthenticated and ordinary client reads and collection queries on audit logs', async () => {
+    await seedAuditLog('a1');
+    const unauthDb = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(unauthDb, 'audit_logs/a1')));
+    await assertFails(getDocs(collection(unauthDb, 'audit_logs')));
     await assertFails(getDoc(doc(als(ANNA), 'audit_logs/a1')));
+    await assertFails(getDocs(collection(als(ANNA), 'audit_logs')));
   });
 
-  it('trust-and-safety custom claim can read audit logs', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'audit_logs/a2'), {
-        schemaVersion: 1,
-        type: 'test.audit',
-        actorPseudonym: 'b'.repeat(64),
-        timestamp: new Date(),
-        metadata: {},
-      });
-    });
-    await assertSucceeds(getDoc(doc(alsTrustSafety(BEA), 'audit_logs/a2')));
-  });
+  it.each(privilegedClaimCases)(
+    'denies direct client document reads and collection queries on audit logs for $label',
+    async ({ claims }) => {
+      await seedAuditLog('a2');
+      const privilegedDb = env.authenticatedContext(ANNA, claims).firestore();
+      await assertFails(getDoc(doc(privilegedDb, 'audit_logs/a2')));
+      await assertFails(getDocs(collection(privilegedDb, 'audit_logs')));
+    },
+  );
 
-  it('audit logs are append-only even for privileged claims', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'audit_logs/a3'), {
-        schemaVersion: 1,
-        type: 'test.audit',
-        actorPseudonym: 'c'.repeat(64),
-        timestamp: new Date(),
-        metadata: {},
-      });
-    });
-    await assertFails(setDoc(doc(alsAdmin(ANNA), 'audit_logs/a3'), { schemaVersion: 1 }));
-    await assertFails(updateDoc(doc(alsAdmin(ANNA), 'audit_logs/a3'), { type: 'test.changed' }));
-    await assertFails(deleteDoc(doc(alsAdmin(ANNA), 'audit_logs/a3')));
+  it.each([
+    { label: 'admin', claims: { admin: true, role: 'admin', roles: ['admin'] } },
+    { label: 'super_admin', claims: { super_admin: true, role: 'super_admin', roles: ['super_admin'] } },
+    { label: 'trust_safety', claims: { trust_safety: true, role: 'trust_safety', roles: ['trust_safety'] } },
+    { label: 'moderator', claims: { moderator: true, role: 'moderator', roles: ['moderator'] } },
+    { label: 'support', claims: { support: true, role: 'support', roles: ['support'] } },
+    { label: 'finance', claims: { finance: true, role: 'finance', roles: ['finance'] } },
+  ])('keeps audit logs append-only and denies create/update/delete for $label JWT claims', async ({ claims }) => {
+    await seedAuditLog('a3');
+    const privilegedDb = env.authenticatedContext(BEA, claims).firestore();
+    await assertFails(addDoc(collection(privilegedDb, 'audit_logs'), { schemaVersion: 1 }));
+    await assertFails(setDoc(doc(privilegedDb, 'audit_logs/a-new'), { schemaVersion: 1 }));
+    await assertFails(setDoc(doc(privilegedDb, 'audit_logs/a3'), { schemaVersion: 1 }));
+    await assertFails(updateDoc(doc(privilegedDb, 'audit_logs/a3'), { type: 'test.changed' }));
+    await assertFails(deleteDoc(doc(privilegedDb, 'audit_logs/a3')));
   });
 });
 

@@ -16,28 +16,9 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
-    // RBAC is sourced exclusively from Firebase Auth custom claims.
-    // Firestore user-profile role fields are never authorization inputs.
-    function hasRole(role) {
-      return isAuthenticated()
-        && (request.auth.token.role == role
-          || (request.auth.token.roles is list && role in request.auth.token.roles));
-    }
-
-    function hasAnyRole(roles) {
-      return isAuthenticated()
-        && request.auth.token.roles is list
-        && roles.hasAny(request.auth.token.roles);
-    }
-
-    function isPrivilegedClaim() {
-      return hasRole('admin')
-        || hasRole('super_admin')
-        || hasRole('trust_safety')
-        || hasRole('moderator')
-        || hasRole('support')
-        || hasRole('finance');
-    }
+    // Privileged authorization is server-authoritative via Firebase Admin SDK
+    // and fresh getUser(uid) custom-claim checks (never stale client JWT claims
+    // or Firestore user-profile role fields).
 
     function validUserMutableUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -161,8 +142,11 @@ service cloud.firestore {
       allow read, create, update, delete: if false;
     }
 
+    // Audit logs are strictly server-only (append-only via Firebase Admin SDK;
+    // privileged reads flow exclusively through /api/admin/audit-logs with fresh
+    // getUser(uid) custom-claim verification).
     match /audit_logs/{entryId} {
-      allow read: if isPrivilegedClaim();
+      allow read: if false;
       allow create, update, delete: if false;
     }
 
