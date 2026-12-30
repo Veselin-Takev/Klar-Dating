@@ -80,7 +80,7 @@ function optionalVisitorUid(req: Request): Promise<string | null> {
 }
 
 export function createPartnerReferralPublicRouter(deps: PartnerReferralRouteDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const clickLimiter = distributedRateLimit({
     collection: 'partner_referral_click_rate_limits',
     windowMs: 60_000,
@@ -168,7 +168,7 @@ export function createPartnerReferralPublicRouter(deps: PartnerReferralRouteDeps
 }
 
 export function createPartnerReferralRouter(deps: PartnerReferralRouteDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const userMutationLimiter = distributedRateLimit({
     collection: 'partner_referral_user_rate_limits',
     windowMs: 60_000,

@@ -166,7 +166,7 @@ function page(language: string, title: string, content: string) {
   return `<!doctype html><html lang="${escape(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · Klar</title><link rel="stylesheet" href="/contracts.css"></head><body><main><h1>${escape(title)}</h1>${content}</main></body></html>`;
 }
 export function createPublicContractsRouter(db: () => Firestore = getDb) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.use((_req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
   router.get('/:action', (req, res) => {
     if (!['kuendigen', 'widerrufen'].includes(req.params.action)) return res.sendStatus(404);

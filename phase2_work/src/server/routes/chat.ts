@@ -4,6 +4,7 @@ import { distributedRateLimit } from '../distributedRateLimiter';
 import type { DocumentReference, Firestore, QuerySnapshot, Transaction } from 'firebase-admin/firestore';
 import { getDb } from '../db';
 import { currentUserId } from '../authorization';
+import { rejectGuestMiddleware } from '../gastrechte';
 import { ChatAccessError, readChatAccess, validDocumentId } from '../chatAccess';
 import { handleSendMessage } from '../messages';
 import { handleGateAnswer, handleGateStatus } from '../gate';
@@ -91,7 +92,7 @@ async function loadChatListAccess(db: Firestore, snapshot: QuerySnapshot, uid: s
 }
 
 export function createChatRouter() {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const messageSendLimiter = distributedRateLimit({
     collection: CHAT_MESSAGE_RATE_LIMIT_COLLECTION,
     windowMs: CHAT_MESSAGE_RATE_LIMIT_WINDOW_MS,
@@ -131,7 +132,7 @@ export function createChatRouter() {
     message: { error: 'Zu viele Lesebestätigungen. Bitte kurz warten.' },
   });
   router.get('/gate/status', handleGateStatus);
-  router.post('/gate/answer', gateAnswerLimiter, handleGateAnswer);
+  router.post('/gate/answer', rejectGuestMiddleware, gateAnswerLimiter, handleGateAnswer);
   router.post('/messages/send', messageSendLimiter, handleSendMessage);
   router.post('/messages/send-audio', (_req, res) => res.status(501).json({ error: 'Sprachnachrichten sind noch nicht verfügbar. Bitte eine Textnachricht senden.' }));
   router.get('/chats', chatListReadLimiter, async (req, res) => {

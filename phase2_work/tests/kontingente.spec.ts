@@ -23,6 +23,9 @@ test("der Uebersetzungstopf geht dem KI-Topf vor", () => {
   // Dreht jemand die Abfrage um, faellt genau diese Pruefung.
   assert.equal(topfFuer(UEBERSETZUNGS_ENDPUNKT, true), "uebersetzung");
   assert.equal(topfFuer(UEBERSETZUNGS_ENDPUNKT, false), "uebersetzung");
+  assert.equal(topfFuer("/api/translate/", false), "uebersetzung");
+  assert.equal(topfFuer("/api/TRANSLATE", false), "uebersetzung");
+  assert.equal(topfFuer("/api//translate/", false), "uebersetzung");
 });
 
 test("andere KI-Endpunkte bleiben im KI-Topf", () => {

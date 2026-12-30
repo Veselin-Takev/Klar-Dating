@@ -39,6 +39,8 @@
 //   ist bewusst KEIN Weg — er steht derselben Verschlüsselung im Weg.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { canonicalApiPolicyPath } from './routePolicy';
+
 /** Der einzige Endpunkt, der aus dem Übersetzungstopf zahlt. */
 export const UEBERSETZUNGS_ENDPUNKT = '/api/translate';
 
@@ -82,7 +84,8 @@ export type Topf = 'uebersetzung' | 'ki' | 'keiner';
  * `der Uebersetzungstopf geht dem KI-Topf vor` in tests/kontingente.spec.ts.
  */
 export function topfFuer(pfad: unknown, istKiEndpunkt: boolean): Topf {
-  if (pfad === UEBERSETZUNGS_ENDPUNKT) return 'uebersetzung';
+  const normiert = canonicalApiPolicyPath(pfad);
+  if (normiert === UEBERSETZUNGS_ENDPUNKT) return 'uebersetzung';
   if (istKiEndpunkt) return 'ki';
   return 'keiner';
 }

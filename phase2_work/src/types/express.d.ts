@@ -7,6 +7,7 @@ declare global {
       session?: unknown;
       nutzer?: Record<string, unknown>;
       istGast?: boolean;
+      kiEinwilligung?: boolean;
     }
   }
 }

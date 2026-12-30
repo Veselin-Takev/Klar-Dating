@@ -16,7 +16,7 @@ const payloadSchema = z.object({
 }).strict();
 
 export function createDeviceTokenRouter({ getFirestore, currentUserId }: DeviceTokenRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const deviceTokenWriteLimiter = distributedRateLimit({
     collection: 'rate_limit_device_token_write',
     windowMs: 15 * 60 * 1000,

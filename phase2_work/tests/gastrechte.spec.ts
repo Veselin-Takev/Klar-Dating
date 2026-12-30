@@ -102,6 +102,16 @@ describe("Die Sperre laesst sich nicht mit einer anderen Schreibweise umgehen", 
     assert.equal(gastDarf("/api/contact/"), false);
   });
 
+  it("Gross-/Kleinschreibung, doppelte Schraegstriche und kodierte Trenner umgehen die Sperre nicht", () => {
+    assert.equal(gastDarf("/api/CONTACT"), false);
+    assert.equal(gastDarf("/api/GATE/ANSWER"), false);
+    assert.equal(gastDarf("/api/Gate/Answer/"), false);
+    assert.equal(gastDarf("/api//contact"), false);
+    assert.equal(gastDarf("/api///gate//answer/"), false);
+    assert.equal(gastDarf("/api/contact%2F"), false);
+    assert.equal(gastDarf("/api/../contact"), false);
+  });
+
   it("aber ein echter Unterpfad ist ein anderer Endpunkt", () => {
     // `/api/contacts` ist NICHT `/api/contact`. Waere die Pruefung ein
     // Praefixvergleich, wuerde hier faelschlich gesperrt.

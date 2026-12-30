@@ -29,7 +29,7 @@ export type AccountRouterDeps = {
 };
 
 export function createAccountRouter(deps: AccountRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const { getFirestore, currentUserId } = deps;
   const authProvider = deps.getAuth ?? (() => getAdminAuth());
   const preferences = z.object({ language: z.enum(SUPPORTED_LANGUAGES) }).strict();

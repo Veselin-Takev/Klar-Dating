@@ -62,7 +62,7 @@ async function verifyConnection(db: Firestore, uid: string, connectionUid: strin
 }
 
 export function createDatePlansRouter(deps: { currentUserId: (req: Request) => string | null; getFirestore: () => Firestore }): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.get('/date-planner/connections', async (req, res) => {
     const uid = uidFrom(req, deps.currentUserId);

@@ -94,7 +94,7 @@ export function validatedScores(raw: unknown, allowedIds: Set<string>) {
 }
 
 export function createAiPassgenauigkeitRouter(deps: AiPassgenauigkeitRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.post('/ai-passgenauigkeit', async (req, res) => {
     const uid = deps.currentUserId(req);

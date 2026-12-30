@@ -25,7 +25,7 @@ export type HealthRouterDeps = {
 };
 
 export function createHealthRouter(deps: HealthRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const { getFirestore, healthStats } = deps;
 
   // Version, keine Zaehlwerte. Sie ist ohne Anmeldung erreichbar, und

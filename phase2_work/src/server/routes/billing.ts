@@ -19,7 +19,7 @@ const checkoutPayload = z.object({
 }).strict();
 
 export function createBillingRouter(deps: BillingRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const checkoutCreationLimiter = distributedRateLimit({
     collection: 'rate_limit_billing_checkout',
     windowMs: 15 * 60 * 1000,

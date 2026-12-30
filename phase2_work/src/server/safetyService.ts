@@ -1,7 +1,8 @@
 import { Type } from '@google/genai';
-import { createBudgetedAI } from './aiBudget';
+import { createMandatorySafetyAI, MANDATORY_SAFETY_AI_ACTIVATED } from './aiBudget';
 import { beantworte } from './kiAufruf';
 import { parseSafetyMessage } from './platform/safetyBoundary';
+import { logSafeFailure } from './safeErrorLog';
 
 export type SafetyAssessment =
   | { checked: true; flagged: false }
@@ -20,10 +21,41 @@ function parseResult(body: Record<string, unknown>): SafetyAssessment | null {
   return { checked: true, flagged: true, explanation, suggestions };
 }
 
-function deterministicEmulatorSafetyAllowed(): boolean {
-  const host = process.env.FIRESTORE_EMULATOR_HOST ?? '';
-  return process.env.NODE_ENV === 'test'
-    && process.env.KLAR_TEST_SAFETY_MODE === 'allow'
+export const CLOUD_RUNTIME_ENV_MARKERS = [
+  'K_SERVICE',
+  'K_REVISION',
+  'CLOUD_RUN_JOB',
+  'GAE_ENV',
+  'FUNCTION_TARGET',
+  'FUNCTION_NAME',
+  'FIREBASE_CONFIG',
+] as const;
+
+/**
+ * Fail-closed cloud runtime detector aligned with cspRuntimePolicy.ts (RR-04).
+ * Returns true whenever any Cloud Run, App Engine, Cloud Functions, Firebase,
+ * or production/staging deployment marker is present.
+ */
+export function hasCloudRuntimeIndicator(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  const runtimeEnv = env.KLAR_RUNTIME_ENV?.trim().toLowerCase();
+  if (runtimeEnv === 'production' || runtimeEnv === 'staging') {
+    return true;
+  }
+  return CLOUD_RUNTIME_ENV_MARKERS.some((marker) => {
+    const value = env[marker];
+    return typeof value === 'string' && value.trim().length > 0;
+  });
+}
+
+export function deterministicEmulatorSafetyAllowed(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (hasCloudRuntimeIndicator(env)) return false;
+  const host = env.FIRESTORE_EMULATOR_HOST ?? '';
+  return env.NODE_ENV === 'test'
+    && env.KLAR_TEST_SAFETY_MODE === 'allow'
     && /^(127\.0\.0\.1|localhost):\d+$/.test(host);
 }
 
@@ -31,9 +63,24 @@ export async function assessSafetyMessage(raw: unknown): Promise<SafetyAssessmen
   const message = parseSafetyMessage(raw);
   if (!message) return { checked: false, status: 400, code: 'invalid_message' };
   if (deterministicEmulatorSafetyAllowed()) return { checked: true, flagged: false };
-  if (!process.env.GEMINI_API_KEY) return { checked: false, status: 503, code: 'safety_unavailable' };
 
-  const ai = createBudgetedAI({ apiKey: process.env.GEMINI_API_KEY });
+  // CR-01 executable legal activation gate: default-deny all external mandatory
+  // Safety AI calls (Gemini and OpenAI) while DPO/Legal authorization and provider
+  // DPA/ZDR remain unverified. Neither GEMINI_API_KEY, LLM_FALLBACK_ENABLED,
+  // approved optional ki_auswertung consent, nor any env flag activates this path.
+  // No production deterministic local safety classifier exists; fail closed with
+  // HTTP 503 safety_screening_unavailable before writing the message.
+  if (!MANDATORY_SAFETY_AI_ACTIVATED) {
+    logSafeFailure('mandatory_safety_ai_blocked');
+    return { checked: false, status: 503, code: 'safety_screening_unavailable' };
+  }
+  if (!process.env.GEMINI_API_KEY) return { checked: false, status: 503, code: 'safety_screening_unavailable' };
+
+  // Purpose-bound mandatory chat safety screening (POST /api/messages/send only):
+  // transmits only the minimized, PII-sanitized message text with bounded output,
+  // never persists profiling/coaching data, and never applies automatic punitive
+  // account actions.
+  const ai = createMandatorySafetyAI({ apiKey: process.env.GEMINI_API_KEY });
   const antwort = await beantworte(
     '/api/check-safety',
     (_signal) => ai.models.generateContent({

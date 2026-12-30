@@ -43,6 +43,9 @@
 //   (Art. 17 DSGVO). Es an eine Registrierung zu binden wäre absurd.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import type { NextFunction, Request, Response } from 'express';
+import { canonicalApiPolicyPath } from './routePolicy';
+
 /**
  * Endpunkte, die eine Interaktion mit anderen Menschen auslösen oder ein
  * dauerhaftes Konto voraussetzen. Für Gäste gesperrt.
@@ -108,14 +111,8 @@ export function istGast(token: unknown): boolean {
  *             Middleware in `server.ts` bildet.
  */
 export function gastDarf(pfad: unknown): boolean {
-  if (typeof pfad !== 'string' || pfad.length === 0) return false;
-  // Ein Pfad mit Abfrageteil oder Schrägstrich am Ende soll dieselbe Antwort
-  // bekommen wie der Pfad selbst — sonst ist die Sperre mit `?x=1` umgehbar.
-  const ohneAbfrage = pfad.split('?')[0] ?? '';
-  const normiert =
-    ohneAbfrage.length > 1 && ohneAbfrage.endsWith('/')
-      ? ohneAbfrage.slice(0, -1)
-      : ohneAbfrage;
+  const normiert = canonicalApiPolicyPath(pfad);
+  if (!normiert) return false;
   return !GAST_GESPERRT.has(normiert);
 }
 
@@ -126,3 +123,18 @@ export const CODE_KONTO_ERFORDERLICH = 'konto_erforderlich';
  *  steht — dieselbe Begründung wie bei `fehlertext` in `kiPolitik.ts`. */
 export const TEXT_KONTO_ERFORDERLICH =
   'Erstelle in wenigen Sekunden ein kostenloses Konto, um mit diesem Profil in Kontakt zu treten.';
+
+/**
+ * Handler-level defense in depth against anonymous guest access on
+ * human-interaction and subscription-mutation routes.
+ */
+export function rejectGuestMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (istGast(req.user)) {
+    res.status(403).json({
+      error: TEXT_KONTO_ERFORDERLICH,
+      code: CODE_KONTO_ERFORDERLICH,
+    });
+    return;
+  }
+  next();
+}

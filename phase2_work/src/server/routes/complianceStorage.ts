@@ -317,7 +317,7 @@ export function createVerificationStoragePurgeRouter(deps: {
   getDb: () => Firestore;
   getBucket?: () => { name: string; file: (path: string) => VerificationStorageFile };
 }): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.post('/purge-verification-storage', express.raw({ inflate: false, type: 'application/json', limit: '2kb' }), async (req, res) => {
     // Never authenticate an invented fallback body: HMAC must cover the exact
     // received bytes. Wrong media types are intentionally not parsed by raw().

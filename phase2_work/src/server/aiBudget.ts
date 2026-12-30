@@ -3,16 +3,53 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { Timestamp } from 'firebase-admin/firestore';
 import { GoogleGenAI, type GoogleGenAIOptions, type GenerateContentParameters } from '@google/genai';
 import { getDb } from './db';
+import { logSafeFailure } from './safeErrorLog';
 import { sanitizeAiPayload } from './platform/aiPiiSanitizer';
 import { observeGeminiCall } from './observability';
 import { buildSystemInstruction, wrapUntrustedInput } from './platform/aiPromptSecurity';
 import { assertGeminiResponseNotSafetyBlocked, DEFAULT_LLM_TIMEOUT_MS, executeLlmWithFallback, readLlmFallbackConfig, validateLlmJsonOutput, type LlmProvider } from './llmFallback';
 import { requestOpenAiFallback, supportsOpenAiFallbackContents } from './openAiFallback';
 
-export const aiRequest = new AsyncLocalStorage<{ uid: string; endpoint: string; guest: boolean; signal: AbortSignal }>();
+export type AiProcessingPurpose =
+  | 'optional_ai_feature'
+  | 'mandatory_chat_safety_screening';
+
+export type AiConsentState = 'verified' | 'denied';
+
+export interface AiRequestContext {
+  uid: string;
+  endpoint: string;
+  guest: boolean;
+  purpose: AiProcessingPurpose;
+  consentState: AiConsentState;
+  signal: AbortSignal;
+}
+
+export const aiRequest = new AsyncLocalStorage<AiRequestContext>();
 export class AiBudgetError extends Error {
   readonly status = 429;
   constructor() { super('AI_BUDGET_EXHAUSTED'); }
+}
+export class AiConsentRequiredError extends Error {
+  readonly status = 403;
+  readonly code = 'einwilligung_fehlt';
+  constructor() { super('AI_CONSENT_REQUIRED'); }
+}
+
+/**
+ * Executable default-closed legal activation gate for external Mandatory Safety AI.
+ * An environment variable alone (including MANDATORY_SAFETY_AI_LEGAL_APPROVED=true,
+ * GEMINI_API_KEY, or LLM_FALLBACK_ENABLED=true) is NOT proof of DPO/Legal authorization.
+ * External mandatory Safety AI remains disabled on this branch until a separately
+ * reviewed change backed by documented DPO/Legal sign-off, transparency notices,
+ * and verified provider DPA/ZDR arrangements explicitly activates it.
+ */
+export const MANDATORY_SAFETY_AI_ACTIVATED = false as const;
+
+export class MandatorySafetyAiDisabledError extends Error {
+  readonly status = 503;
+  readonly code = 'safety_screening_unavailable';
+  constructor() { super('MANDATORY_SAFETY_AI_DISABLED'); }
 }
 const positiveLimit = (value: string | undefined, fallback: number) => {
   const parsed = Number(value); return Number.isSafeInteger(parsed) && parsed > 0 ? Math.min(parsed, 100_000_000) : fallback;
@@ -32,6 +69,31 @@ export async function reserveAiBudget(db: Firestore, uid: string, units: number,
     const expiresAt = Timestamp.fromMillis(now.getTime() + 30 * 86400_000);
     tx.set(userRef, { reservedUnits: userUsed + units, expiresAt });
     tx.set(globalRef, { reservedUnits: globalUsed + units, expiresAt });
+    return { remaining: limits.user - userUsed - units };
+  });
+}
+
+/**
+ * Independent daily quota reservation for purpose-bound mandatory chat safety
+ * screening. Stored under a disjoint `safety_${day}` document ID inside the
+ * existing TTL-managed and Art. 17-erased `ai_budget` subcollection so safety
+ * screening neither consumes nor is starved by optional AI coaching quotas.
+ */
+export async function reserveSafetyAiBudget(db: Firestore, uid: string, units: number, limits: { user: number; global: number }, now = new Date()) {
+  if (!uid || !Number.isSafeInteger(units) || units < 1 || ![limits.user, limits.global].every(value => Number.isSafeInteger(value) && value > 0)) throw new Error('Invalid reservation');
+  const day = now.toISOString().slice(0, 10);
+  const userRef = db.collection('users').doc(uid).collection('ai_budget').doc(`safety_${day}`);
+  const globalRef = db.collection('system').doc(`safety_ai_budget_${day}`);
+  return db.runTransaction(async tx => {
+    const [user, global, account] = await tx.getAll(userRef, globalRef, db.collection('users').doc(uid));
+    if (!account?.exists) throw new Error('AI account no longer exists');
+    const userUsed = user?.data()?.reservedUnits ?? 0;
+    const globalUsed = global?.data()?.reservedUnits ?? 0;
+    if (!Number.isSafeInteger(userUsed) || !Number.isSafeInteger(globalUsed) || userUsed < 0 || globalUsed < 0) throw new Error('Invalid budget state');
+    if (userUsed + units > limits.user || globalUsed + units > limits.global) throw new AiBudgetError();
+    const expiresAt = Timestamp.fromMillis(now.getTime() + 30 * 86400_000);
+    tx.set(userRef, { reservedUnits: userUsed + units, expiresAt, purpose: 'mandatory_chat_safety_screening' });
+    tx.set(globalRef, { reservedUnits: globalUsed + units, expiresAt, purpose: 'mandatory_chat_safety_screening' });
     return { remaining: limits.user - userUsed - units };
   });
 }
@@ -78,21 +140,54 @@ export function boundedGeneration(parameters: GenerateContentParameters, endpoin
     } },
   };
 }
-export function createBudgetedAI(options: GoogleGenAIOptions) {
+function createGuardedAIClient(
+  options: GoogleGenAIOptions,
+  boundaryMode: 'optional_consent_required' | 'mandatory_chat_safety_only',
+) {
   const client = new GoogleGenAI(options);
-  const fallbackConfig = readLlmFallbackConfig();
+  const fallbackConfig = boundaryMode === 'optional_consent_required'
+    ? readLlmFallbackConfig()
+    : readLlmFallbackConfig({});
 
   return { models: { generateContent: async (parameters: GenerateContentParameters) => {
     const context = aiRequest.getStore();
     if (!context) throw new Error('AI request requires authenticated budget context');
     if (context.signal.aborted) throw new Error('AI request aborted');
 
+    if (boundaryMode === 'optional_consent_required') {
+      if (context.consentState !== 'verified') {
+        logSafeFailure('ai_consent_denied');
+        throw new AiConsentRequiredError();
+      }
+    } else {
+      // Strictly bound to POST /api/messages/send mandatory chat safety screening.
+      // Never accepts generic consent-bypass flags or arbitrary route reuse.
+      if (
+        context.endpoint !== '/api/messages/send'
+        || context.purpose !== 'mandatory_chat_safety_screening'
+      ) {
+        logSafeFailure('ai_consent_denied');
+        throw new AiConsentRequiredError();
+      }
+      // Executable default-closed legal activation gate: neither GEMINI_API_KEY,
+      // LLM_FALLBACK_ENABLED, approved optional ki_auswertung consent, nor any env
+      // flag can activate unapproved external mandatory Safety AI processing.
+      if (!MANDATORY_SAFETY_AI_ACTIVATED) {
+        logSafeFailure('mandatory_safety_ai_blocked');
+        throw new MandatorySafetyAiDisabledError();
+      }
+    }
+
     const bounded = boundedGeneration(parameters, context.endpoint, context.signal, fallbackConfig.timeoutMs);
-    const budgetLimits = {
-      user: positiveLimit(context.guest ? process.env.AI_GUEST_DAILY_UNITS : process.env.AI_USER_DAILY_UNITS, context.guest ? 20_000 : 200_000),
-      global: positiveLimit(process.env.AI_GLOBAL_DAILY_UNITS, 2_000_000),
-    };
-    const reserveAttempt = () => reserveAiBudget(getDb(), context.uid, bounded.units, budgetLimits);
+    const reserveAttempt = boundaryMode === 'mandatory_chat_safety_only'
+      ? () => reserveSafetyAiBudget(getDb(), context.uid, bounded.units, {
+          user: positiveLimit(process.env.AI_SAFETY_USER_DAILY_UNITS, 50_000),
+          global: positiveLimit(process.env.AI_SAFETY_GLOBAL_DAILY_UNITS, 500_000),
+        })
+      : () => reserveAiBudget(getDb(), context.uid, bounded.units, {
+          user: positiveLimit(context.guest ? process.env.AI_GUEST_DAILY_UNITS : process.env.AI_USER_DAILY_UNITS, context.guest ? 20_000 : 200_000),
+          global: positiveLimit(process.env.AI_GLOBAL_DAILY_UNITS, 2_000_000),
+        });
 
     // A local account/global budget failure must never be treated as a provider outage.
     await reserveAttempt();
@@ -125,7 +220,10 @@ export function createBudgetedAI(options: GoogleGenAIOptions) {
       ),
     };
 
-    const fallbackProvider: LlmProvider<GenerateContentParameters, GeminiResponse> | undefined = fallbackConfig.enabled
+    // OpenAI fallback is permanently disabled for mandatory chat safety screening
+    // while that purpose lacks independent DPO/Legal & provider DPA/ZDR approval.
+    const allowOpenAiFallback = boundaryMode === 'optional_consent_required' && fallbackConfig.enabled;
+    const fallbackProvider: LlmProvider<GenerateContentParameters, GeminiResponse> | undefined = allowOpenAiFallback
       ? {
           name: 'openai',
           model: fallbackConfig.model!,
@@ -158,7 +256,7 @@ export function createBudgetedAI(options: GoogleGenAIOptions) {
       primaryProvider,
       fallbackProvider,
       {
-        enabled: fallbackConfig.enabled,
+        enabled: allowOpenAiFallback,
         timeoutMs: fallbackConfig.timeoutMs,
         parentSignal: context.signal,
       },
@@ -175,4 +273,26 @@ export function createBudgetedAI(options: GoogleGenAIOptions) {
     );
     return result;
   } } };
+}
+
+/**
+ * Default provider boundary for all optional AI features.
+ * Fails closed unless verified `ki_auswertung` consent is present in `aiRequest`.
+ */
+export function createBudgetedAI(options: GoogleGenAIOptions) {
+  return createGuardedAIClient(options, 'optional_consent_required');
+}
+
+/**
+ * Purpose-bound provider boundary restricted statically (check-ai-provider-boundary)
+ * and at runtime exclusively to `src/server/safetyService.ts` on `POST /api/messages/send`.
+ * Uses independent safety daily budgets and never permits optional AI features.
+ *
+ * LEGAL / PRIVACY GATE: Production activation of external Safety AI without
+ * optional `ki_auswertung` consent remains BLOCKED / [TO VERIFY] pending DPO/Legal
+ * sign-off on GDPR legal basis, privacy notice transparency, provider DPA/ZDR,
+ * and retention controls.
+ */
+export function createMandatorySafetyAI(options: GoogleGenAIOptions) {
+  return createGuardedAIClient(options, 'mandatory_chat_safety_only');
 }
