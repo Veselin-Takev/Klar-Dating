@@ -2065,6 +2065,16 @@ Bewerte das Profil und gib konstruktives Feedback in folgendem JSON-Format zurü
 
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API endpoint' }));
+  app.use('/internal', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).json({ error: 'Unknown internal endpoint' });
+  });
+  app.use('/vertraege', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).json({ error: 'Unknown contract endpoint' });
+  });
 
   // Auslieferung der Oberflaeche -- MUSS ganz unten stehen.
   // Alles hier drunter faengt jede noch nicht beantwortete Anfrage ab. Eine
@@ -2130,7 +2140,12 @@ Bewerte das Profil und gib konstruktives Feedback in folgendem JSON-Format zurü
       },
     }));
 
-    app.get('/{*path}', (_req, res) => {
+    app.get('/{*path}', (req, res) => {
+      if (targetsProtectedNamespace(extractRawPathname(req.originalUrl))) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        return res.status(404).json({ error: 'Unknown protected endpoint' });
+      }
       // Dieselbe Regel wie oben: Das Dokument entscheidet, welcher Bau
       // laeuft und welche Sicherheitsregeln gelten.
       res.setHeader('Cache-Control', 'no-store');

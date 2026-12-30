@@ -1,7 +1,10 @@
 // @vitest-environment node
+import fs from 'node:fs';
 import http from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const generateContentMock = vi.fn();
@@ -828,5 +831,297 @@ describe('FIND-01 & FIND-02 — Strict API Route Policy & Fail-Closed AI Consent
       body: JSON.stringify({}),
     });
     expect(canonicalVerifyObj.status).toBe(401);
+  });
+
+  it('P0 / BLOCKER-1 (NODE_ENV=test): isolates unmatched GET/HEAD under /api, /internal, and /vertraege from Vite SPA fallback while serving accessible JS-free /vertraege index', async () => {
+    const assertNonHtml = (res: Response, body: string, label: string) => {
+      const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+      expect(contentType, `${label} must not return text/html`).not.toContain('text/html');
+      expect(body, `${label} must never return SPA index.html`).not.toContain('id="root"');
+    };
+
+    // Unmatched /api paths (authenticated -> 404 JSON; unauthenticated -> 401 JSON)
+    for (const apiPath of ['/api', '/api/unknown', '/api/unknown/nested']) {
+      for (const method of ['GET', 'HEAD'] as const) {
+        const res = await requestApi(apiPath, ADULT_WITH_CONSENT_TOKEN, { method });
+        const body = await res.text();
+        expect(res.status, `${method} ${apiPath} (auth)`).toBe(404);
+        assertNonHtml(res, body, `${method} ${apiPath} (auth)`);
+        if (method === 'GET') {
+          expect(JSON.parse(body)).toMatchObject({ error: 'Unknown API endpoint' });
+        } else {
+          expect(body).toBe('');
+        }
+      }
+    }
+    for (const method of ['GET', 'HEAD'] as const) {
+      const res = await requestApi('/api/unknown', undefined, { method });
+      const body = await res.text();
+      expect(res.status, `${method} /api/unknown (unauth)`).toBe(401);
+      assertNonHtml(res, body, `${method} /api/unknown (unauth)`);
+    }
+
+    // Unmatched /internal paths (root, unknown, nested, and wrong-method GET/HEAD on POST endpoints)
+    const unmatchedInternalPaths = [
+      '/internal',
+      '/internal/unknown',
+      '/internal/unknown/nested',
+      '/internal/compliance/drain',
+      '/internal/kyc/reconcile',
+      '/internal/verification/object-finalized',
+    ];
+    for (const internalPath of unmatchedInternalPaths) {
+      for (const method of ['GET', 'HEAD'] as const) {
+        const res = await requestApi(internalPath, undefined, { method });
+        const body = await res.text();
+        expect(res.status, `${method} ${internalPath}`).toBe(404);
+        assertNonHtml(res, body, `${method} ${internalPath}`);
+        expect(res.headers.get('cache-control')).toContain('no-store');
+        expect(res.headers.get('x-robots-tag')).toContain('noindex');
+        if (method === 'GET') {
+          expect(JSON.parse(body)).toMatchObject({ error: 'Unknown internal endpoint' });
+        } else {
+          expect(body).toBe('');
+        }
+      }
+    }
+
+    // Valid POST /internal endpoints retain their existing HMAC/job authentication (401, not 404)
+    for (const validInternalPost of ['/internal/compliance/drain', '/internal/kyc/reconcile', '/internal/verification/object-finalized']) {
+      const res = await requestApi(validInternalPost, undefined, { method: 'POST', body: JSON.stringify({}) });
+      expect(res.status, `POST ${validInternalPost}`).toBe(401);
+    }
+
+    // New server-rendered, JavaScript-free, accessible GET/HEAD /vertraege contract index
+    const indexDe = await requestApi('/vertraege', undefined, { method: 'GET' });
+    const indexDeHtml = await indexDe.text();
+    expect(indexDe.status).toBe(200);
+    expect(indexDe.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+    expect(indexDe.headers.get('cache-control')).toContain('no-store');
+    expect(indexDe.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(indexDe.headers.get('x-robots-tag')).toContain('noindex');
+    expect(indexDeHtml).toContain('<!doctype html>');
+    expect(indexDeHtml).toContain('<html lang="de">');
+    expect(indexDeHtml).toContain('<link rel="stylesheet" href="/contracts.css">');
+    expect(indexDeHtml).toContain('<main><h1>');
+    expect(indexDeHtml).toContain('<nav aria-label="');
+    expect(indexDeHtml).toContain('href="/vertraege/kuendigen?lang=de"');
+    expect(indexDeHtml).toContain('href="/vertraege/widerrufen?lang=de"');
+    expect(indexDeHtml.toLowerCase()).not.toContain('<script');
+    expect(indexDeHtml).not.toContain('id="root"');
+
+    const indexEn = await requestApi('/vertraege?lang=en', undefined, { method: 'GET' });
+    const indexEnHtml = await indexEn.text();
+    expect(indexEn.status).toBe(200);
+    expect(indexEnHtml).toContain('<html lang="en">');
+    expect(indexEnHtml).toContain('href="/vertraege/kuendigen?lang=en"');
+    expect(indexEnHtml).toContain('href="/vertraege/widerrufen?lang=en"');
+    expect(indexEnHtml.toLowerCase()).not.toContain('<script');
+
+    for (const headPath of ['/vertraege', '/vertraege?lang=en']) {
+      const headRes = await requestApi(headPath, undefined, { method: 'HEAD' });
+      expect(headRes.status, `HEAD ${headPath}`).toBe(200);
+      expect(headRes.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+      expect(headRes.headers.get('cache-control')).toContain('no-store');
+      expect(headRes.headers.get('x-robots-tag')).toContain('noindex');
+      expect(await headRes.text()).toBe('');
+    }
+
+    // Valid existing /vertraege routes remain functional
+    for (const validContractPath of ['/vertraege/kuendigen?lang=de', '/vertraege/widerrufen?lang=en']) {
+      for (const method of ['GET', 'HEAD'] as const) {
+        const res = await requestApi(validContractPath, undefined, { method });
+        expect(res.status, `${method} ${validContractPath}`).toBe(200);
+        expect(res.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+        if (method === 'GET') {
+          const html = await res.text();
+          expect(html.toLowerCase()).not.toContain('<script');
+        } else {
+          expect(await res.text()).toBe('');
+        }
+      }
+    }
+    const invalidContractPost = await requestApi('/vertraege/erklaerung', undefined, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'language=de',
+    });
+    expect(invalidContractPost.status).toBe(400);
+
+    // Unmatched /vertraege paths (single-segment and nested) return non-HTML 404, never SPA index.html
+    for (const unmatchedContractPath of ['/vertraege/unknown', '/vertraege/unknown/nested', '/vertraege/kuendigen/extra']) {
+      for (const method of ['GET', 'HEAD'] as const) {
+        const res = await requestApi(unmatchedContractPath, undefined, { method });
+        const body = await res.text();
+        expect(res.status, `${method} ${unmatchedContractPath}`).toBe(404);
+        assertNonHtml(res, body, `${method} ${unmatchedContractPath}`);
+        expect(res.headers.get('cache-control')).toContain('no-store');
+        expect(res.headers.get('x-robots-tag')).toContain('noindex');
+        if (method === 'HEAD') {
+          expect(body).toBe('');
+        }
+      }
+    }
+
+    // Normal SPA routes remain functional through Vite middleware in dev/test mode
+    for (const spaPath of ['/', '/chats']) {
+      const spaRes = await requestApi(spaPath, undefined, { method: 'GET' });
+      const spaHtml = await spaRes.text();
+      expect(spaRes.status, `GET ${spaPath}`).toBe(200);
+      expect(spaRes.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+      expect(spaHtml).toContain('id="root"');
+    }
+  });
+
+  it('P0 / BLOCKER-1 (NODE_ENV=production): isolates unmatched GET/HEAD under /api, /internal, and /vertraege from Express 5 SPA catch-all while serving SPA index.html for normal routes', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'klar-p0-prod-'));
+    const distDir = path.join(tmpDir, 'dist');
+    fs.mkdirSync(distDir, { recursive: true });
+    const spaMarker = 'KLAR_PROD_SPA_FALLBACK_MARKER';
+    fs.writeFileSync(
+      path.join(distDir, 'index.html'),
+      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Klar SPA</title></head><body><div id="root">${spaMarker}</div></body></html>`,
+      'utf8',
+    );
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    let prodServer: Server | undefined;
+    try {
+      process.env.NODE_ENV = 'production';
+      const { baueApp } = await import('../server');
+      const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue(tmpDir);
+      let prodApp: Awaited<ReturnType<typeof baueApp>>;
+      try {
+        prodApp = await baueApp();
+      } finally {
+        cwdSpy.mockRestore();
+      }
+
+      const listeningServer = prodApp.listen(0, '127.0.0.1');
+      prodServer = listeningServer;
+      await new Promise<void>((resolve) => listeningServer.once('listening', resolve));
+      const prodPort = (listeningServer.address() as AddressInfo).port;
+      const prodBaseUrl = `http://127.0.0.1:${prodPort}`;
+
+      const requestProd = (pathWithQuery: string, token?: string, init?: RequestInit) => {
+        const headers = new Headers(init?.headers);
+        if (token) headers.set('authorization', `Bearer ${token}`);
+        if (init?.body && !headers.has('content-type')) headers.set('content-type', 'application/json');
+        return fetch(`${prodBaseUrl}${pathWithQuery}`, { ...init, headers });
+      };
+
+      const assertNoProdSpa = (res: Response, body: string, label: string) => {
+        const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+        expect(contentType, `${label} must not return text/html`).not.toContain('text/html');
+        expect(body, `${label} must never return production SPA index.html`).not.toContain(spaMarker);
+      };
+
+      // Unmatched /api paths (authenticated -> 404 JSON; unauthenticated -> 401 JSON)
+      for (const apiPath of ['/api', '/api/unknown', '/api/unknown/nested']) {
+        for (const method of ['GET', 'HEAD'] as const) {
+          const res = await requestProd(apiPath, ADULT_WITH_CONSENT_TOKEN, { method });
+          const body = await res.text();
+          expect(res.status, `prod ${method} ${apiPath} (auth)`).toBe(404);
+          assertNoProdSpa(res, body, `prod ${method} ${apiPath} (auth)`);
+          if (method === 'HEAD') expect(body).toBe('');
+        }
+      }
+      for (const method of ['GET', 'HEAD'] as const) {
+        const res = await requestProd('/api/unknown', undefined, { method });
+        const body = await res.text();
+        expect(res.status, `prod ${method} /api/unknown (unauth)`).toBe(401);
+        assertNoProdSpa(res, body, `prod ${method} /api/unknown (unauth)`);
+      }
+
+      // Unmatched /internal paths (root, unknown, nested, and wrong-method GET/HEAD)
+      for (const internalPath of [
+        '/internal',
+        '/internal/unknown',
+        '/internal/unknown/nested',
+        '/internal/compliance/drain',
+        '/internal/kyc/reconcile',
+        '/internal/verification/object-finalized',
+      ]) {
+        for (const method of ['GET', 'HEAD'] as const) {
+          const res = await requestProd(internalPath, undefined, { method });
+          const body = await res.text();
+          expect(res.status, `prod ${method} ${internalPath}`).toBe(404);
+          assertNoProdSpa(res, body, `prod ${method} ${internalPath}`);
+          expect(res.headers.get('cache-control')).toContain('no-store');
+          expect(res.headers.get('x-robots-tag')).toContain('noindex');
+          if (method === 'GET') {
+            expect(JSON.parse(body)).toMatchObject({ error: 'Unknown internal endpoint' });
+          } else {
+            expect(body).toBe('');
+          }
+        }
+      }
+
+      // Valid POST /internal routes keep their auth behavior in production mode
+      for (const validInternalPost of ['/internal/compliance/drain', '/internal/kyc/reconcile', '/internal/verification/object-finalized']) {
+        const res = await requestProd(validInternalPost, undefined, { method: 'POST', body: JSON.stringify({}) });
+        expect(res.status, `prod POST ${validInternalPost}`).toBe(401);
+      }
+
+      // Server-rendered JS-free /vertraege index & valid /vertraege action routes in production mode
+      const prodIndex = await requestProd('/vertraege', undefined, { method: 'GET' });
+      const prodIndexHtml = await prodIndex.text();
+      expect(prodIndex.status).toBe(200);
+      expect(prodIndex.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+      expect(prodIndex.headers.get('cache-control')).toContain('no-store');
+      expect(prodIndex.headers.get('x-robots-tag')).toContain('noindex');
+      expect(prodIndexHtml).toContain('<main><h1>');
+      expect(prodIndexHtml).toContain('href="/vertraege/kuendigen?lang=de"');
+      expect(prodIndexHtml).toContain('href="/vertraege/widerrufen?lang=de"');
+      expect(prodIndexHtml.toLowerCase()).not.toContain('<script');
+      expect(prodIndexHtml).not.toContain(spaMarker);
+
+      const prodIndexHead = await requestProd('/vertraege', undefined, { method: 'HEAD' });
+      expect(prodIndexHead.status).toBe(200);
+      expect(prodIndexHead.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+      expect(await prodIndexHead.text()).toBe('');
+
+      for (const validContractPath of ['/vertraege/kuendigen?lang=de', '/vertraege/widerrufen?lang=en']) {
+        const res = await requestProd(validContractPath, undefined, { method: 'GET' });
+        const html = await res.text();
+        expect(res.status, `prod GET ${validContractPath}`).toBe(200);
+        expect(html).not.toContain(spaMarker);
+      }
+
+      // Unmatched /vertraege paths never fall through to production SPA index.html
+      for (const unmatchedContractPath of ['/vertraege/unknown', '/vertraege/unknown/nested', '/vertraege/kuendigen/extra']) {
+        for (const method of ['GET', 'HEAD'] as const) {
+          const res = await requestProd(unmatchedContractPath, undefined, { method });
+          const body = await res.text();
+          expect(res.status, `prod ${method} ${unmatchedContractPath}`).toBe(404);
+          assertNoProdSpa(res, body, `prod ${method} ${unmatchedContractPath}`);
+          expect(res.headers.get('cache-control')).toContain('no-store');
+          expect(res.headers.get('x-robots-tag')).toContain('noindex');
+          if (method === 'HEAD') expect(body).toBe('');
+        }
+      }
+
+      // Normal SPA routes still receive production index.html with no-store
+      for (const spaPath of ['/', '/chats', '/unmatched-spa-route']) {
+        const spaRes = await requestProd(spaPath, undefined, { method: 'GET' });
+        const spaHtml = await spaRes.text();
+        expect(spaRes.status, `prod GET ${spaPath}`).toBe(200);
+        expect(spaRes.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+        expect(spaRes.headers.get('cache-control')).toContain('no-store');
+        expect(spaHtml).toContain(spaMarker);
+      }
+      const spaHead = await requestProd('/chats', undefined, { method: 'HEAD' });
+      expect(spaHead.status).toBe(200);
+      expect(spaHead.headers.get('content-type')?.toLowerCase()).toContain('text/html');
+      expect(await spaHead.text()).toBe('');
+    } finally {
+      const serverToClose = prodServer;
+      if (serverToClose) {
+        await new Promise<void>((resolve, reject) => serverToClose.close((err) => (err ? reject(err) : resolve())));
+      }
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

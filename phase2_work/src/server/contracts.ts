@@ -168,6 +168,18 @@ function page(language: string, title: string, content: string) {
 export function createPublicContractsRouter(db: () => Firestore = getDb) {
   const router = Router({ caseSensitive: true, strict: true });
   router.use((_req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
+  router.get('/', (req, res) => {
+    const language = normalizeLanguage(req.query.lang);
+    const { t } = createRequestI18n(language);
+    const langQuery = encodeURIComponent(language);
+    return res.type('html').send(page(language, t('contracts.cancelLink'),
+      `<nav aria-label="${escape(t('settings.language'))}">${['de', 'en', 'es', 'fr'].map(lang => `<a href="/vertraege?lang=${lang}" lang="${lang}">${lang.toUpperCase()}</a>`).join(' · ')}</nav>` +
+      `<p>${escape(t('contracts.intro'))}</p>` +
+      `<ul>` +
+      `<li><a href="/vertraege/kuendigen?lang=${langQuery}">${escape(t('contracts.cancelLink'))}</a></li>` +
+      `<li><a href="/vertraege/widerrufen?lang=${langQuery}">${escape(t('contracts.withdrawLink'))}</a></li>` +
+      `</ul>`));
+  });
   router.get('/:action', (req, res) => {
     if (!['kuendigen', 'widerrufen'].includes(req.params.action)) return res.sendStatus(404);
     const kind = req.params.action === 'kuendigen' ? 'cancel' : 'withdraw';
