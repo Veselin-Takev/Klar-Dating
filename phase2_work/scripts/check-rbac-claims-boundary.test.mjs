@@ -639,3 +639,377 @@ test('negative [FR-5 / X5, X2, X7]: rejects arguments[2]() middleware bypass, Re
     'FR-5 X7 PRIVILEGED mutation',
   );
 });
+
+test('negative [FR-7 / F1]: rejects direct, aliased, reflective, and TypeScript-cast req.user mutations in requireAuth', () => {
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'req.user = decodedToken;',
+      "req.user = decodedToken;\n  Object.assign(req.user, { uid: 'admin-uid' });",
+    ),
+    /requireAuth\.ts: (mutator "Object\.assign"|req\.user must not be mutated)/,
+    'FR-7 F1 direct Object.assign on req.user',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'req.user = decodedToken;',
+      "req.user = decodedToken;\n  const mut = Object.assign;\n  mut(req.user, { uid: 'admin-uid' });",
+    ),
+    /requireAuth\.ts: (mutator "Object\.assign"|req\.user must not be mutated)/,
+    'FR-7 F1 aliased Object.assign on req.user',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'req.user = decodedToken;',
+      "req.user = decodedToken;\n  Object.defineProperty(req.user, 'uid', { value: 'admin-uid' });",
+    ),
+    /requireAuth\.ts: (mutator "Object\.defineProperty"|req\.user must not be mutated)/,
+    'FR-7 F1 Object.defineProperty on req.user',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'req.user = decodedToken;',
+      "req.user = decodedToken;\n  Reflect.set(req.user, 'uid', 'admin-uid');",
+    ),
+    /requireAuth\.ts: (mutator "Reflect\.set"|req\.user must not be mutated)/,
+    'FR-7 F1 Reflect.set on req.user',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'req.user = decodedToken;',
+      "req.user = decodedToken;\n  (req.user as Record<string, unknown>).uid = 'admin-uid';",
+    ),
+    /requireAuth\.ts: req\.user must not be mutated, aliased, or passed/,
+    'FR-7 F1 TypeScript-cast req.user.uid mutation',
+  );
+});
+
+test('negative [FR-7 / F2]: rejects hardcoded idToken literals and alternate request-header token extraction in requireAuth', () => {
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      "const idToken = authHeader.trim().slice('Bearer '.length).trim();",
+      "const idToken = 'a.b.c';",
+    ),
+    /requireAuth\.ts: idToken must derive directly from the validated Authorization header Bearer extraction/,
+    'FR-7 F2 hardcoded idToken literal',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      "const idToken = authHeader.trim().slice('Bearer '.length).trim();",
+      "const idToken = String(req.headers['x-custom-token'] ?? '');",
+    ),
+    /requireAuth\.ts: idToken must derive directly from the validated Authorization header Bearer extraction/,
+    'FR-7 F2 unintended header token extraction',
+  );
+});
+
+test('negative [FR-7 / F3]: rejects statically concatenated, template-expression, and const-aliased audit_logs collections in server.ts', () => {
+  const anchor = 'app.post("/api/ai-list", async (req, res) => {';
+
+  assertSemanticFailure(
+    'serverSource',
+    (src) => src.replace(
+      anchor,
+      `${anchor}\n    void getFirestore().collection('audit' + '_logs').get();`,
+    ),
+    /server\.ts: (direct Firestore collection\("audit_logs"\) access in server\.ts is forbidden|statically computed "audit_logs" collection expression)/,
+    'FR-7 F3 static concatenation audit_logs',
+  );
+
+  assertSemanticFailure(
+    'serverSource',
+    (src) => src.replace(
+      anchor,
+      `${anchor}\n    void getFirestore().collection(\`\${'audit'}_\${'logs'}\`).get();`,
+    ),
+    /server\.ts: (direct Firestore collection\("audit_logs"\) access in server\.ts is forbidden|statically computed "audit_logs" collection expression)/,
+    'FR-7 F3 template-expression audit_logs',
+  );
+
+  assertSemanticFailure(
+    'serverSource',
+    (src) => src.replace(
+      anchor,
+      `${anchor}\n    const targetCol = 'audit' + '_logs';\n    void getFirestore().collection(targetCol).get();`,
+    ),
+    /server\.ts: (statically computed "audit_logs" collection alias|direct Firestore collection\("audit_logs"\) access in server\.ts is forbidden)/,
+    'FR-7 F3 const-aliased concatenation audit_logs',
+  );
+});
+
+test('negative [FR-7 / F4]: rejects Object.defineProperty, Object.assign, Reflect.set, and aliased mutators on claims inside extractRoles', () => {
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(
+      'const claimed = new Set<KlarRole>();',
+      "const claimed = new Set<KlarRole>();\n  Object.defineProperty(claims, 'admin', { value: true });",
+    ),
+    /authorization\.ts: extractRoles must not (reference or invoke mutator "Object\.defineProperty"|mutate or pass "claims")/,
+    'FR-7 F4 Object.defineProperty in extractRoles',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(
+      'const claimed = new Set<KlarRole>();',
+      "const claimed = new Set<KlarRole>();\n  Object.assign(claims, { admin: true });",
+    ),
+    /authorization\.ts: extractRoles must not (reference or invoke mutator "Object\.assign"|mutate or pass "claims")/,
+    'FR-7 F4 Object.assign in extractRoles',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(
+      'const claimed = new Set<KlarRole>();',
+      "const claimed = new Set<KlarRole>();\n  Reflect.set(claims, 'admin', true);",
+    ),
+    /authorization\.ts: extractRoles must not (reference or invoke mutator "Reflect\.set"|mutate or pass "claims")/,
+    'FR-7 F4 Reflect.set in extractRoles',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(
+      'const claimed = new Set<KlarRole>();',
+      "const claimed = new Set<KlarRole>();\n  const def = Object.defineProperty;\n  def(claims, 'admin', { value: true });",
+    ),
+    /authorization\.ts: extractRoles must not (reference or invoke mutator "Object\.defineProperty"|mutate or pass "claims")/,
+    'FR-7 F4 aliased Object.defineProperty in extractRoles',
+  );
+});
+
+test('negative [ADV-F4-1]: rejects direct, aliased, computed, and cast-based nested claims.roles mutations in extractRoles', () => {
+  const rolesGuard = "if (hasOwn(claims, 'roles') && Array.isArray(claims['roles'])) {";
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    (claims['roles'] as string[]).push('admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 direct claims.roles.push',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    (claims['roles'] as string[]).unshift('super_admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 direct claims.roles.unshift',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    (claims['roles'] as string[]).splice(0, 0, 'admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 direct claims.roles.splice',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    const rList = claims['roles'] as string[];\n    rList.push('admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 aliased claims.roles push',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    (claims['roles'] as string[]).fill('admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 additional mutating method fill',
+  );
+
+  assertSemanticFailure(
+    'authorizationSource',
+    (src) => src.replace(rolesGuard, `${rolesGuard}\n    (claims['roles'] as unknown as Record<string, (v: string) => void>)?.['push']?.('admin');`),
+    /extractRoles must not mutate, alias, or escape nested properties of "claims"/,
+    'ADV-F4-1 computed optional-chaining cast push',
+  );
+});
+
+test('negative [ADV-F2-1]: rejects token-replacing replace(), truncating slice(0,0), wrong prefix offset, if(false) guard, and unrelated-variable guard in requireAuth', () => {
+  const tokenLine = "const idToken = authHeader.trim().slice('Bearer '.length).trim();";
+  const guardLine = "if (typeof authHeader !== 'string' || !/^Bearer\\s+[^\\s]+$/.test(authHeader.trim())) {";
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(tokenLine, "const idToken = authHeader.replace(/.*/, 'forged.jwt.token');"),
+    /requireAuth\.ts: idToken must derive directly from the validated Authorization header Bearer extraction/,
+    'ADV-F2-1 non-empty replace() token injection',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(tokenLine, 'const idToken = authHeader.slice(0, 0);'),
+    /requireAuth\.ts: idToken must derive directly from the validated Authorization header Bearer extraction/,
+    'ADV-F2-1 truncating slice(0, 0)',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(tokenLine, 'const idToken = authHeader.trim().slice(10).trim();'),
+    /requireAuth\.ts: idToken must derive directly from the validated Authorization header Bearer extraction/,
+    'ADV-F2-1 incorrect Bearer prefix slice offset',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(guardLine, 'if (false) {'),
+    /requireAuth\.ts: Bearer header 401 guard must validate the extracted Authorization header variable/,
+    'ADV-F2-1 constant if (false) Bearer guard',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(guardLine, "if (typeof req.headers['x-other'] !== 'string') {"),
+    /requireAuth\.ts: Bearer header 401 guard must validate the extracted Authorization header variable/,
+    'ADV-F2-1 unrelated variable in Bearer guard',
+  );
+});
+
+test('positive [ADV-F2-1]: permits semantically equivalent slice(7) and anchored Bearer-prefix replace extraction', () => {
+  const tokenLine = "const idToken = authHeader.trim().slice('Bearer '.length).trim();";
+  for (const replacement of [
+    'const idToken = authHeader.trim().slice(7).trim();',
+    "const idToken = authHeader.trim().replace(/^Bearer\\s+/i, '').trim();",
+  ]) {
+    const mutated = loadBaselineSources();
+    const baseAuth = mutated.requireAuthSource;
+    mutated.requireAuthSource = baseAuth.replace(tokenLine, replacement);
+    assert.notEqual(mutated.requireAuthSource, baseAuth);
+    const result = inspectRbacClaimsBoundary(mutated);
+    assert.equal(result.ok, true, `Unexpected violations for "${replacement}": ${result.violations.join('; ')}`);
+  }
+});
+
+test('negative [ADV-F1-1]: rejects compound assignments, increment/decrement, and session nested-property mutations in requireAuth', () => {
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace('req.user = decodedToken;', "(decodedToken as { uid: string }).uid += 'x';\n  req.user = decodedToken;"),
+    /requireAuth\.ts: (compound or property assignment on protected identity "decodedToken"|must not mutate "decodedToken\.uid")/,
+    'ADV-F1-1 compound assignment on decodedToken.uid',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace('req.user = decodedToken;', '(decodedToken as unknown as { auth_time: number }).auth_time++;\n  req.user = decodedToken;'),
+    /requireAuth\.ts: increment\/decrement mutation on protected identity "decodedToken" is forbidden/,
+    'ADV-F1-1 increment operator on decodedToken property',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace('req.session = session;', "session.user!.uid = 'admin';\n  req.session = session;"),
+    /requireAuth\.ts: compound or property assignment on protected identity "session" is forbidden/,
+    'ADV-F1-1 nested session.user!.uid mutation',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace('req.session = session;', "(session as unknown as Record<string, Record<string, string>>)['user']['uid'] = 'admin';\n  req.session = session;"),
+    /requireAuth\.ts: (compound or property assignment on protected identity "session"|"session\.user" may only be read)/,
+    'ADV-F1-1 computed cast session["user"]["uid"] mutation',
+  );
+});
+
+test('negative & positive [ADV-F3-1]: enforces lexical block and function scoping for static string constants in server.ts', () => {
+  const anchor = 'app.post("/api/ai-list", async (req, res) => {';
+
+  // Inner block shadowing must not clobber outer const used later.
+  assertSemanticFailure(
+    'serverSource',
+    (src) => src.replace(
+      anchor,
+      `${anchor}\n    const p1 = 'audit';\n    { const p1 = 'other'; void p1; }\n    void getFirestore().collection(p1 + '_logs').get();`,
+    ),
+    /server\.ts: (direct Firestore collection\("audit_logs"\) access in server\.ts is forbidden|statically computed "audit_logs" collection expression)/,
+    'ADV-F3-1 inner block shadowing outer const',
+  );
+
+  // Nested function inherits outer const string.
+  assertSemanticFailure(
+    'serverSource',
+    (src) => src.replace(
+      anchor,
+      `${anchor}\n    const prefix = 'audit';\n    const leak = () => getFirestore().collection(prefix + '_logs').get();\n    void leak;`,
+    ),
+    /server\.ts: (direct Firestore collection\("audit_logs"\) access in server\.ts is forbidden|statically computed "audit_logs" collection expression)/,
+    'ADV-F3-1 nested function inheriting outer const',
+  );
+
+  // Positive control 1: sibling block isolation (unrelated sibling const 'audit' must not contaminate sibling scope).
+  const siblingIsolated = loadBaselineSources();
+  const baseServer = siblingIsolated.serverSource;
+  siblingIsolated.serverSource = baseServer.replace(
+    anchor,
+    `${anchor}\n    { const seg = 'audit'; void seg; }\n    { const seg = 'safe'; void getFirestore().collection(seg + '_logs').get(); }`,
+  );
+  assert.notEqual(siblingIsolated.serverSource, baseServer);
+  const siblingResult = inspectRbacClaimsBoundary(siblingIsolated);
+  assert.equal(siblingResult.ok, true, `Unexpected sibling-scope false positive: ${siblingResult.violations.join('; ')}`);
+
+  // Positive control 2: valid immutable local const collection name passes.
+  const validConst = loadBaselineSources();
+  validConst.serverSource = baseServer.replace(
+    anchor,
+    `${anchor}\n    const safeCol = 'safe_metrics';\n    void getFirestore().collection(safeCol).get();`,
+  );
+  assert.notEqual(validConst.serverSource, baseServer);
+  const validConstResult = inspectRbacClaimsBoundary(validConst);
+  assert.equal(validConstResult.ok, true, `Unexpected valid-const false positive: ${validConstResult.violations.join('; ')}`);
+});
+
+test('negative & positive [S2-1, S2-2, S2-3]: rejects idToken shadowing and false && guard short-circuits in requireAuth, and handles destructured parameter shadowing in server.ts', () => {
+  // S2-1: shadowing idToken inside verifyIdToken try block.
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      'decodedToken = await authInstance.verifyIdToken(idToken, true);',
+      "const idToken = 'a.b.c';\n    decodedToken = await authInstance.verifyIdToken(idToken, true);",
+    ),
+    /requireAuth\.ts: critical auth variable "idToken" must be declared exactly once without shadowing/,
+    'S2-1 shadow idToken inside verifyTry',
+  );
+
+  // S2-2: short-circuit false && ... on Bearer header guard and JWT format guard.
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      "if (typeof authHeader !== 'string' || !/^Bearer\\s+[^\\s]+$/.test(authHeader.trim())) {",
+      "if (false && (typeof authHeader !== 'string' || !/^Bearer\\s+[^\\s]+$/.test(authHeader.trim()))) {",
+    ),
+    /requireAuth\.ts: Bearer header 401 guard must validate the extracted Authorization header variable/,
+    'S2-2 false && Bearer header guard short-circuit',
+  );
+
+  assertSemanticFailure(
+    'requireAuthSource',
+    (src) => src.replace(
+      "if (!idToken || idToken.split('.').length !== 3) {",
+      "if (false && (!idToken || idToken.split('.').length !== 3)) {",
+    ),
+    /requireAuth\.ts: JWT format 401 guard must validate the extracted idToken variable/,
+    'S2-2 false && JWT format guard short-circuit',
+  );
+
+  // S2-3 positive control: destructured parameter shadowing outer const 'audit' must not false-positive.
+  const anchor = 'app.post("/api/ai-list", async (req, res) => {';
+  const destructParam = loadBaselineSources();
+  const baseServer = destructParam.serverSource;
+  destructParam.serverSource = baseServer.replace(
+    anchor,
+    `${anchor}\n    const p = 'audit';\n    const f = ({ p }: { p: string }) => getFirestore().collection(p + '_logs');\n    void f;\n    void p;`,
+  );
+  assert.notEqual(destructParam.serverSource, baseServer);
+  const destructResult = inspectRbacClaimsBoundary(destructParam);
+  assert.equal(destructResult.ok, true, `Unexpected destructured-param false positive: ${destructResult.violations.join('; ')}`);
+});

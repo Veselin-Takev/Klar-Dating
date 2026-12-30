@@ -121,6 +121,13 @@ function unwrapExpr(expr) {
   return current;
 }
 
+const OBJECT_MUTATING_METHODS = new Set([
+  'assign',
+  'defineProperty',
+  'defineProperties',
+  'setPrototypeOf',
+]);
+
 function getStaticStringValue(expr) {
   const target = unwrapExpr(expr);
   if (!target) return null;
@@ -128,6 +135,197 @@ function getStaticStringValue(expr) {
     return target.text;
   }
   return null;
+}
+
+function resolveStaticStringExpr(expr, constStrings = null, depth = 0) {
+  if (depth > 16) return null;
+  const target = unwrapExpr(expr);
+  if (!target) return null;
+  if (ts.isStringLiteral(target) || ts.isNoSubstitutionTemplateLiteral(target)) {
+    return target.text;
+  }
+  if (ts.isIdentifier(target) && constStrings && constStrings.has(target.text)) {
+    return constStrings.get(target.text);
+  }
+  if (ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = resolveStaticStringExpr(target.left, constStrings, depth + 1);
+    const right = resolveStaticStringExpr(target.right, constStrings, depth + 1);
+    return left !== null && right !== null ? left + right : null;
+  }
+  if (ts.isTemplateExpression(target)) {
+    let out = target.head.text;
+    for (const span of target.templateSpans) {
+      const part = resolveStaticStringExpr(span.expression, constStrings, depth + 1);
+      if (part === null) return null;
+      out += part + span.literal.text;
+    }
+    return out;
+  }
+  return null;
+}
+
+function getEffectiveParent(node) {
+  let wrapped = node;
+  while (wrapped.parent && (
+    ts.isParenthesizedExpression(wrapped.parent)
+    || ts.isAsExpression(wrapped.parent)
+    || ts.isNonNullExpression(wrapped.parent)
+  )) {
+    wrapped = wrapped.parent;
+  }
+  return { wrapped, parent: wrapped.parent };
+}
+
+function findObjectOrReflectMutatorAccess(node) {
+  if (ts.isPropertyAccessExpression(node)) {
+    const targetObj = unwrapExpr(node.expression);
+    const method = node.name.text;
+    if (isIdentifierNamed(targetObj, 'Object') && OBJECT_MUTATING_METHODS.has(method)) {
+      return `Object.${method}`;
+    }
+    if (isIdentifierNamed(targetObj, 'Reflect')) {
+      return `Reflect.${method}`;
+    }
+  }
+  if (ts.isElementAccessExpression(node)) {
+    const targetObj = unwrapExpr(node.expression);
+    const key = getStaticStringValue(node.argumentExpression);
+    if (isIdentifierNamed(targetObj, 'Object') && key && OBJECT_MUTATING_METHODS.has(key)) {
+      return `Object["${key}"]`;
+    }
+    if (isIdentifierNamed(targetObj, 'Reflect')) {
+      return key ? `Reflect["${key}"]` : 'Reflect[...]';
+    }
+  }
+  return null;
+}
+
+function isAssignmentOperator(kind) {
+  return kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
+}
+
+function isUpdateUnaryOp(node) {
+  return (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
+    && (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken);
+}
+
+function getRootIdentifierOfAccessChain(expr) {
+  let current = unwrapExpr(expr);
+  let steps = 0;
+  while (current && steps < 16) {
+    steps += 1;
+    if (ts.isIdentifier(current)) return current.text;
+    if (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+      current = unwrapExpr(current.expression);
+      continue;
+    }
+    return null;
+  }
+  return null;
+}
+
+function isBearerPrefixLengthExpr(arg) {
+  const u = unwrapExpr(arg);
+  if (!u) return false;
+  if (ts.isNumericLiteral(u) && Number(u.text) === 7) return true;
+  if (ts.isPropertyAccessExpression(u) && u.name.text === 'length'
+    && getStaticStringValue(u.expression) === 'Bearer ') {
+    return true;
+  }
+  return false;
+}
+
+function isBearerPrefixRegex(arg) {
+  const u = unwrapExpr(arg);
+  if (!u || !ts.isRegularExpressionLiteral(u)) return false;
+  const raw = u.text;
+  const lastSlash = raw.lastIndexOf('/');
+  if (!raw.startsWith('/') || lastSlash <= 0) return false;
+  const pattern = raw.slice(1, lastSlash);
+  return /^\^Bearer(?:\\s\+|\\s| )$/i.test(pattern);
+}
+
+function isBearerTokenDerivation(expr, authHeaderVar) {
+  let current = unwrapExpr(expr);
+  let stripCount = 0;
+  let steps = 0;
+  while (current && steps < 8) {
+    steps += 1;
+    if (isIdentifierNamed(current, authHeaderVar)) {
+      return stripCount === 1;
+    }
+    if (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression)) {
+      const method = current.expression.name.text;
+      if (method === 'trim' && current.arguments.length === 0) {
+        current = unwrapExpr(current.expression.expression);
+        continue;
+      }
+      if ((method === 'slice' || method === 'substring')
+        && current.arguments.length === 1
+        && isBearerPrefixLengthExpr(current.arguments[0])) {
+        stripCount += 1;
+        current = unwrapExpr(current.expression.expression);
+        continue;
+      }
+      if (method === 'replace'
+        && current.arguments.length === 2
+        && isBearerPrefixRegex(current.arguments[0])
+        && getStaticStringValue(current.arguments[1]) === '') {
+        stripCount += 1;
+        current = unwrapExpr(current.expression.expression);
+        continue;
+      }
+    }
+    return false;
+  }
+  return false;
+}
+
+function conditionReferencesIdentifier(condExpr, identName) {
+  let found = false;
+  walkAst(condExpr, (n) => {
+    if (isIdentifierValueRef(n) && n.text === identName) found = true;
+  });
+  return found;
+}
+
+function hasShortCircuitFalseAnd(expr) {
+  const u = unwrapExpr(expr);
+  if (!u) return false;
+  if (isBooleanLiteral(u, false)) return true;
+  if (ts.isPrefixUnaryExpression(u) && u.operator === ts.SyntaxKind.ExclamationToken
+    && isBooleanLiteral(u.operand, true)) {
+    return true;
+  }
+  if (ts.isBinaryExpression(u) && u.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+    return hasShortCircuitFalseAnd(u.left) || hasShortCircuitFalseAnd(u.right);
+  }
+  return false;
+}
+
+function deleteBindingNames(bindingName, scopeMap) {
+  if (!bindingName) return;
+  if (ts.isIdentifier(bindingName)) {
+    scopeMap.delete(bindingName.text);
+    return;
+  }
+  if (ts.isObjectBindingPattern(bindingName) || ts.isArrayBindingPattern(bindingName)) {
+    for (const el of bindingName.elements) {
+      if (ts.isBindingElement(el)) {
+        deleteBindingNames(el.name, scopeMap);
+      }
+    }
+  }
+}
+
+function isLexicalScopeNode(node) {
+  return ts.isBlock(node)
+    || ts.isFunctionLike(node)
+    || ts.isCaseBlock(node)
+    || ts.isForStatement(node)
+    || ts.isForInStatement(node)
+    || ts.isForOfStatement(node)
+    || ts.isCatchClause(node);
 }
 
 function isExported(node) {
@@ -517,14 +715,62 @@ function inspectExtractRolesAst(sourceFile, violations) {
   let validReturnCount = 0;
 
   walkAst(fn.body, (node) => {
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    if (ts.isBinaryExpression(node) && isAssignmentOperator(node.operatorToken.kind)) {
       violations.push('authorization.ts: extractRoles must not mutate claims or reassign local bindings');
+    }
+    if (isUpdateUnaryOp(node)) {
+      violations.push('authorization.ts: extractRoles must not use increment/decrement mutation operators');
+    }
+    if (ts.isDeleteExpression(node)) {
+      violations.push('authorization.ts: extractRoles must not delete properties from claims');
     }
     if (ts.isSpreadElement(node) || ts.isSpreadAssignment(node)) {
       violations.push('authorization.ts: extractRoles must not spread external values into roles');
     }
     if (isIdentifierValueRef(node) && (node.text === 'req' || node.text === 'process' || node.text === 'globalThis')) {
       violations.push(`authorization.ts: extractRoles must not reference "${node.text}"`);
+    }
+    const mutatorAccess = findObjectOrReflectMutatorAccess(node);
+    if (mutatorAccess) {
+      violations.push(`authorization.ts: extractRoles must not reference or invoke mutator "${mutatorAccess}"`);
+    }
+    if (isIdentifierValueRef(node) && node.text === claimsParam) {
+      const { wrapped, parent } = getEffectiveParent(node);
+      const isReadProp = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped,
+      );
+      const isHasOwnArg = Boolean(
+        parent && ts.isCallExpression(parent)
+        && isIdentifierNamed(parent.expression, 'hasOwn')
+        && parent.arguments.length === 2
+        && parent.arguments[0] === wrapped,
+      );
+      if (isReadProp) {
+        const { wrapped: propWrapped, parent: propParent } = getEffectiveParent(parent);
+        const isAllowedStrictEq = Boolean(
+          propParent && ts.isBinaryExpression(propParent)
+          && propParent.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken,
+        );
+        const isAllowedTypeof = Boolean(propParent && ts.isTypeOfExpression(propParent));
+        const isAllowedForOf = Boolean(
+          propParent && ts.isForOfStatement(propParent) && propParent.expression === propWrapped,
+        );
+        const isAllowedReadOnlyCall = Boolean(
+          propParent && ts.isCallExpression(propParent) && propParent.arguments.length === 1
+          && propParent.arguments[0] === propWrapped
+          && (
+            isPropertyAccessOn(propParent.expression, 'Array', 'isArray')
+            || isPropertyAccessOn(propParent.expression, 'VALID_ROLES', 'has')
+            || isPropertyAccessOn(propParent.expression, claimedVar, 'add')
+          ),
+        );
+        if (!isAllowedStrictEq && !isAllowedTypeof && !isAllowedForOf && !isAllowedReadOnlyCall) {
+          violations.push(`authorization.ts: extractRoles must not mutate, alias, or escape nested properties of "${claimsParam}" (read-only allowlist enforced)`);
+        }
+      } else if (!isHasOwnArg) {
+        violations.push(`authorization.ts: extractRoles must not mutate or pass "${claimsParam}" to arbitrary or aliased calls`);
+      }
     }
     if (ts.isReturnStatement(node)) {
       if (!node.expression || !isIdentifierNamed(node.expression, claimedVar)) {
@@ -1433,8 +1679,10 @@ function inspectRequireAuthAst(requireAuthSource) {
 
   // 2. Locate exact top-level active stages (rejecting dead-branch or out-of-order constructs).
   let bearerHeaderIdx = -1;
+  let authHeaderVar = null;
   let tokenDeclIdx = -1;
   let tokenVar = null;
+  let tokenInitExpr = null;
   let decodedDeclIdx = -1;
   let decodedVar = null;
   let verifyTryIdx = -1;
@@ -1453,9 +1701,11 @@ function inspectRequireAuthAst(requireAuthSource) {
       if (bearerHeaderIdx === -1 && ts.isPropertyAccessExpression(init) && init.name.text === 'authorization'
         && isPropertyAccessOn(init.expression, reqParam, 'headers')) {
         bearerHeaderIdx = idx;
+        authHeaderVar = constDecl.name;
       } else if (bearerHeaderIdx !== -1 && tokenDeclIdx === -1 && verifyTryIdx === -1) {
         tokenDeclIdx = idx;
         tokenVar = constDecl.name;
+        tokenInitExpr = constDecl.initializer;
       } else if (verifyTryIdx !== -1 && uidDeclIdx === -1 && decodedVar) {
         let readsDecodedUid = false;
         walkAst(init, (n) => {
@@ -1496,6 +1746,11 @@ function inspectRequireAuthAst(requireAuthSource) {
   if (bearerHeaderIdx < 0 || tokenDeclIdx <= bearerHeaderIdx || verifyTryIdx <= tokenDeclIdx || decodedDeclIdx < 0 || decodedDeclIdx >= verifyTryIdx) {
     violations.push('requireAuth.ts: Bearer header and token parsing must execute before the active verifyIdToken(idToken, true) try/catch');
     return violations;
+  }
+
+  // 2b. Verify Bearer-token provenance: idToken must derive directly from the validated Authorization header variable.
+  if (!authHeaderVar || !tokenInitExpr || !isBearerTokenDerivation(tokenInitExpr, authHeaderVar)) {
+    violations.push('requireAuth.ts: idToken must derive directly from the validated Authorization header Bearer extraction (hardcoded literals or alternate request sources are forbidden)');
   }
 
   // 3. Verify the active verifyIdToken try/catch: direct top-level assignment (NO dead branch!), fail-closed catch.
@@ -1604,8 +1859,10 @@ function inspectRequireAuthAst(requireAuthSource) {
   }
 
   // Verify every top-level `if` guard between bearer parsing and req.user assignment returns early (cannot fall through),
-  // and verify required 401/409 guards are present before verification, after uid, after deletion, and after session.
+  // and verify required 401/409 guards are present and connected to the actual authHeader / idToken variables.
   let hasPreVerify401Guards = 0;
+  let hasBearerHeaderGuard = false;
+  let hasTokenFormatGuard = false;
   let hasUid401Guard = false;
   let has409Guard = false;
   let hasSession401Guard = false;
@@ -1617,6 +1874,25 @@ function inspectRequireAuthAst(requireAuthSource) {
       }
       if (idx < verifyTryIdx && hasResStatusCall(stmt.thenStatement, 401, resParam)) {
         hasPreVerify401Guards += 1;
+        const condExpr = unwrapExpr(stmt.expression);
+        const isDeadGuard = isBooleanLiteral(condExpr, true) || hasShortCircuitFalseAnd(condExpr);
+        if (idx > bearerHeaderIdx && idx < tokenDeclIdx && !isDeadGuard
+          && authHeaderVar && conditionReferencesIdentifier(condExpr, authHeaderVar)) {
+          let hasBearerCheck = false;
+          walkAst(condExpr, (n) => {
+            if (ts.isRegularExpressionLiteral(n) && /Bearer/i.test(n.text)) hasBearerCheck = true;
+            if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)
+              && n.expression.name.text === 'startsWith' && n.arguments.length >= 1
+              && getStaticStringValue(n.arguments[0]) === 'Bearer ') {
+              hasBearerCheck = true;
+            }
+          });
+          if (hasBearerCheck) hasBearerHeaderGuard = true;
+        }
+        if (idx > tokenDeclIdx && idx < verifyTryIdx && !isDeadGuard
+          && tokenVar && conditionReferencesIdentifier(condExpr, tokenVar)) {
+          hasTokenFormatGuard = true;
+        }
       }
       if (idx > uidDeclIdx && idx < deletionTryIdx && hasResStatusCall(stmt.thenStatement, 401, resParam)) {
         hasUid401Guard = true;
@@ -1632,6 +1908,12 @@ function inspectRequireAuthAst(requireAuthSource) {
   if (hasPreVerify401Guards < 2) {
     violations.push('requireAuth.ts: Bearer header and JWT format guards must return 401 before verifyIdToken');
   }
+  if (!hasBearerHeaderGuard) {
+    violations.push('requireAuth.ts: Bearer header 401 guard must validate the extracted Authorization header variable (constant or unrelated guard conditions are forbidden)');
+  }
+  if (!hasTokenFormatGuard) {
+    violations.push('requireAuth.ts: JWT format 401 guard must validate the extracted idToken variable before verifyIdToken');
+  }
   if (!hasUid401Guard) {
     violations.push('requireAuth.ts: empty decodedToken.uid guard must return 401');
   }
@@ -1642,10 +1924,166 @@ function inspectRequireAuthAst(requireAuthSource) {
     violations.push('requireAuth.ts: invalid validateServerAuthSession result must return 401 before next()');
   }
 
-  // 5. Verify req.user and req.session are assigned ONLY after sessionDeclIdx, strictly to decodedVar / sessionVar.
+  // 5. Verify req.user and req.session are assigned ONLY after sessionDeclIdx, strictly to decodedVar / sessionVar,
+  // prevent shadowing/re-declaring critical auth variables inside nested blocks/try (S2-1),
+  // and enforce complete identity integrity (no Object.assign, defineProperty, Reflect.*, cast/compound/session mutations, or aliasing).
+  const criticalAuthVars = new Set([authHeaderVar, tokenVar, decodedVar, uidVar, sessionVar].filter(Boolean));
+  const criticalDeclCounts = new Map();
+  walkAst(fn.body, (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && criticalAuthVars.has(node.name.text)) {
+      criticalDeclCounts.set(node.name.text, (criticalDeclCounts.get(node.name.text) ?? 0) + 1);
+    }
+    if ((ts.isParameter(node) || ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node))
+      && node.name && ts.isIdentifier(node.name) && criticalAuthVars.has(node.name.text)) {
+      violations.push(`requireAuth.ts: shadowing critical auth variable "${node.name.text}" is forbidden`);
+    }
+  });
+  for (const varName of criticalAuthVars) {
+    if ((criticalDeclCounts.get(varName) ?? 0) !== 1) {
+      violations.push(`requireAuth.ts: critical auth variable "${varName}" must be declared exactly once without shadowing`);
+    }
+  }
+
+  const protectedIdentityRoots = new Set([reqParam, decodedVar, sessionVar].filter(Boolean));
   let userAssignCount = 0;
   let sessionAssignCount = 0;
   walkAst(fn.body, (node) => {
+    const mutatorAccess = findObjectOrReflectMutatorAccess(node);
+    if (mutatorAccess) {
+      violations.push(`requireAuth.ts: mutator "${mutatorAccess}" is forbidden inside requireAuth`);
+    }
+    if (ts.isDeleteExpression(node)) {
+      violations.push('requireAuth.ts: delete expressions are forbidden inside requireAuth');
+    }
+    if (ts.isObjectBindingPattern(node) || ts.isArrayBindingPattern(node)) {
+      violations.push('requireAuth.ts: destructuring request or identity state is unsupported (fail-closed)');
+    }
+    if (isUpdateUnaryOp(node)) {
+      const rootName = getRootIdentifierOfAccessChain(node.operand);
+      if (rootName && protectedIdentityRoots.has(rootName)) {
+        violations.push(`requireAuth.ts: increment/decrement mutation on protected identity "${rootName}" is forbidden`);
+      }
+    }
+    if (ts.isBinaryExpression(node) && isAssignmentOperator(node.operatorToken.kind)) {
+      const leftRoot = getRootIdentifierOfAccessChain(node.left);
+      if (leftRoot && protectedIdentityRoots.has(leftRoot)) {
+        const isPlainEquals = node.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+        const isAllowedDecodedAssign = isPlainEquals && decodedVar && isIdentifierNamed(node.left, decodedVar);
+        const isAllowedReqUserAssign = isPlainEquals && isPropertyAccessOn(node.left, reqParam, 'user');
+        const isAllowedReqSessionAssign = isPlainEquals && isPropertyAccessOn(node.left, reqParam, 'session');
+        if (!isAllowedDecodedAssign && !isAllowedReqUserAssign && !isAllowedReqSessionAssign) {
+          violations.push(`requireAuth.ts: compound or property assignment on protected identity "${leftRoot}" is forbidden`);
+        }
+      }
+    }
+    if (isIdentifierValueRef(node) && node.text === reqParam) {
+      const { wrapped, parent } = getEffectiveParent(node);
+      const isHeadersRead = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped
+        && isPropertyAccessOn(parent, reqParam, 'headers'),
+      );
+      const isUserAccess = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped
+        && isPropertyAccessOn(parent, reqParam, 'user'),
+      );
+      const isSessionAccess = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped
+        && isPropertyAccessOn(parent, reqParam, 'session'),
+      );
+      if (isUserAccess) {
+        const { wrapped: userWrapped, parent: userParent } = getEffectiveParent(parent);
+        const isExactDirectAssignLhs = Boolean(
+          userParent && ts.isBinaryExpression(userParent)
+          && userParent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+          && userParent.left === userWrapped,
+        );
+        if (!isExactDirectAssignLhs) {
+          violations.push('requireAuth.ts: req.user must not be mutated, aliased, or passed to external/aliased calls');
+        }
+      } else if (isSessionAccess) {
+        const { wrapped: sessWrapped, parent: sessParent } = getEffectiveParent(parent);
+        const isExactDirectAssignLhs = Boolean(
+          sessParent && ts.isBinaryExpression(sessParent)
+          && sessParent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+          && sessParent.left === sessWrapped,
+        );
+        if (!isExactDirectAssignLhs) {
+          violations.push('requireAuth.ts: req.session must not be mutated, aliased, or passed to external/aliased calls');
+        }
+      } else if (!isHeadersRead) {
+        violations.push(`requireAuth.ts: unsupported reference or alias on "${reqParam}" (only req.headers, req.user=, and req.session= are permitted)`);
+      }
+    }
+    if (decodedVar && isIdentifierValueRef(node) && node.text === decodedVar) {
+      const { wrapped, parent } = getEffectiveParent(node);
+      const isAssignTarget = Boolean(
+        parent && ts.isBinaryExpression(parent)
+        && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && parent.left === wrapped,
+      );
+      const isReqUserAssignRhs = Boolean(
+        parent && ts.isBinaryExpression(parent)
+        && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && parent.right === wrapped
+        && isPropertyAccessOn(parent.left, reqParam, 'user'),
+      );
+      const isUidPropRead = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped
+        && isPropertyAccessOn(parent, decodedVar, 'uid'),
+      );
+      const isValidateSessionArg = Boolean(
+        parent && ts.isCallExpression(parent)
+        && isIdentifierNamed(parent.expression, 'validateServerAuthSession')
+        && parent.arguments.length === 1
+        && parent.arguments[0] === wrapped,
+      );
+      if (isUidPropRead) {
+        const { wrapped: uidPropWrapped, parent: uidPropParent } = getEffectiveParent(parent);
+        if (uidPropParent && ts.isBinaryExpression(uidPropParent)
+          && isAssignmentOperator(uidPropParent.operatorToken.kind)
+          && uidPropParent.left === uidPropWrapped) {
+          violations.push(`requireAuth.ts: must not mutate "${decodedVar}.uid"`);
+        }
+      } else if (!isAssignTarget && !isReqUserAssignRhs && !isValidateSessionArg) {
+        violations.push(`requireAuth.ts: "${decodedVar}" must not be mutated, aliased, or passed to arbitrary calls`);
+      }
+    }
+    if (sessionVar && isIdentifierValueRef(node) && node.text === sessionVar) {
+      const { wrapped, parent } = getEffectiveParent(node);
+      const isReqSessionAssignRhs = Boolean(
+        parent && ts.isBinaryExpression(parent)
+        && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && parent.right === wrapped
+        && isPropertyAccessOn(parent.left, reqParam, 'session'),
+      );
+      const isSessionPropRead = Boolean(
+        parent && (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent))
+        && parent.expression === wrapped
+        && (isPropertyAccessOn(parent, sessionVar, 'isAuthenticated') || isPropertyAccessOn(parent, sessionVar, 'user')),
+      );
+      if (isSessionPropRead) {
+        const { wrapped: sPropWrapped, parent: sPropParent } = getEffectiveParent(parent);
+        if (isPropertyAccessOn(parent, sessionVar, 'user')) {
+          const isUserUidRead = Boolean(
+            sPropParent && (ts.isPropertyAccessExpression(sPropParent) || ts.isElementAccessExpression(sPropParent))
+            && sPropParent.expression === sPropWrapped
+            && (
+              (ts.isPropertyAccessExpression(sPropParent) && sPropParent.name.text === 'uid')
+              || (ts.isElementAccessExpression(sPropParent) && getStaticStringValue(sPropParent.argumentExpression) === 'uid')
+            ),
+          );
+          if (!isUserUidRead) {
+            violations.push(`requireAuth.ts: "${sessionVar}.user" may only be read via "${sessionVar}.user?.uid"`);
+          }
+        }
+      } else if (!isReqSessionAssignRhs) {
+        violations.push(`requireAuth.ts: "${sessionVar}" must not be mutated, aliased, or passed to arbitrary calls`);
+      }
+    }
     if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return;
     if (isPropertyAccessOn(node.left, reqParam, 'user')) {
       userAssignCount += 1;
@@ -1899,12 +2337,44 @@ function inspectServerAuditMountAst(serverSource) {
   }
 
   // Reject local shadowing, reassignment, or aliasing of imported requireAuth/requireRole (closes X3c),
-  // direct `audit_logs` collection access (closes X3b), and dynamic imports of auditLogs.
+  // direct or lexically-scoped statically computed `audit_logs` collection access (closes X3b / F3 / ADV-F3-1),
+  // and dynamic imports of auditLogs.
+  // Note: arbitrary mutable `let`, env-derived, runtime, or DB-derived collection names remain a documented static limit.
   const localRouterVars = new Set();
-  walkAst(sourceFile, (node) => {
+  function walkServerScoped(node, scopeConstStrings) {
+    const activeScope = isLexicalScopeNode(node) ? new Map(scopeConstStrings) : scopeConstStrings;
+
+    if (ts.isFunctionLike(node) && node.parameters) {
+      for (const param of node.parameters) {
+        deleteBindingNames(param.name, activeScope);
+      }
+    }
+
+    if (ts.isVariableDeclaration(node) && !ts.isIdentifier(node.name)) {
+      deleteBindingNames(node.name, activeScope);
+    }
+
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       if (node.name.text === 'requireAuth' || node.name.text === 'requireRole') {
         violations.push(`server.ts: local declaration shadowing imported "${node.name.text}" is forbidden`);
+      }
+      const isConstDecl = Boolean(
+        node.parent && ts.isVariableDeclarationList(node.parent)
+        && (node.parent.flags & ts.NodeFlags.Const) !== 0,
+      );
+      if (isConstDecl && node.initializer) {
+        const resolvedConst = resolveStaticStringExpr(node.initializer, activeScope);
+        if (resolvedConst !== null) {
+          activeScope.set(node.name.text, resolvedConst);
+          if (resolvedConst === 'audit_logs') {
+            violations.push('server.ts: statically computed "audit_logs" collection alias in server.ts is forbidden');
+          }
+        } else {
+          activeScope.delete(node.name.text);
+        }
+      } else {
+        // Non-const binding (let/var) shadows any outer immutable const with the same identifier.
+        activeScope.delete(node.name.text);
       }
       if (node.initializer) {
         const init = unwrapExpr(node.initializer);
@@ -1939,13 +2409,19 @@ function inspectServerAuditMountAst(serverSource) {
     }
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
       && node.expression.name.text === 'collection' && node.arguments.length >= 1) {
-      const colName = getStaticStringValue(node.arguments[0]);
+      const colName = resolveStaticStringExpr(node.arguments[0], activeScope);
       if (colName === 'audit_logs' || (colName === null && node.arguments[0].getText(sourceFile).includes('audit_logs'))) {
         violations.push('server.ts: direct Firestore collection("audit_logs") access in server.ts is forbidden; reads must flow exclusively through createAuditLogRouter');
       }
     }
     if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && node.text === 'audit_logs') {
       violations.push('server.ts: direct "audit_logs" collection reference in server.ts is forbidden');
+    }
+    if ((ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) || ts.isTemplateExpression(node)) {
+      const resolvedExpr = resolveStaticStringExpr(node, activeScope);
+      if (resolvedExpr === 'audit_logs') {
+        violations.push('server.ts: statically computed "audit_logs" collection expression in server.ts is forbidden');
+      }
     }
     if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || isIdentifierNamed(node.expression, 'require'))
       && node.arguments.length >= 1) {
@@ -1954,7 +2430,10 @@ function inspectServerAuditMountAst(serverSource) {
         violations.push('server.ts: dynamic import/require of auditLogs module is unsupported (fail-closed)');
       }
     }
-  });
+
+    ts.forEachChild(node, (child) => walkServerScoped(child, activeScope));
+  }
+  walkServerScoped(sourceFile, new Map());
 
   // Verify OEFFENTLICH does not exempt /api/admin or /api/admin/audit-logs.
   walkAst(sourceFile, (node) => {
