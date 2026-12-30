@@ -10,6 +10,7 @@ import { getAppBucket } from '../src/server/storage';
 import { createCanonicalProfileMediaRef } from '../src/lib/profileMediaRef';
 import { handleDeleteAccount } from '../src/server/trustAndSafety';
 import { purgeAccountData } from '../src/server/trustAndSafety';
+import { appendAuditLog } from '../src/server/platform/auditLog';
 import { runAccountDeletion } from '../src/server/accountDeletion';
 import {
   registerFinalizedVerificationObject,
@@ -247,6 +248,75 @@ describe('account erasure including archived messages and photos', () => {
         await job.delete().catch(() => undefined);
       }
     },
+  );
+
+  it.runIf(!!(process.env.FIREBASE_STORAGE_EMULATOR_HOST && process.env.FIRESTORE_EMULATOR_HOST))(
+    'deletes legacy audit_logs with direct userId during Art. 17 erasure while retaining new pseudonymized appendAuditLog entries',
+    async () => {
+      const db = getDb();
+      const uid = `erase-audit-art17-${randomUUID()}`;
+      const otherUid = `erase-audit-other-${randomUUID()}`;
+      const requestId = randomUUID();
+      const job = db.doc(`account_deletions/${uid}`);
+      const legacyOwnRef = db.collection('audit_logs').doc(`legacy-own-${randomUUID()}`);
+      const legacyOtherRef = db.collection('audit_logs').doc(`legacy-other-${randomUUID()}`);
+      let pseudonymizedAuditId: string | null = null;
+
+      await job.set({
+        requestId,
+        status: 'pending',
+        accountingVersion: 2,
+        deletedCounts: emptyDeletionCounts(),
+      });
+
+      try {
+        await legacyOwnRef.create({
+          schemaVersion: 0,
+          type: 'legacy.direct_uid.event',
+          userId: uid,
+          timestamp: new Date(),
+        });
+        await legacyOtherRef.create({
+          schemaVersion: 0,
+          type: 'legacy.direct_uid.other',
+          userId: otherUid,
+          timestamp: new Date(),
+        });
+
+        pseudonymizedAuditId = await appendAuditLog(db, {
+          type: 'art17.pseudonymized.retention_test',
+          actorUid: uid,
+          metadata: { source: 'accountErasure.spec' },
+        });
+        const newAuditRef = db.collection('audit_logs').doc(pseudonymizedAuditId);
+        const beforeSnap = await newAuditRef.get();
+        expect(beforeSnap.exists).toBe(true);
+        const beforeData = beforeSnap.data() as Record<string, unknown>;
+        expect(beforeData.actorPseudonym).toMatch(/^[a-f0-9]{64}$/);
+        expect('userId' in beforeData).toBe(false);
+
+        await purgeAccountData(uid, requestId);
+
+        expect((await legacyOwnRef.get()).exists).toBe(false);
+        const afterSnap = await newAuditRef.get();
+        expect(afterSnap.exists).toBe(true);
+        expect(afterSnap.data()).toMatchObject({
+          schemaVersion: 1,
+          type: 'art17.pseudonymized.retention_test',
+          actorPseudonym: beforeData.actorPseudonym,
+        });
+        expect('userId' in (afterSnap.data() as Record<string, unknown>)).toBe(false);
+        expect((await legacyOtherRef.get()).exists).toBe(true);
+      } finally {
+        await legacyOwnRef.delete().catch(() => undefined);
+        await legacyOtherRef.delete().catch(() => undefined);
+        if (pseudonymizedAuditId) {
+          await db.collection('audit_logs').doc(pseudonymizedAuditId).delete().catch(() => undefined);
+        }
+        await job.delete().catch(() => undefined);
+      }
+    },
+    30_000,
   );
 
 });
