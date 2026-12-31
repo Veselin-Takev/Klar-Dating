@@ -42,7 +42,7 @@ function serializeUpdate(id: string, data: DocumentData): LegalUpdateRecord | nu
 }
 
 export function createLegalUpdatesRouter(deps: { currentUserId: (req: Request) => string | null; getFirestore: () => Firestore }): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.get('/legal-updates', async (req, res) => {
     const uid = deps.currentUserId(req);

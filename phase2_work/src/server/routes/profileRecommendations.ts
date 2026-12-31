@@ -36,7 +36,7 @@ function stringList(value: unknown): string[] {
 }
 
 export function createProfileRecommendationsRouter(deps: ProfileRecommendationsRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.post('/profile/publish', async (req, res) => {
     try {

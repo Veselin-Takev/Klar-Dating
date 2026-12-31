@@ -300,7 +300,7 @@ function respondError(res: import('express').Response, error: unknown) {
   res.status(known ? error.status : 503).json({ code: known ? error.code : 'kyc_unavailable' });
 }
 export function createDiditWebhookRouter(deps: KycDependencies) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.post('/didit', text({ inflate: false, type: 'application/json', limit: '256kb' }), async (req, res) => {
     if (typeof req.body !== 'string') return res.status(400).json({ code: 'invalid_webhook' });
     let body: unknown;
@@ -313,7 +313,7 @@ export function createDiditWebhookRouter(deps: KycDependencies) {
 }
 
 export function createKycReconciliationRouter(deps: KycDependencies, secret = process.env.KYC_RECONCILIATION_JOB_SECRET ?? '') {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.post('/reconcile', text({ inflate: false, type: 'application/json', limit: '1kb' }), async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !validKycReconciliationJobSignature(req.body, req.get('X-Klar-Job-Signature'), secret)) return res.sendStatus(401);
     try { return res.json({ ok: true, ...(await reconcileDiditSessions(deps, 10)) }); }
@@ -365,7 +365,7 @@ async function distributedKycStartRateLimit(deps: KycDependencies, req: Request,
 }
 
 export function createKycRouter(deps: KycDependencies) {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const kycStartLimiter = (req: Request, res: import('express').Response, next: () => void) => distributedKycStartRateLimit(deps, req, res, next);
   const requireRecentKycAuthentication = (req: Request, res: import('express').Response, next: () => void) => {
     const user = actor(req);

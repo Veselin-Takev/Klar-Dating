@@ -44,7 +44,7 @@ async function consumeFinalizeRequestProof(
 export function createVerificationObjectFinalizedRouter(
   deps: VerificationObjectFinalizedRouterDeps,
 ): ReturnType<typeof Router> {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.post('/object-finalized', express.raw({
     inflate: false,
     type: 'application/json',

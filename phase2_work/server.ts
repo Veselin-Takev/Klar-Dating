@@ -94,8 +94,20 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import {
   istGast, gastDarf, GAST_KI_GRENZE,
   CODE_KONTO_ERFORDERLICH, TEXT_KONTO_ERFORDERLICH,
+  rejectGuestMiddleware,
 } from "./src/server/gastrechte";
 import { topfFuer, UEBERSETZUNG_GRENZE, UEBERSETZUNG_GRENZE_GAST } from "./src/server/kontingente";
+import {
+  canonicalApiPolicyPath,
+  extractRawPathname,
+  hasCanonicalProtectedPrefix,
+  hasMalformedApiPath,
+  hasTrailingSlashApiPath,
+  hasUppercaseStaticApiSegment,
+  isExactCanonicalApiPath,
+  matchesPublicPartnerEndpoint,
+  targetsProtectedNamespace,
+} from "./src/server/routePolicy";
 import { emulatorCsp } from "./src/server/emulatorCsp";
 import { getServerFirebaseApp, initServerDb } from './src/server/db';
 import { getStorage } from 'firebase-admin/storage';
@@ -195,9 +207,37 @@ getServerFirebaseApp();
  */
 export async function baueApp() {
   const app = express();
+  // Decision 3 (FIND-01): enforce strict, case-sensitive Express routing before
+  // any middleware or router initialization so trailing-slash and uppercase static
+  // route variants can never bypass policy middleware or dispatch handlers.
+  app.set('case sensitive routing', true);
+  app.set('strict routing', true);
 
   const diagnostics = createRequestDiagnostics();
   app.use(diagnostics.correlation);
+
+  // Early request-target hygiene on the original URL pathname (preserving query
+  // strings and dynamic route parameter casing) BEFORE every mounted route and
+  // sub-router across protected namespaces (`/api/*`, `/internal/*`, `/vertraege/*`):
+  // - Repeated slashes, encoded separators, backslashes, NUL, dot-traversal -> 400.
+  // - Uppercase static route segments (incl. /API, /INTERNAL, /VERTRAEGE) and
+  //   trailing-slash variants -> 404.
+  app.use((req, res, next) => {
+    const rawPathname = extractRawPathname(req.originalUrl);
+    if (!targetsProtectedNamespace(rawPathname)) return next();
+    if (hasMalformedApiPath(rawPathname)) {
+      logSafeFailure('malformed_api_path');
+      return res.status(400).json({ error: 'Invalid request path', code: 'malformed_api_path' });
+    }
+    if (
+      !hasCanonicalProtectedPrefix(rawPathname)
+      || hasTrailingSlashApiPath(rawPathname)
+      || hasUppercaseStaticApiSegment(rawPathname)
+    ) {
+      return res.status(404).json({ error: 'Unknown API endpoint' });
+    }
+    return next();
+  });
 
   // Security: Befund 1 - Helmet und CSP (P0)
   // ── SEC-07 (Final Audit 08.08.2026) ─────────────────────────────────
@@ -525,9 +565,14 @@ const adminHealthCheckLimiter = rateLimit({
   ]);
 
   app.use("/api", (req, res, next) => {
-    const fullPath = req.baseUrl + req.path;
-    const publicPartnerEndpoint = fullPath.startsWith('/api/partner/click/') || fullPath.startsWith('/api/partner/webhook/');
-    if (OEFFENTLICH.has(fullPath) || OEFFENTLICH.has(req.path) || publicPartnerEndpoint) return next();
+    const rawPathname = extractRawPathname(req.originalUrl);
+    if (hasMalformedApiPath(rawPathname)) {
+      logSafeFailure('malformed_api_path');
+      return res.status(400).json({ error: 'Invalid request path', code: 'malformed_api_path' });
+    }
+    const exactCanonical = isExactCanonicalApiPath(rawPathname);
+    const publicPartnerEndpoint = matchesPublicPartnerEndpoint(rawPathname);
+    if (exactCanonical && (OEFFENTLICH.has(rawPathname) || publicPartnerEndpoint)) return next();
     return requireAuth(req, res, next);
   });
   // Compliance purge is public only at the routing layer; the endpoint itself requires
@@ -622,6 +667,7 @@ const adminHealthCheckLimiter = rateLimit({
   const KI_ENDPUNKTE = new Set([
   "/api/check-safety",
   "/api/translate",
+  "/api/ai-passgenauigkeit",
   "/api/compatibility-radar",
   "/api/dating-journal-analysis",
   "/api/conversation-dynamics",
@@ -752,10 +798,23 @@ const adminHealthCheckLimiter = rateLimit({
   });
 
   app.use("/api", async (req, res, next) => {
-    const pfad = req.path.startsWith("/api") ? req.path : "/api" + req.path;
-    const publicPartnerEndpoint = pfad.startsWith('/api/partner/click/') || pfad.startsWith('/api/partner/webhook/');
-    if (OEFFENTLICH.has(pfad) || OEFFENTLICH.has(req.path) || publicPartnerEndpoint) return next();
-    if (OHNE_ALTERSPRUEFUNG.has(pfad)) return next();
+    const rawPathname = extractRawPathname(req.originalUrl);
+    if (hasMalformedApiPath(rawPathname)) {
+      logSafeFailure('malformed_api_path');
+      return res.status(400).json({ error: 'Invalid request path', code: 'malformed_api_path' });
+    }
+    if (hasTrailingSlashApiPath(rawPathname) || hasUppercaseStaticApiSegment(rawPathname)) {
+      return res.status(404).json({ error: 'Unknown API endpoint' });
+    }
+    const pfad = canonicalApiPolicyPath(rawPathname);
+    if (!pfad) {
+      logSafeFailure('malformed_api_path');
+      return res.status(400).json({ error: 'Invalid request path', code: 'malformed_api_path' });
+    }
+    const exactCanonical = isExactCanonicalApiPath(rawPathname);
+    const publicPartnerEndpoint = matchesPublicPartnerEndpoint(rawPathname);
+    if (exactCanonical && (OEFFENTLICH.has(rawPathname) || publicPartnerEndpoint)) return next();
+    if (exactCanonical && OHNE_ALTERSPRUEFUNG.has(rawPathname)) return next();
 
     const meineUid = req.user?.uid;
     // Defense in depth: missing identity must never bypass protected gates.
@@ -781,8 +840,15 @@ const adminHealthCheckLimiter = rateLimit({
       });
     }
 
-    if (KI_ENDPUNKTE.has(pfad) && !zweckErlaubt((daten?.einwilligung as import('./src/server/pure').Einwilligung | null | undefined) ?? null, "ki_auswertung")) {
-      return res.status(401).json({
+    const kiEinwilligung = zweckErlaubt(
+      (daten?.einwilligung as import('./src/server/pure').Einwilligung | null | undefined) ?? null,
+      "ki_auswertung",
+    );
+    req.kiEinwilligung = kiEinwilligung;
+
+    if (KI_ENDPUNKTE.has(pfad) && !kiEinwilligung) {
+      logSafeFailure('ai_consent_denied');
+      return res.status(403).json({
         error: "Für diese Funktion fehlt deine Einwilligung zur KI-Auswertung. Du kannst sie in den Einstellungen erteilen.",
         code: "einwilligung_fehlt",
       });
@@ -824,14 +890,20 @@ const adminHealthCheckLimiter = rateLimit({
       return next();
   });
 
-  // Scope every downstream provider call to verified identity and cancellation.
+  // Scope every downstream provider call to verified identity, canonical endpoint,
+  // explicit processing purpose, verified consent state, and cancellation.
   app.use('/api', (req, res, next) => {
     const uid = currentUserId(req);
     if (!uid) return next();
+    const endpoint = canonicalApiPolicyPath(extractRawPathname(req.originalUrl)) ?? '';
+    const purpose = endpoint === '/api/messages/send'
+      ? 'mandatory_chat_safety_screening'
+      : 'optional_ai_feature';
+    const consentState = req.kiEinwilligung === true ? 'verified' : 'denied';
     const controller = new AbortController();
     const cancel = () => controller.abort();
     res.once('close', cancel);
-    aiRequest.run({ uid, endpoint: '/api' + req.path, guest: istGast(req.user), signal: controller.signal }, next);
+    aiRequest.run({ uid, endpoint, guest: istGast(req.user), purpose, consentState, signal: controller.signal }, next);
   });
 
   // P0-5: Melden und Blockieren. Die Meldung wird gespeichert, DANN
@@ -962,8 +1034,8 @@ const adminHealthCheckLimiter = rateLimit({
 
   // P1-8: Das Kontingent lag vollstaendig im localStorage. Jetzt Server.
   app.get("/api/quota", handleQuota);
-  app.post("/api/contact", contactWriteLimiter, handleKontakt);
-  app.post("/api/contact/undo", contactUndoLimiter, handleContactUndo);
+  app.post("/api/contact", rejectGuestMiddleware, contactWriteLimiter, handleKontakt);
+  app.post("/api/contact/undo", rejectGuestMiddleware, contactUndoLimiter, handleContactUndo);
 
   // P0 identity authority: legacy /api/verification/* is mounted above as 410.
   // Only signed Didit V3 webhooks may grant identity verification.
@@ -974,8 +1046,8 @@ const adminHealthCheckLimiter = rateLimit({
   // P1-11: § 312k (Kuendigung) und § 356a (Widerruf) — getrennte Wege,
   // getrennte Rechtsfolgen.
   app.get("/api/subscription/status", handleSubscriptionStatus);
-  app.post("/api/subscription/cancel", contractMutationLimiter, handleCancel);
-  app.post("/api/subscription/withdraw", contractMutationLimiter, handleWithdraw);
+  app.post("/api/subscription/cancel", rejectGuestMiddleware, contractMutationLimiter, handleCancel);
+  app.post("/api/subscription/withdraw", rejectGuestMiddleware, contractMutationLimiter, handleWithdraw);
 
 
   app.use(
@@ -1993,6 +2065,16 @@ Bewerte das Profil und gib konstruktives Feedback in folgendem JSON-Format zurü
 
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API endpoint' }));
+  app.use('/internal', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).json({ error: 'Unknown internal endpoint' });
+  });
+  app.use('/vertraege', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).json({ error: 'Unknown contract endpoint' });
+  });
 
   // Auslieferung der Oberflaeche -- MUSS ganz unten stehen.
   // Alles hier drunter faengt jede noch nicht beantwortete Anfrage ab. Eine
@@ -2058,7 +2140,12 @@ Bewerte das Profil und gib konstruktives Feedback in folgendem JSON-Format zurü
       },
     }));
 
-    app.get('/{*path}', (_req, res) => {
+    app.get('/{*path}', (req, res) => {
+      if (targetsProtectedNamespace(extractRawPathname(req.originalUrl))) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        return res.status(404).json({ error: 'Unknown protected endpoint' });
+      }
       // Dieselbe Regel wie oben: Das Dokument entscheidet, welcher Bau
       // laeuft und welche Sicherheitsregeln gelten.
       res.setHeader('Cache-Control', 'no-store');

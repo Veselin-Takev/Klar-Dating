@@ -15,7 +15,7 @@ const payloadSchema = z.object({
 }).strict();
 
 export function createFeedbackRouter({ getFirestore, now = () => new Date() }: FeedbackRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   // Anonymous feedback is intentionally public, but it is still a paid Firestore write.
   // Keep the business flow bounded independently of the broad /api limiter.
   const feedbackLimiter = rateLimit({

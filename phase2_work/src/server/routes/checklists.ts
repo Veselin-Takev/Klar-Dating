@@ -20,7 +20,7 @@ function sanitizeChecklist(value: unknown): Record<string, boolean> | null {
 }
 
 export function createChecklistRouter(deps: { currentUserId: (req: any) => string | null; getFirestore: () => Firestore }): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   router.get('/checklists/date_prep', async (req, res) => {
     const uid = deps.currentUserId(req);
     if (!uid) return res.status(401).json({ error: 'Unauthorized' });

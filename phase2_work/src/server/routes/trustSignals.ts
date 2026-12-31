@@ -11,7 +11,7 @@ export interface TrustSignalsRouterDeps {
 }
 
 export function createTrustSignalsRouter(deps: TrustSignalsRouterDeps): ReturnType<typeof Router> {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.post('/trust-signals/evaluate', async (req, res) => {
     const uid = typeof req.user?.uid === 'string' ? req.user.uid : '';

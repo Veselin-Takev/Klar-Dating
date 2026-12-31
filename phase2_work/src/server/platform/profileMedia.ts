@@ -157,7 +157,7 @@ async function streamAuthorizedProfileMedia(
 }
 
 export function createProfileMediaRouter(deps: ProfileMediaDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   // Self-view never accepts a UID or media reference from the browser.
   router.get('/profile-media/self', (req, res) => streamAuthorizedProfileMedia(deps, req, res, true));
   router.get('/profile-media/:uid/:mediaRef', (req, res) => streamAuthorizedProfileMedia(deps, req, res, false));

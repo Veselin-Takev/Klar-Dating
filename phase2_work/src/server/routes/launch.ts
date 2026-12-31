@@ -19,7 +19,7 @@ export type LaunchRouterDeps = {
 };
 
 export function createLaunchRouter(deps: LaunchRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const foundingLimit = deps.foundingLimit ?? 500;
 
   // Sensitive launch/referral flows are authenticated but still business-write

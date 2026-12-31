@@ -21,7 +21,7 @@ export function mountStripeRawBody(app: Express): void {
 }
 
 export function createWebhooksRouter(): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   // Webhook needs raw body for signature verification (see mountStripeRawBody).
   router.post('/stripe', async (req: Request, res: Response) => {

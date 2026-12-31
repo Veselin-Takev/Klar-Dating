@@ -27,7 +27,7 @@ export function serializeTimestamp(value: unknown): string | null {
 }
 
 export function createAuditLogRouter({ getFirestore }: AuditLogRouterDeps): Router {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
   const adminAuditReadLimiter = rateLimit({
     windowMs: 5 * 60 * 1000,
     limit: 20,

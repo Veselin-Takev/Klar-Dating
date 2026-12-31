@@ -9,7 +9,7 @@ import {
   erfolg,
 } from './kiPolitik';
 import type { Antwort, Ersatzstrategie, KiFehlerCode } from './kiPolitik';
-import { aiRequest, AiBudgetError } from './aiBudget';
+import { aiRequest, AiBudgetError, AiConsentRequiredError, MandatorySafetyAiDisabledError } from './aiBudget';
 import { logSafeFailure } from './safeErrorLog';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -147,6 +147,7 @@ export async function rufeKi(aufruf: Aufruf, zeitgrenzeMs = ZEITGRENZE_MS): Prom
         return { ok: true, text };
       }
     } catch (e) {
+      if (e instanceof AiConsentRequiredError || e instanceof MandatorySafetyAiDisabledError) throw e;
       letzter = abbruch.signal.aborted ? 'ki_zeitueberschreitung' : klassifiziereKiFehler(e);
       if (e instanceof AiBudgetError) return { ok: false, code: 'ki_kontingent' };
     } finally {
@@ -208,7 +209,30 @@ export async function beantworte(
     logSafeFailure('ai_endpoint_strategy_missing');
   }
 
-  const ergebnis = await rufeKi(aufruf, beiwerk.zeitgrenzeMs);
+  let ergebnis: Rohergebnis;
+  try {
+    ergebnis = await rufeKi(aufruf, beiwerk.zeitgrenzeMs);
+  } catch (e) {
+    if (e instanceof AiConsentRequiredError) {
+      return {
+        status: 403,
+        koerper: {
+          error: 'Für diese Funktion fehlt deine Einwilligung zur KI-Auswertung. Du kannst sie in den Einstellungen erteilen.',
+          code: 'einwilligung_fehlt',
+        },
+      };
+    }
+    if (e instanceof MandatorySafetyAiDisabledError) {
+      return {
+        status: 503,
+        koerper: {
+          error: 'Die Sicherheitsprüfung ist derzeit nicht verfügbar.',
+          code: 'safety_screening_unavailable',
+        },
+      };
+    }
+    throw e;
+  }
 
   if (ergebnis.ok) {
     if (beiwerk.json === false) return erfolg({ [beiwerk.feld ?? 'text']: ergebnis.text });
@@ -265,6 +289,24 @@ export async function beantworte(
  * Zwischenstufe, keine Lösung.
  */
 export function ausfall(endpunkt: string, e: unknown, beiwerk: Beiwerk = {}): Antwort {
+  if (e instanceof AiConsentRequiredError) {
+    return {
+      status: 403,
+      koerper: {
+        error: 'Für diese Funktion fehlt deine Einwilligung zur KI-Auswertung. Du kannst sie in den Einstellungen erteilen.',
+        code: 'einwilligung_fehlt',
+      },
+    };
+  }
+  if (e instanceof MandatorySafetyAiDisabledError) {
+    return {
+      status: 503,
+      koerper: {
+        error: 'Die Sicherheitsprüfung ist derzeit nicht verfügbar.',
+        code: 'safety_screening_unavailable',
+      },
+    };
+  }
   const strategie: Ersatzstrategie = STRATEGIE[endpunkt] ?? 'kein_ersatz';
   return entscheideAntwort(
     strategie,

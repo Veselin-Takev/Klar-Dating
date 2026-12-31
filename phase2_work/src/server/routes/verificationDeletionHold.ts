@@ -111,7 +111,7 @@ async function authorizeHoldField(
 export function createVerificationDeletionHoldRouter(
   deps: VerificationDeletionHoldRouterDeps,
 ): ReturnType<typeof Router> {
-  const router = Router();
+  const router = Router({ caseSensitive: true, strict: true });
 
   router.post('/verification-deletion/hold', async (req, res) => {
     const actor = currentUserId(req);
