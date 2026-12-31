@@ -32,6 +32,7 @@
  *   source file under `src/server/**`. It is NOT a whole-program interprocedural
  *   semantic or runtime verifier.
  */
+import { error as logError, log as logInfo } from 'node:console';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -809,7 +810,7 @@ function collectHelperFunctionsFromStatements(relPath, statements, {
         exportedNames.add(name);
       }
       const rec = {
-        key: `${relPath}::${name}`,
+        key: `${relPath}::${name}@${stmt.pos}`,
         relPath,
         name,
         params: stmt.parameters,
@@ -834,7 +835,7 @@ function collectHelperFunctionsFromStatements(relPath, statements, {
         const name = decl.name.text;
         const exportedNames = new Set(exported ? [name] : []);
         const rec = {
-          key: `${relPath}::${name}`,
+          key: `${relPath}::${name}@${decl.pos}`,
           relPath,
           name,
           params: init.parameters,
@@ -1084,7 +1085,10 @@ function extractRouterGraphFromScope({
       localFactoryNames,
       includeExportedNames: false,
     });
-    for (const [k, v] of scoped.localHelpers.entries()) effectiveLocalHelpers.set(k, v);
+    for (const [k, v] of scoped.localHelpers.entries()) {
+      v.localHelpersByName = effectiveLocalHelpers;
+      effectiveLocalHelpers.set(k, v);
+    }
   }
 
   const { routerAliasToRoot, routeBuilderMap, capped } = buildScopeRouterAliases(
@@ -1772,6 +1776,7 @@ function inspectRouterDeclarationsInFile(
     includeExportedNames: false,
   }).localHelpers;
   const effectiveFileHelpers = new Map([...localHelpersByName, ...fileHelpers]);
+  for (const rec of fileHelpers.values()) rec.localHelpersByName = effectiveFileHelpers;
   const declarations = [];
 
   for (const record of [...declByLocalName.values(), ...anonymousDecls]) {
@@ -3032,10 +3037,10 @@ export function runRoutePolicyBoundaryAudit(rootDir = process.cwd()) {
 function runCli() {
   const errors = runRoutePolicyBoundaryAudit(process.cwd());
   if (errors.length) {
-    console.error(`AI passgenauigkeit & route policy boundary (AST): FAIL\n- ${errors.join('\n- ')}`);
+    logError(`AI passgenauigkeit & route policy boundary (AST): FAIL\n- ${errors.join('\n- ')}`);
     process.exit(1);
   }
-  console.log('AI passgenauigkeit & route policy boundary (AST): PASS');
+  logInfo('AI passgenauigkeit & route policy boundary (AST): PASS');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

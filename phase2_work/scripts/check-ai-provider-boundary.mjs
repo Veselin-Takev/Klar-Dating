@@ -43,6 +43,7 @@
  *   arbitrary runtime `Reflect`/`Proxy`/`eval`/`vm` indirection or external package
  *   mutation).
  */
+import { error as logError, log as logInfo } from 'node:console';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -2751,10 +2752,10 @@ export function runAiProviderBoundaryAudit(root = process.cwd()) {
 function runCli() {
   const { filesCount, failures } = runAiProviderBoundaryAudit(process.cwd());
   if (failures.length) {
-    console.error(`AI provider boundary (AST): FAIL\n- ${failures.join('\n- ')}`);
+    logError(`AI provider boundary (AST): FAIL\n- ${failures.join('\n- ')}`);
     process.exit(1);
   }
-  console.log(`AI provider boundary (AST): PASS (${filesCount} files inspected)`);
+  logInfo(`AI provider boundary (AST): PASS (${filesCount} files inspected)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

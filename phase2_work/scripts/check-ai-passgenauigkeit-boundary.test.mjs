@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import { describe, it } from 'node:test';
 import {
   classifyExpress5Path,
@@ -183,7 +184,7 @@ describe('check-ai-passgenauigkeit-boundary AST static gate (CR-01..03, CR-04D, 
       ...baseline,
       server: dynamicMount,
     });
-    assert.ok(errors.some((e) => e.includes('unresolved or dynamic mount prefix') && e.includes('createWebhooksRouter')));
+    assert.ok(errors.some((e) => e.includes('server.ts:') && e.includes('createWebhooksRouter') && e.includes('unresolved, dynamic, parameterized, or wildcard mount prefix')));
   });
 
   it('FINDING-01: accepts checked-in verification-routes.ts with all 5 canonical /api/verification/* paths, fails closed on dynamic iterables, and catches undeclared params', () => {
@@ -321,7 +322,7 @@ describe('check-ai-passgenauigkeit-boundary AST static gate (CR-01..03, CR-04D, 
         'src/server/routes/health.ts': dynamicNestedHealth,
       },
     });
-    assert.ok(dynNestedErrors.some((e) => e.includes('nested router mount uses unresolved or dynamic mount prefix')));
+    assert.ok(dynNestedErrors.some((e) => e.includes('src/server/routes/health.ts') && e.includes('nested router mount uses unresolved, dynamic, parameterized, or wildcard mount prefix (fail-closed)')));
   });
 
   it('FINDING-04 [D]: enforces protected-namespace parameter parity for /internal/* and /vertraege/*', () => {
@@ -809,6 +810,46 @@ describe('check-ai-passgenauigkeit-boundary AST static gate (CR-01..03, CR-04D, 
     });
     assert.ok(f4rb02Depth.some((e) => e.includes('router helper call depth exceeded limit (4) (fail-closed)')));
     assert.ok(f4rb02Cycle.some((e) => e.includes('recursive router helper cycle detected')));
+
+    // Positive control within MAX_HELPER_CALL_DEPTH (4): 2-level sibling helper chain resolves cleanly
+    // (no false positive on static route; parameterized route inside nested helper is still extracted into parity)
+    const f4rb02WithinBoundStatic = inspectAiRoutePolicyBoundary({
+      ...baseline,
+      routerFiles: {
+        ...baseline.routerFiles,
+        'src/server/routes/health.ts': baseline.routerFiles['src/server/routes/health.ts'].replace(
+          "router.get('/health',",
+          "function g2(r: Router) { r.get('/within-depth-ok', (_req, res) => res.json({})); }\n  function g1(r: Router) { g2(r); }\n  g1(router);\n  router.get('/health',",
+        ),
+      },
+    });
+    assert.deepEqual(f4rb02WithinBoundStatic, []);
+
+    const f4rb02WithinBoundParam = inspectAiRoutePolicyBoundary({
+      ...baseline,
+      routerFiles: {
+        ...baseline.routerFiles,
+        'src/server/routes/health.ts': baseline.routerFiles['src/server/routes/health.ts'].replace(
+          "router.get('/health',",
+          "function g2(r: Router) { r.get('/nested-helper-param/:id', (_req, res) => res.json({})); }\n  function g1(r: Router) { g2(r); }\n  g1(router);\n  router.get('/health',",
+        ),
+      },
+    });
+    assert.ok(f4rb02WithinBoundParam.some((e) => e.includes('/api/nested-helper-param/:id')));
+    assert.ok(!f4rb02WithinBoundParam.some((e) => e.includes('router helper call depth exceeded limit (4)')));
+
+    // Negative control: unresolved helper call still fails closed independently
+    const f4rb02Unresolved = inspectAiRoutePolicyBoundary({
+      ...baseline,
+      routerFiles: {
+        ...baseline.routerFiles,
+        'src/server/routes/health.ts': baseline.routerFiles['src/server/routes/health.ts'].replace(
+          "router.get('/health',",
+          "unknownExternalHelper(router);\n  router.get('/health',",
+        ),
+      },
+    });
+    assert.ok(f4rb02Unresolved.some((e) => e.includes('unresolved helper call fails closed')));
 
     // F4RB-03: MAX_MOUNT_DEPTH (32) via forward-ordered 34-router chain (depth 33 > 32 in 1 pass)
     const depthChainFiles = { ...baseline.routerFiles };

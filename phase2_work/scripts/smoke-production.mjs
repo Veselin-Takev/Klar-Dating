@@ -1,5 +1,9 @@
 import { spawn } from 'node:child_process';
+import { log as logInfo } from 'node:console';
 import { createServer } from 'node:net';
+import process from 'node:process';
+import { clearTimeout, setTimeout } from 'node:timers';
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
@@ -35,18 +39,21 @@ const child = spawn(process.execPath, ['dist/server.cjs'], {
 try {
   const deadline = Date.now() + 20_000;
   let ready = false;
+  let lastReadyError = null;
   while (Date.now() < deadline && child.exitCode === null) {
     try {
-      ready = (await fetch(`${baseUrl}/api/ready`)).status === 200;
-    } catch {}
+      ready = (await globalThis.fetch(`${baseUrl}/api/ready`)).status === 200;
+    } catch (err) {
+      lastReadyError = err instanceof Error ? err.message : String(err);
+    }
     if (ready) break;
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await delay(200);
   }
-  assert(ready, 'Built server must start and become ready');
+  assert(ready, `Built server must start and become ready${lastReadyError ? ` (last readiness error: ${lastReadyError})` : ''}`);
 
   // Existing SPA smoke checks: /, /profile
   for (const spaPath of ['/', '/profile']) {
-    const res = await fetch(`${baseUrl}${spaPath}`);
+    const res = await globalThis.fetch(`${baseUrl}${spaPath}`);
     assert.equal(res.status, 200);
     assert.match(res.headers.get('content-type') ?? '', /html/i);
     assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -55,7 +62,7 @@ try {
 
   // Protected namespace /api: synthetic nonexistent paths must never fall through to SPA HTML
   for (const method of ['GET', 'HEAD']) {
-    const unauthApiRes = await fetch(`${baseUrl}/api/__smoke_nonexistent__`, { method });
+    const unauthApiRes = await globalThis.fetch(`${baseUrl}/api/__smoke_nonexistent__`, { method });
     const unauthApiBody = await unauthApiRes.text();
     assert.equal(unauthApiRes.status, 401, `${method} /api/__smoke_nonexistent__ must fail closed at auth gate`);
     assert.match(unauthApiRes.headers.get('content-type') ?? '', /application\/json/i);
@@ -66,7 +73,7 @@ try {
       assert.equal(unauthApiBody, '');
     }
 
-    const nonCanonApiRes = await fetch(`${baseUrl}/api/__SMOKE_NONEXISTENT__`, { method });
+    const nonCanonApiRes = await globalThis.fetch(`${baseUrl}/api/__SMOKE_NONEXISTENT__`, { method });
     const nonCanonApiBody = await nonCanonApiRes.text();
     assert.equal(nonCanonApiRes.status, 404, `${method} /api/__SMOKE_NONEXISTENT__ must terminate at early 404 barrier`);
     assert.match(nonCanonApiRes.headers.get('content-type') ?? '', /application\/json/i);
@@ -81,7 +88,7 @@ try {
   // Protected namespace /internal: synthetic nonexistent paths must terminate at 404 JSON barrier
   for (const internalPath of ['/internal/__smoke_nonexistent__', '/internal/__smoke_nonexistent__/nested']) {
     for (const method of ['GET', 'HEAD']) {
-      const res = await fetch(`${baseUrl}${internalPath}`, { method });
+      const res = await globalThis.fetch(`${baseUrl}${internalPath}`, { method });
       const body = await res.text();
       assert.equal(res.status, 404, `${method} ${internalPath} must return 404`);
       assert.match(res.headers.get('content-type') ?? '', /application\/json/i);
@@ -97,7 +104,7 @@ try {
   }
 
   // Protected namespace /vertraege: GET & HEAD contract index (server-rendered, accessible, JS-free)
-  const vertraegeGet = await fetch(`${baseUrl}/vertraege`, { method: 'GET' });
+  const vertraegeGet = await globalThis.fetch(`${baseUrl}/vertraege`, { method: 'GET' });
   const vertraegeGetBody = await vertraegeGet.text();
   assert.equal(vertraegeGet.status, 200);
   assert.match(vertraegeGet.headers.get('content-type') ?? '', /text\/html/i);
@@ -112,7 +119,7 @@ try {
   assert.ok(!vertraegeGetBody.toLowerCase().includes('<script'), 'GET /vertraege must remain JavaScript-free');
   assert.ok(!vertraegeGetBody.includes('id="root"'), 'GET /vertraege must not serve SPA index.html');
 
-  const vertraegeHead = await fetch(`${baseUrl}/vertraege`, { method: 'HEAD' });
+  const vertraegeHead = await globalThis.fetch(`${baseUrl}/vertraege`, { method: 'HEAD' });
   const vertraegeHeadBody = await vertraegeHead.text();
   assert.equal(vertraegeHead.status, 200);
   assert.match(vertraegeHead.headers.get('content-type') ?? '', /text\/html/i);
@@ -123,7 +130,7 @@ try {
 
   // Protected namespace /vertraege: synthetic nonexistent single-segment & nested paths never fall through to SPA HTML
   for (const method of ['GET', 'HEAD']) {
-    const singleRes = await fetch(`${baseUrl}/vertraege/__smoke_nonexistent__`, { method });
+    const singleRes = await globalThis.fetch(`${baseUrl}/vertraege/__smoke_nonexistent__`, { method });
     const singleBody = await singleRes.text();
     assert.equal(singleRes.status, 404, `${method} /vertraege/__smoke_nonexistent__ must return 404`);
     assert.match(singleRes.headers.get('cache-control') ?? '', /no-store/i);
@@ -133,7 +140,7 @@ try {
       assert.equal(singleBody, '');
     }
 
-    const nestedRes = await fetch(`${baseUrl}/vertraege/__smoke_nonexistent__/nested`, { method });
+    const nestedRes = await globalThis.fetch(`${baseUrl}/vertraege/__smoke_nonexistent__/nested`, { method });
     const nestedBody = await nestedRes.text();
     assert.equal(nestedRes.status, 404, `${method} /vertraege/__smoke_nonexistent__/nested must return 404`);
     assert.match(nestedRes.headers.get('content-type') ?? '', /application\/json/i);
@@ -155,4 +162,4 @@ try {
   assert.equal(child.exitCode, 0, 'Built server must shut down successfully');
 }
 
-console.log('Production smoke passed: startup, readiness, SPA routes, protected namespace isolation, /vertraege index, CSP, no-store and graceful shutdown.');
+logInfo('Production smoke passed: startup, readiness, SPA routes, protected namespace isolation, /vertraege index, CSP, no-store and graceful shutdown.');
