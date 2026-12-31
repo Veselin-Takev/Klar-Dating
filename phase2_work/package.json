@@ -245,7 +245,7 @@
                       "firebase-tools":  {
                                             "tar":  "8.1.7"
                                         },
-                      "ws":  "8.23.0",
+                      "ws":  "8.23.4",
                       "websocket-driver":  "\u003e=0.8.3",
                       "@sendgrid/client":  {
                                             "axios":  "1.22.0"
